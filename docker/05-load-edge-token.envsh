@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+SCM_EDGE_PROXY_TOKEN="$(tr -d '\r\n' < /run/secrets/edge_proxy_token)"
+if [ "${#SCM_EDGE_PROXY_TOKEN}" -lt 32 ]; then
+  echo "edge_proxy_token minimal 32 karakter" >&2
+  exit 1
+fi
+export SCM_EDGE_PROXY_TOKEN
+export NGINX_ENVSUBST_FILTER='SCM_EDGE_PROXY_TOKEN'

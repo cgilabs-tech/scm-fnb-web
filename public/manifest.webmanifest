@@ -1,0 +1,13 @@
+{
+  "name": "SCM Operasional Dapur",
+  "short_name": "SCM",
+  "description": "Input lapangan dan operasi satu dapur SCM",
+  "start_url": "/field",
+  "display": "standalone",
+  "background_color": "#f5f3ee",
+  "theme_color": "#173d2f",
+  "lang": "id-ID",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

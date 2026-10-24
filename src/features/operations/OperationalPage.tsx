@@ -1,0 +1,150 @@
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import { useDeferredValue, useEffect, useState } from 'react';
+import { ApiError, errorMessage, hetApi, makeIdempotencyKey, resourceApi } from '../../lib/api';
+import type { DomainRecord } from '../../lib/contract';
+import { can, canEditSalary, canViewSalary } from '../../lib/permissions';
+import { queryClient, queryKeys } from '../../lib/query-client';
+import { useSession } from '../../lib/session';
+import { AsyncStatePlaceholder, formatCell } from './table-utils';
+import { Pagination } from '../../shared/Pagination';
+import { EmptyState, ErrorState, LoadingState } from '../../shared/AsyncState';
+import { RecordForm } from './RecordForm';
+import type { ScreenAction, ScreenConfig } from './registry';
+import { ActionDialog, type ActionSubmission } from './ActionDialog';
+import { RecordDetail } from './RecordDetail';
+import { ReceiptCorrectionDialog } from './ReceiptCorrectionDialog';
+import { ReceiptQcDialog } from './ReceiptQcDialog';
+import { SupplierClaimDialog } from './SupplierClaimDialog';
+import { QcCorrectionDialog } from './QcCorrectionDialog';
+import { ClaimReplacementDialog } from './ClaimReplacementDialog';
+import { displayValue } from './reference-display';
+
+export function OperationalPage({ screen }: { screen: ScreenConfig }) {
+  const role = useSession((state) => state.user?.role);
+  const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
+  const [limit, setLimit] = useState(10);
+  const [offset, setOffset] = useState(0);
+  const [showForm, setShowForm] = useState(false);
+  const [editRecord,setEditRecord]=useState<DomainRecord|null>(null);
+  const [selected, setSelected] = useState<DomainRecord | null>(null);
+  const [openActionMenuId, setOpenActionMenuId] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState('');
+  const [pendingAction, setPendingAction] = useState<ScreenAction | null>(null);
+  const [showDetail, setShowDetail] = useState(false);
+  const [conflict, setConflict] = useState<DomainRecord | null>(null);
+  const visibleColumns = screen.columns.filter((column) => column.sensitive !== 'salary' || canViewSalary(role));
+  const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  if (deferredQuery) params.set('q', deferredQuery);
+  if (screen.sort) params.set('sort', screen.sort);
+  const queryState = useQuery({
+    queryKey: queryKeys.screen(screen.key, { limit, offset, q: deferredQuery, sort: screen.sort }),
+    queryFn: ({ signal }) => resourceApi.list(screen.endpoint, params, signal),
+    placeholderData: keepPreviousData,
+  });
+  const actionMutation = useMutation({
+    mutationFn: ({ record, action, submission }: { record: DomainRecord; action: ScreenAction; submission: ActionSubmission }) => {
+      const body: Record<string, unknown> = { ...submission.data, ...(submission.reason ? { alasan: submission.reason } : {}), ...(submission.evidenceKey ? { bukti: submission.evidenceKey } : {}), ...(action.requiresVersion ? { parentVersion: record.version } : {}), ...(['qc', 'koreksi'].includes(action.key) && submission.data.parentVersion==null ? { parentVersion: record.version } : {}) };
+      if (action.qcCorrection && typeof body.qcId === 'string') { const qcId=body.qcId; delete body.qcId; return resourceApi.customAction(`${screen.endpoint}/${record.id}/qc/${qcId}/koreksi`, body); }
+      if (action.claimReplacement) return resourceApi.customAction(`${screen.endpoint}/${record.id}/penggantian`, body);
+      return resourceApi.action(screen.endpoint, record.id, action.key, body);
+    },
+    onSuccess: (result, variables) => {
+      setFeedback(`${variables.action.label} berhasil disimpan.`);
+      setPendingAction(null);
+      setSelected(result);
+      void queryClient.invalidateQueries({ queryKey: ['screen', screen.key] });
+      void queryClient.invalidateQueries({ queryKey: ['detail', screen.key, variables.record.id] });
+    },
+    onError: (error) => { if (error instanceof ApiError && error.code === 'KONFLIK_VERSI' && error.body.latest) setConflict(error.body.latest); setFeedback(errorMessage(error)); },
+  });
+  const hetSyncMutation = useMutation({
+    mutationFn: (idempotencyKey: string) => hetApi.sync(idempotencyKey),
+    onSuccess: (result) => {
+      setFeedback(result.sudahDiproses
+        ? `HET periode ${result.periodeSumber} sudah tersinkron. Tidak ada versi baru.`
+        : `Sinkronisasi HET selesai: ${result.jumlahDipublikasikan} dari ${result.jumlahDitemukan} data dipublikasikan.`);
+      void queryClient.invalidateQueries({ queryKey: ['screen', screen.key] });
+    },
+    onError: (error) => setFeedback(errorMessage(error)),
+  });
+
+  useEffect(() => {
+    if (!openActionMenuId) return;
+    const closeOutside = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest('.row-actions')) return;
+      setOpenActionMenuId(null);
+    };
+    const closeWithEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpenActionMenuId(null); };
+    document.addEventListener('mousedown', closeOutside);
+    document.addEventListener('keydown', closeWithEscape);
+    return () => { document.removeEventListener('mousedown', closeOutside); document.removeEventListener('keydown', closeWithEscape); };
+  }, [openActionMenuId]);
+
+  async function performAction(record: DomainRecord, action: ScreenAction) {
+    setOpenActionMenuId(null);
+    setSelected(record);
+    if (action.receiptCorrection || action.receiptQc || action.supplierClaim || action.qcCorrection) {
+      try {
+        const detail = await resourceApi.detail(screen.endpoint, record.id);
+        setSelected(detail);
+      } catch (error) {
+        setFeedback(errorMessage(error));
+        return;
+      }
+    }
+    setPendingAction(action);
+  }
+
+  async function editSalary(record: DomainRecord) {
+    setOpenActionMenuId(null);
+    if (!canEditSalary(role)) return;
+    const input = window.prompt('Nominal gaji baru (rupiah):', String(record.gajiRupiah ?? ''));
+    if (!input || !/^\d+$/.test(input)) return;
+    try {
+      await resourceApi.patch(screen.endpoint, record.id, record.version ?? 1, { gajiRupiah: Number(input) });
+      setFeedback('Nominal gaji berhasil diperbarui. Akses ini dicatat di audit log server.');
+      void queryClient.invalidateQueries({ queryKey: ['screen', screen.key] });
+    } catch (error) { setFeedback(errorMessage(error)); }
+  }
+
+  const permissions = useSession((state) => state.user?.permissions);
+  const canCreate = !!screen.fields && (can(screen.permission, 'input', permissions) || can(screen.permission, 'configure', permissions));
+  const mutationAction = screen.recordMutation === 'PATCH' ? 'configure' : 'input';
+  const canMutateRecord = Boolean(screen.recordMutation && can(screen.permission, mutationAction, permissions));
+  const actionsFor = (record: DomainRecord) => screen.actions?.filter((action) =>
+    (!action.recordStatuses || action.recordStatuses.includes(String(record.recordStatus ?? record.status))) &&
+    (!action.visibleWhen || action.visibleWhen.values.includes(String(record[action.visibleWhen.field]))) &&
+    (can(screen.permission, action.permission, permissions) || action.alternativePermissions?.some((permission) => can(screen.permission, permission, permissions)))) ?? [];
+  const recordLabel = (record: DomainRecord) => String(record.nama ?? record.nomor ?? record.judul ?? record.kelompok ?? record.id);
+  return <div className="page-stack">
+    <div className="page-heading"><div><span className="eyebrow">{screen.group}</span><h1>{screen.title}</h1><p>{screen.description}</p></div><div className="heading-actions">{queryState.isFetching && !queryState.isLoading && <span className="refreshing"><span className="spinner small" /> Memperbarui</span>}{screen.syncHet && <button type="button" className="button" disabled={hetSyncMutation.isPending} onClick={() => { setFeedback(''); hetSyncMutation.mutate(makeIdempotencyKey()); }}>{hetSyncMutation.isPending ? <><span className="spinner small" /> Menyinkronkan...</> : <><span aria-hidden="true">↻</span> Sync HET</>}</button>}{canCreate && <button className="button primary" onClick={() => setShowForm(true)}>+ {screen.createLabel ?? 'Data baru'}</button>}</div></div>
+    <section className={`panel ${openActionMenuId ? 'action-menu-open' : ''}`}>
+      <div className="list-toolbar"><label className="search-box"><span aria-hidden="true">⌕</span><input aria-label={`Cari ${screen.title}`} placeholder={`Cari ${screen.title.toLowerCase()}...`} value={query} onChange={(event) => { setQuery(event.target.value); setOffset(0); }} /></label><button className="button compact" onClick={() => void queryState.refetch()}>Muat ulang</button></div>
+      {queryState.isLoading ? <LoadingState /> : queryState.error ? <ErrorState error={queryState.error} onRetry={() => void queryState.refetch()} /> : !queryState.data?.items.length ? <EmptyState detail="Ubah filter atau tambahkan data pertama sesuai kewenangan Anda." /> : <>
+        <div className="table-wrap"><table className="data-table"><thead><tr>{visibleColumns.map((column) => <th key={column.key}>{column.label}</th>)}<th className="action-column"><span className="sr-only">Aksi</span></th></tr></thead><tbody>{queryState.data.items.map((record) => {
+          const availableActions = actionsFor(record);
+          const menuOpen = openActionMenuId === record.id;
+          return <tr key={record.id} className={menuOpen ? 'actions-open' : ''}>{visibleColumns.map((column) => <td key={column.key} data-label={column.label}>{formatCell(displayValue(record, column.key), column.format, column.key)}</td>)}<td className="action-cell" data-label="Aksi"><div className="row-actions">
+            <button type="button" className="row-actions-trigger" aria-label={`Buka aksi untuk ${recordLabel(record)}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setOpenActionMenuId(menuOpen ? null : record.id)}><span aria-hidden="true">⋮</span></button>
+            {menuOpen && <div className="row-actions-menu" role="menu" aria-label={`Aksi untuk ${recordLabel(record)}`}>
+              <button type="button" role="menuitem" onClick={() => { setOpenActionMenuId(null); setSelected(record); setShowDetail(true); }}>Lihat detail</button>
+              {canMutateRecord && <button type="button" role="menuitem" onClick={() => { setOpenActionMenuId(null); setEditRecord(record); }}>{screen.updateLabel ?? (screen.recordMutation === 'VERSION' ? 'Versi baru' : 'Ubah data')}</button>}
+              {screen.key === 'pegawai' && canEditSalary(role) && <button type="button" role="menuitem" onClick={() => void editSalary(record)}>Ubah gaji</button>}
+              {availableActions.map((action) => <button type="button" role="menuitem" key={action.key} className={action.tone === 'danger' ? 'danger' : ''} disabled={actionMutation.isPending} onClick={() => void performAction(record, action)}>{action.label}</button>)}
+            </div>}
+          </div></td></tr>;
+        })}</tbody></table></div>
+        <Pagination total={queryState.data.total} limit={limit} offset={offset} onChange={setOffset} onLimit={(next) => { setLimit(next); setOffset(0); }} />
+      </>}
+    </section>
+    {screen.note && <aside className="context-note"><strong>Catatan operasional</strong><span>{screen.note}</span></aside>}
+    {feedback && <div className={`toast ${actionMutation.error instanceof ApiError || hetSyncMutation.error instanceof ApiError ? 'bad' : ''}`} role="status"><span>{feedback}</span><button aria-label="Tutup pesan" onClick={() => setFeedback('')}>×</button></div>}
+    {showForm && <RecordForm screen={screen} onCancel={() => setShowForm(false)} onSaved={() => { setShowForm(false); setFeedback('Data berhasil disimpan.'); void queryClient.invalidateQueries({ queryKey: ['screen', screen.key] }); }} />}
+    {editRecord&&<RecordForm screen={screen} record={editRecord} onCancel={()=>setEditRecord(null)} onSaved={()=>{setEditRecord(null);setSelected(null);setFeedback(screen.updateLabel?`${screen.updateLabel} berhasil disimpan sebagai versi baru.`:screen.recordMutation==='VERSION'?'Versi baru berhasil disimpan.':'Data berhasil diperbarui.');void queryClient.invalidateQueries({queryKey:['screen',screen.key]});}}/>}
+    {selected && pendingAction && (pendingAction.receiptCorrection ? <ReceiptCorrectionDialog record={selected} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} /> : pendingAction.receiptQc ? <ReceiptQcDialog record={selected} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} /> : pendingAction.supplierClaim ? <SupplierClaimDialog record={selected} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} /> : pendingAction.claimReplacement ? <ClaimReplacementDialog claim={selected} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} /> : pendingAction.qcCorrection ? <QcCorrectionDialog record={selected} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} /> : <ActionDialog record={selected} action={pendingAction} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} />)}
+    {conflict && <div className="dialog-backdrop"><section className="dialog" role="alertdialog"><div className="dialog-header"><div><span className="eyebrow">Konflik versi</span><h2>Data server sudah berubah</h2></div></div><p>Versi terbaru: {conflict.version}. Status: {String(conflict.status ?? conflict.recordStatus)}.</p><p>Muat ulang progres, sesuaikan jumlah, lalu kirim ulang sebagai operasi baru.</p><div className="dialog-actions"><button className="button primary" onClick={() => { setConflict(null); setPendingAction(null); void queryState.refetch(); }}>Muat progres terbaru</button></div></section></div>}
+    {selected && showDetail && <RecordDetail screen={screen} record={selected} onClose={() => setShowDetail(false)} />}
+    <AsyncStatePlaceholder />
+  </div>;
+}

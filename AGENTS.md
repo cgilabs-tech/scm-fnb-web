@@ -1,0 +1,225 @@
+# Frontend Development Guide
+
+## Scope
+
+This directory is the active frontend workspace for the SCM v1 pilot. Build and maintain the web application here. `../skeleton/web/` is a read-only implementation reference; do not treat it as the product source tree and do not put production changes there.
+
+The target stack established by the project documents and skeleton is:
+
+- React 18 and TypeScript
+- Vite
+- React Router
+- TanStack Query for server state
+- Zustand for small client-only state such as the active session
+- Vitest for tests
+
+Keep one web codebase for the responsive desktop and pilot field PWA. Do not create native Android code in stage 1. Do not replace the selected state libraries or add a broad UI framework without an approved decision.
+
+## Sources Of Truth
+
+Read the relevant source before implementing a screen. When documents conflict, prefer the more specific accepted decision, then the technical design, then the PRD. Do not silently resolve open product questions.
+
+- `../PRD_SCM_MBG_Pilot_v1.md`: scope, roles, permissions, requirements, user stories, and acceptance criteria.
+- `../desain-teknis-v1.md`: API, error, offline, session, and field PWA contracts.
+- `../struktur-modul.md`: canonical feature groups and sidebar mapping.
+- The desktop hi-fi document in the repository root: visual and interaction reference for desktop/tablet.
+- The field hi-fi document in the repository root: visual and interaction reference for field/mobile flows.
+- The desktop wireframe in the repository root: supporting information architecture reference; prefer hi-fi styling when they differ visually.
+- `../ADR-002-orm-validasi-auth.md`: authentication and protected-data rules that affect UI behavior.
+- The development kickoff and implementation-plan documents in the repository root: delivery sequence and Definition of Done.
+- `../skeleton/web/`: examples of app wiring, API adapter, TanStack Query, Zustand session state, and server pagination. Copy concepts deliberately, not unfinished behavior.
+
+Items marked `[KONFIRMASI]`, `[PUTUSKAN]`, or otherwise unresolved are not final requirements unless the task explicitly settles them.
+
+## Product Boundaries
+
+Implement stage 1 for one kitchen. Do not build stage 2 or 3 features unless explicitly requested, including BGN reporting integration, school handover, full inspection/incident workflows, QR/thermal printing, native Android, multi-kitchen views, or cloning tools.
+
+Respect sensitive-data boundaries in every screen:
+
+- Never include NIK or personal/health/credential data in URLs, telemetry, client logs, or user-visible technical errors.
+- Do not persist access tokens or sensitive operational data in `localStorage`.
+- Salary fields are shown only when the API-authorized role permits it: PK may edit; KS and PY may view; other roles must not receive or display them.
+- Hiding a control is a usability measure, not authorization. The backend remains authoritative and denied responses must be handled safely.
+
+## Repository Layout
+
+Use a feature-oriented source tree under this directory:
+
+```text
+FE/
+  src/
+    app/                     providers, routes, shell, sidebar
+    features/
+      fondasi/
+        akses/
+        master-data/
+        pengguna/
+        audit/
+        setting/
+      perencanaan/
+      pengadaan/
+      gudang/
+      produksi/
+      distribusi/
+      keuangan/
+      monitoring/
+    shared/                  reusable presentational UI and utilities
+    lib/                     API client, generated contract, query setup
+    field/                   field-specific routes, offline/outbox support
+    main.tsx
+  public/
+  test/
+```
+
+Organize features by operational function, matching `../struktur-modul.md`, not by generic technical buckets. Keep feature pages, components, query/mutation adapters, and tests together. Promote code to `shared/` only after it is genuinely reused.
+
+Use this navigation order:
+
+1. Dashboard
+2. Master data
+3. Akses (RBAC)
+4. Perencanaan
+5. Pengadaan
+6. Gudang
+7. Produksi
+8. Distribusi
+9. Keuangan
+10. Pengaturan
+
+The desktop shell supports grouped submenus and a collapsible sidebar as shown in the hi-fi reference. Render navigation and actions according to the active role, while still handling server-side `403` responses.
+
+## Visual Language
+
+Preserve the supplied SCM visual language rather than introducing a generic dashboard theme. Extract the hi-fi values into centralized design tokens instead of scattering literals:
+
+- warm neutral canvas around `#f3f1ec` / `#f5f3ee`
+- white panels and subtle beige borders around `#e3ded3`
+- dark green ink `#1d2a24`
+- primary green `#1f5e46`, secondary green `#2f7d5f`, soft green `#e4f1eb`
+- amber for warnings, red for blocking/failure states, and blue for informational states
+- desktop sidebar dark green `#173d2f`
+- rounded controls and panels, restrained shadows, dense but legible operational tables
+
+Do not use color as the only status cue. Pair it with explicit Bahasa Indonesia labels and, where useful, icons. Keep focus states visible and contrast accessible.
+
+Desktop and field layouts serve different workflows:
+
+- Desktop/tablet prioritizes overview, tables, filters, approvals, and auditability.
+- Field/mobile prioritizes one task at a time, large touch targets, short forms, camera input, obvious save state, and quick user switching.
+- Use semantic HTML, associated labels, keyboard-operable controls, meaningful headings, and `aria-live`/alert treatment for async feedback.
+- Tables must remain usable on narrow screens through an intentional responsive treatment, not accidental horizontal overflow.
+
+All user-facing copy is in clear Bahasa Indonesia. Preserve domain labels from the PRD and API rather than translating enums inconsistently in each feature.
+
+## Data And State Architecture
+
+- TanStack Query owns remote/server state. Use stable feature-based query keys and invalidate the narrowest affected keys after mutations.
+- Zustand owns only client state that is not server data, such as the in-memory active session and shell preferences.
+- Local component state owns ephemeral form and presentation state.
+- Do not mirror query results into Zustand or implement a second client cache.
+- Components do not call `fetch` directly. Route all HTTP through one API adapter responsible for base URL, auth headers, request IDs, error parsing, and refresh behavior.
+- Cancellation signals from TanStack Query should reach `fetch` where practical to prevent stale work.
+- Avoid speculative optimistic updates for approval, stock, finance, or other audited workflows unless reconciliation and rollback are explicit.
+
+The backend OpenAPI document is the type-contract source. Generate frontend API types/client definitions from it when that pipeline exists; do not maintain hand-written duplicate DTOs as a permanent architecture. During initial bootstrapping, temporary types must precisely match the API and be replaced when generation is introduced.
+
+## API Contract
+
+Follow `../desain-teknis-v1.md` exactly:
+
+- Base path is `/api/v1`; use an environment-configured origin when frontend and backend are hosted separately.
+- Fields use camelCase.
+- Treat operational dates (`YYYY-MM-DD`) as kitchen-local calendar dates; do not parse them as UTC timestamps and shift the day.
+- Format timestamps for `Asia/Jakarta` while retaining their UTC value from the API.
+- Money is integer rupiah and displayed with Indonesian formatting.
+- Weight and volume values arrive as decimal strings. Do not coerce them to binary floating point for business calculations.
+- Long lists use server pagination with `limit`/`offset`, default 10, options 25 and 50, total count, visible range, filters, and sort preserved across pages.
+- Mutating operational requests send an `Idempotency-Key` UUID and retain it for retries of the same logical operation.
+- Draft updates send `If-Match` with the current version and provide an explicit conflict flow for `KONFLIK_VERSI`.
+- Use explicit domain actions such as approve, correct, version, and deactivate. Do not simulate deletion or overwrite immutable history.
+
+Frontend code must not reproduce business calculations, even for previews or subtotals. Request calculated results from backend endpoints so desktop, field, and future clients have one source of truth.
+
+## Errors And Async States
+
+Parse the standard error body `{ statusCode, code, message, details, traceId }`. Drive client behavior from stable `code`, not by matching message text.
+
+Every remote view must deliberately support:
+
+- initial loading
+- empty state distinct from numeric zero
+- background refresh without replacing useful content with a blank screen
+- validation errors attached to fields when `details` provides a field
+- unauthorized/session-expired state
+- forbidden state
+- business-rule rejection with its `DITOLAK:` reason
+- version conflict requiring user choice
+- network/offline state
+- retry behavior that does not duplicate writes
+
+Display a short user-facing message and expose `traceId` as a support reference when appropriate. Never show stack traces or raw server payloads.
+
+## Authentication And Roles
+
+- Keep the access token in memory. Refresh through the centralized API/session layer.
+- On logout, revoked session, device revocation, or user switch, clear user-specific in-memory caches immediately.
+- A shared device has one active PIN session. User switching must ensure previous-user data is no longer visible.
+- Role-aware routes and controls follow the fixed PRD matrix for KS, PG, PK, GD, TM, AL, and PY.
+- Do not infer permissions from role labels in scattered components. Centralize permission checks using the same action vocabulary as the backend.
+- A `401` triggers the defined refresh/login flow. A `403` must not be presented as a generic network error.
+
+## Field PWA And Offline
+
+The pilot field experience lives in this web repository under field routes. It covers the mobile workflows shown in the field hi-fi document, including reception, HACCP temperature, direct procurement, distribution/ompreng, food samples, and role-appropriate tasks.
+
+- Store operational drafts and the outbox in IndexedDB, never `localStorage`.
+- Store cached master data in IndexedDB with server version/cursor metadata.
+- Keep photos as separate blobs, compress each to at most 1 MB, upload them before entries that reference them, and use `<input type="file" accept="image/*" capture="environment">` for camera capture.
+- Service workers cache application assets, not operational records.
+- Generate a UUID `clientId` and idempotency key when an operation is first queued. Retain both across retries.
+- Show the states `TERTUNDA`, `DIKIRIM`, `DITERIMA`, `DITOLAK`, and `KONFLIK` visibly. Rejected entries remain actionable; never discard them silently.
+- Process FIFO per entity kind and honor dependencies, such as reception waiting for its referenced PO.
+- Retry with the documented backoff: 5 seconds, 30 seconds, 2 minutes, 10 minutes, then every 10 minutes.
+- Send no more than 200 entries or 1 MB per batch.
+- The server is authoritative. Do not mark an operation accepted before its response.
+- Pull master changes using the server cursor, not client clock time.
+
+Test IndexedDB quota, camera behavior, reconnect, conflict handling, user switching, and background synchronization on actual target Android devices before declaring a field flow complete.
+
+## React And TypeScript Conventions
+
+- Use function components and hooks.
+- Keep route components focused on orchestration; extract focused feature components when complexity or reuse justifies it.
+- Prefer explicit domain types and `unknown` plus narrowing over `any` or broad type assertions.
+- Do not introduce `useMemo` or `useCallback` routinely. Use them only for measured or referentially required behavior.
+- Use `startTransition` or `useDeferredValue` for non-urgent filtering/navigation work when it materially improves responsiveness.
+- Keep form behavior accessible and testable. Avoid storing derived state when it can be rendered from current inputs or query data.
+- Put formatting, enum labels, and query-key factories in one appropriate place per domain rather than duplicating them across screens.
+- Keep changes scoped to the requested feature. Do not redesign unrelated screens.
+
+## Testing And Verification
+
+For every change, add the smallest tests that prove user-visible behavior:
+
+- Unit tests for formatters, permission mapping, queue transitions, and other pure utilities.
+- Component tests for loading, empty, populated, error, denied, and form-validation states.
+- Integration tests for API adapters, refresh handling, query invalidation, server pagination, idempotent mutation retry, and version conflicts.
+- Offline tests for outbox persistence, dependency ordering, retry/backoff, rejection retention, and reconnect.
+- Route-level tests for role visibility and shared-device user switching.
+- End-to-end coverage for the affected critical journey when practical.
+
+Use the scripts declared in this directory's `package.json`. At minimum, run affected tests and a production build before considering a change complete. If scripts are not yet present while bootstrapping this directory, establish conventional `dev`, `build`, and `test` scripts compatible with the reference skeleton.
+
+Also inspect the changed UI at representative mobile, tablet, and desktop widths. Field flows require verification on a real Android device when camera, IndexedDB, service worker, or background sync behavior changes.
+
+## Completion Checklist
+
+- The feature is stage 1, lives in the correct operational group, and matches a PRD story or explicit task.
+- Desktop or field behavior follows the relevant hi-fi reference and remains responsive and accessible.
+- Server state, client state, and offline state have not been conflated.
+- API types, dates, money, decimals, pagination, idempotency, errors, and conflicts follow the shared contract.
+- Role-based affordances and sensitive fields are correct, with safe handling of backend denial.
+- Loading, empty, failure, offline, and success states are tested.
+- Tests and build pass from `FE/`.
+- No product code was added to `../skeleton/`.
