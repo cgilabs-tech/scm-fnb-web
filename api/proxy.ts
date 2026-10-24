@@ -35,6 +35,9 @@ export default {
 
       const requestHeaders = new Headers(request.headers);
       for (const header of HOP_BY_HOP_HEADERS) requestHeaders.delete(header);
+      // zrok free-tier serves an HTML warning to browser User-Agents. This
+      // server-to-server request is trusted and must receive the API response.
+      requestHeaders.set('skip_zrok_interstitial', '1');
       requestHeaders.set('X-SCM-Proxy-Token', proxyToken());
       requestHeaders.set('X-Forwarded-Host', incoming.host);
       requestHeaders.set('X-Forwarded-Proto', 'https');
