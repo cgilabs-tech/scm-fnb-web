@@ -4,7 +4,7 @@ import { useSession } from '../lib/session';
 import { StatusChip } from '../shared/StatusChip';
 import { formatTimestamp } from '../shared/format';
 import { listOutbox, removeOutbox, removePhoto, replaceOutbox } from './db';
-import { rebaseEntry, syncOutbox } from './outbox';
+import { rebaseEntry, retryAllOutbox, retryOutboxEntry } from './outbox';
 
 export function OutboxPage() {
   const user = useSession((state) => state.user)!;
@@ -12,10 +12,11 @@ export function OutboxPage() {
   const [syncing, setSyncing] = useState(false);
   const load = async () => setItems(await listOutbox(user.id));
   useEffect(() => { void load(); }, [user.id]);
-  async function sync() { setSyncing(true); await syncOutbox(user.id, load); load(); setSyncing(false); }
+  async function sync() { setSyncing(true); try { await retryAllOutbox(user.id, load); await load(); } finally { setSyncing(false); } }
+  async function retry(item: OutboxEntry) { setSyncing(true); try { await retryOutboxEntry(user.id, item.clientId, load); await load(); } finally { setSyncing(false); } }
   async function discard(item: OutboxEntry) {
     if (!window.confirm('Batalkan entri ini? Data lokal akan dihapus secara eksplisit.')) return;
-    await removeOutbox(item.clientId); await Promise.all(item.photoIds.map(removePhoto)); load();
+    await removeOutbox(item.clientId); await Promise.all(item.photoIds.map((id) => removePhoto(id, user.id))); load();
   }
   async function rebase(item: OutboxEntry) {
     if (!item.latestServerState) return;
@@ -26,5 +27,5 @@ export function OutboxPage() {
     const next = rebaseEntry(item, payload, latest);
     await replaceOutbox(item.clientId, next); await load();
   }
-  return <div className="field-page"><div className="field-form-heading"><span className="eyebrow">Offline & sinkronisasi</span><h1>Antrean data</h1><p>Entri ditampilkan sampai server menerima atau Anda menyelesaikan penolakan.</p></div><button className="button primary large" disabled={syncing || !navigator.onLine} onClick={() => void sync()}>{syncing ? 'Mengirim...' : navigator.onLine ? 'Kirim semua sekarang' : 'Menunggu jaringan'}</button><div className="outbox-list">{items.length === 0 ? <div className="field-empty"><span>✓</span><strong>Semua data terkirim</strong><p>Tidak ada entri yang menunggu di perangkat ini.</p></div> : items.map((item) => <article key={item.clientId}><div><strong>{item.kind.replaceAll('-', ' ')}</strong><small>{formatTimestamp(item.createdAt)}</small></div><StatusChip value={item.status} /><p>{item.error ?? `Percobaan: ${item.attempts}`}</p>{item.parentVersion && <small>Versi parent saat input: {item.parentVersion}</small>}{item.latestServerState && <small>Versi server terbaru: {item.latestServerState.version} · {String(item.latestServerState.status ?? item.latestServerState.recordStatus)}</small>}{item.dependencyIds.length > 0 && <small>Menunggu {item.dependencyIds.length} dependensi</small>}{(item.status === 'DITOLAK' || item.status === 'KONFLIK') && <div className="outbox-actions">{item.status === 'KONFLIK' && item.latestServerState && <button className="button primary compact" onClick={() => void rebase(item)}>Revisi dari server</button>}<a className="button compact" href="/">Periksa data server</a><button className="button danger compact" onClick={() => void discard(item)}>Batalkan entri</button></div>}</article>)}</div></div>;
+  return <div className="field-page"><div className="field-form-heading"><span className="eyebrow">Offline & sinkronisasi</span><h1>Antrean data</h1><p>Entri ditampilkan sampai server menerima atau Anda menyelesaikan penolakan.</p></div><button className="button primary large" disabled={syncing || !navigator.onLine} onClick={() => void sync()}>{syncing ? 'Mengirim...' : navigator.onLine ? 'Coba kirim semua' : 'Menunggu jaringan'}</button><div className="outbox-list">{items.length === 0 ? <div className="field-empty"><span>✓</span><strong>Semua data terkirim</strong><p>Tidak ada entri yang menunggu di perangkat ini.</p></div> : items.map((item) => <article key={item.clientId}><div><strong>{item.kind.replaceAll('-', ' ')}</strong><small>{formatTimestamp(item.createdAt)}</small></div><StatusChip value={item.status} /><p>{item.error ?? `Percobaan: ${item.attempts}`}</p>{item.nextAttemptAt && <small>Otomatis dicoba lagi {formatTimestamp(item.nextAttemptAt)}</small>}{item.parentVersion && <small>Versi parent saat input: {item.parentVersion}</small>}{item.latestServerState && <small>Versi server terbaru: {item.latestServerState.version} · {String(item.latestServerState.status ?? item.latestServerState.recordStatus)}</small>}{item.dependencyIds.length > 0 && <small>Menunggu {item.dependencyIds.length} dependensi</small>}{item.status === 'TERTUNDA' && <div className="outbox-actions"><button className="button primary compact" disabled={syncing || !navigator.onLine} onClick={() => void retry(item)}>Coba sekarang</button></div>}{(item.status === 'DITOLAK' || item.status === 'KONFLIK') && <div className="outbox-actions">{item.status === 'KONFLIK' && item.latestServerState && <button className="button primary compact" onClick={() => void rebase(item)}>Revisi dari server</button>}<a className="button compact" href="/">Periksa data server</a><button className="button danger compact" onClick={() => void discard(item)}>Batalkan entri</button></div>}</article>)}</div></div>;
 }

@@ -2,10 +2,10 @@ import { humanize } from './format';
 
 function tone(value: string) {
   const normalized = value.toUpperCase();
-  if (/DITERIMA|DISETUJUI|AKTIF|SELESAI|NORMAL|SESUAI|LUNAS|TERVERIFIKASI/.test(normalized)) return 'ok';
+  if (/DITERIMA|DISETUJUI|AKTIF|SELESAI|NORMAL|SESUAI|LUNAS|TERVERIFIKASI|DIVERIFIKASI/.test(normalized)) return 'ok';
   if (/DITOLAK|GAGAL|KEDALUWARSA|DI LUAR|NONAKTIF|BLOKIR/.test(normalized)) return 'bad';
   if (/MENUNGGU|TERTUNDA|BELUM|SEBAGIAN|PERLU|SELISIH/.test(normalized)) return 'warn';
-  if (/DIKIRIM|DRAFT|DRAF|KONFLIK|USULAN/.test(normalized)) return 'info';
+  if (/DIKIRIM|DIAJUKAN|DRAFT|DRAF|KONFLIK|USULAN/.test(normalized)) return 'info';
   return 'neutral';
 }
 

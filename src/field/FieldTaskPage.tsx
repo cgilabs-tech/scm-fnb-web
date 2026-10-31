@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useSession } from '../lib/session';
 import { can, type PermissionModule } from '../lib/permissions';
 import { compressPhoto } from './photos';
-import { fieldStorageErrorMessage, listMaster, listOperationalPurchaseOrders, saveOutbox, savePhoto } from './db';
+import { fieldStorageErrorMessage, listMaster, listOperationalPurchaseOrders, removePhoto, saveOutbox, savePhoto } from './db';
 import { createOutboxEntry, syncOutbox } from './outbox';
 import type { CachedPurchaseOrder } from '../lib/contract';
 
@@ -36,9 +36,9 @@ export function FieldTaskPage() {
 
   async function submit(event: FormEvent) {
     event.preventDefault(); setPending(true); setMessage('');
+    const photoIds: string[] = [];
     try {
-      const photoIds: string[] = [];
-      if (photo) photoIds.push(await savePhoto(await compressPhoto(photo)));
+      if (photo) photoIds.push(await savePhoto(await compressPhoto(photo), user.id));
       let payload:Record<string,unknown>=values;
       let parentVersion:number|undefined;
       let parentId:string|undefined;
@@ -64,7 +64,7 @@ export function FieldTaskPage() {
       if (navigator.onLine) await syncOutbox(user.id);
       setMessage(navigator.onLine ? 'Data disimpan dan proses kirim dimulai.' : 'Data tersimpan di perangkat. Akan dikirim saat sinyal kembali.');
       setValues({}); setPhoto(undefined);
-    } catch (error) { setMessage(fieldStorageErrorMessage(error)); }
+    } catch (error) { await Promise.all(photoIds.map((id) => removePhoto(id, user.id))); setMessage(fieldStorageErrorMessage(error)); }
     finally { setPending(false); }
   }
 

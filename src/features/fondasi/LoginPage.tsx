@@ -9,6 +9,7 @@ export function LoginPage() {
   const setSession = useSession((state) => state.setSession);
   const navigate = useNavigate();
   const location = useLocation();
+  const notice = typeof location.state === 'object' && location.state && 'message' in location.state ? String(location.state.message) : '';
   const [username, setUsername] = useState('');
   const [secret, setSecret] = useState('');
   const [error, setError] = useState('');
@@ -40,6 +41,7 @@ export function LoginPage() {
         <form onSubmit={submit}>
           <label className="field"><span>Nama pengguna</span><input autoFocus autoComplete="username" required value={username} onChange={(event) => setUsername(event.target.value)} placeholder="contoh: budi.gd" /></label>
           <label className="field"><span>Kata sandi</span><input minLength={10} autoComplete="current-password" type="password" required value={secret} onChange={(event) => setSecret(event.target.value)} placeholder="Minimal 10 karakter" /></label>
+          {notice && !error && <div className="inline-alert success" role="status">{notice}</div>}
           {error && <div className="inline-alert" role="alert">{error}</div>}
           <button className="button primary large" disabled={pending}>{pending ? 'Memeriksa...' : 'Masuk dengan aman'}</button>
         </form>

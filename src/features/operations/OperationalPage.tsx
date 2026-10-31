@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useDeferredValue, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ApiError, errorMessage, hetApi, makeIdempotencyKey, resourceApi } from '../../lib/api';
 import type { DomainRecord } from '../../lib/contract';
 import { can, canEditSalary, canViewSalary } from '../../lib/permissions';
@@ -18,9 +19,19 @@ import { SupplierClaimDialog } from './SupplierClaimDialog';
 import { QcCorrectionDialog } from './QcCorrectionDialog';
 import { ClaimReplacementDialog } from './ClaimReplacementDialog';
 import { displayValue } from './reference-display';
+import { ProtectedIdentityDialog } from '../fondasi/ProtectedIdentityDialog';
+import { PayrollFinancialProfileDialog } from '../keuangan/PayrollFinancialProfileDialog';
+
+const queryFiltersByScreen: Record<string, readonly string[]> = {
+  po: ['status', 'statusPenerimaan', 'statusPembayaran', 'pemasokId'],
+  penerimaan: ['statusQc', 'poId'],
+  klaim: ['status', 'overdue', 'poId'],
+  'koreksi-qc': ['status'],
+};
 
 export function OperationalPage({ screen }: { screen: ScreenConfig }) {
   const role = useSession((state) => state.user?.role);
+  const [searchParams] = useSearchParams();
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
   const [limit, setLimit] = useState(10);
@@ -33,12 +44,23 @@ export function OperationalPage({ screen }: { screen: ScreenConfig }) {
   const [pendingAction, setPendingAction] = useState<ScreenAction | null>(null);
   const [showDetail, setShowDetail] = useState(false);
   const [conflict, setConflict] = useState<DomainRecord | null>(null);
+  const [identitySubject, setIdentitySubject] = useState<DomainRecord | null>(null);
+  const [financialProfileEmployee, setFinancialProfileEmployee] = useState<DomainRecord | null>(null);
   const visibleColumns = screen.columns.filter((column) => column.sensitive !== 'salary' || canViewSalary(role));
   const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
   if (deferredQuery) params.set('q', deferredQuery);
   if (screen.sort) params.set('sort', screen.sort);
+  const allowedQueryFilters = queryFiltersByScreen[screen.key] ?? [];
+  for (const key of allowedQueryFilters) {
+    const value = searchParams.get(key);
+    if (value) params.set(key, value);
+  }
+  const activeFilters = Object.fromEntries(allowedQueryFilters.flatMap((key) => {
+    const value = searchParams.get(key);
+    return value ? [[key, value]] : [];
+  }));
   const queryState = useQuery({
-    queryKey: queryKeys.screen(screen.key, { limit, offset, q: deferredQuery, sort: screen.sort }),
+    queryKey: queryKeys.screen(screen.key, { limit, offset, q: deferredQuery, sort: screen.sort, ...activeFilters }),
     queryFn: ({ signal }) => resourceApi.list(screen.endpoint, params, signal),
     placeholderData: keepPreviousData,
   });
@@ -109,10 +131,18 @@ export function OperationalPage({ screen }: { screen: ScreenConfig }) {
   }
 
   const permissions = useSession((state) => state.user?.permissions);
-  const canCreate = !!screen.fields && (can(screen.permission, 'input', permissions) || can(screen.permission, 'configure', permissions));
+  const canCreate = !screen.readOnlyReason && !!screen.fields && (can(screen.permission, 'input', permissions) || can(screen.permission, 'configure', permissions));
   const mutationAction = screen.recordMutation === 'PATCH' ? 'configure' : 'input';
-  const canMutateRecord = Boolean(screen.recordMutation && can(screen.permission, mutationAction, permissions));
-  const actionsFor = (record: DomainRecord) => screen.actions?.filter((action) =>
+  const canMutateRecord = Boolean(!screen.readOnlyReason && screen.recordMutation && can(screen.permission, mutationAction, permissions));
+  const canManageIdentity = screen.key === 'pegawai' && Boolean(
+    can('protectedIdentity', 'view', permissions) || can('protectedIdentity', 'input', permissions) ||
+    can('protectedIdentity', 'configure', permissions) || can('protectedIdentity', 'verify', permissions) || can('identityReveal', 'view', permissions),
+  );
+  const canManageFinancialProfile = screen.key === 'pegawai' && Boolean(
+    can('financialProfile', 'view', permissions) || can('financialProfile', 'input', permissions) ||
+    can('financialProfile', 'configure', permissions) || can('financialProfile', 'verify', permissions) || can('financialProfileReveal', 'view', permissions),
+  );
+  const actionsFor = (record: DomainRecord) => screen.readOnlyReason ? [] : screen.actions?.filter((action) =>
     (!action.recordStatuses || action.recordStatuses.includes(String(record.recordStatus ?? record.status))) &&
     (!action.visibleWhen || action.visibleWhen.values.includes(String(record[action.visibleWhen.field]))) &&
     (can(screen.permission, action.permission, permissions) || action.alternativePermissions?.some((permission) => can(screen.permission, permission, permissions)))) ?? [];
@@ -131,6 +161,8 @@ export function OperationalPage({ screen }: { screen: ScreenConfig }) {
               <button type="button" role="menuitem" onClick={() => { setOpenActionMenuId(null); setSelected(record); setShowDetail(true); }}>Lihat detail</button>
               {canMutateRecord && <button type="button" role="menuitem" onClick={() => { setOpenActionMenuId(null); setEditRecord(record); }}>{screen.updateLabel ?? (screen.recordMutation === 'VERSION' ? 'Versi baru' : 'Ubah data')}</button>}
               {screen.key === 'pegawai' && canEditSalary(role) && <button type="button" role="menuitem" onClick={() => void editSalary(record)}>Ubah gaji</button>}
+              {canManageIdentity && <button type="button" role="menuitem" onClick={() => { setOpenActionMenuId(null); setIdentitySubject(record); }}>Kelola NIK/NIP</button>}
+              {canManageFinancialProfile && <button type="button" role="menuitem" onClick={() => { setOpenActionMenuId(null); setFinancialProfileEmployee(record); }}>Kelola rekening payroll</button>}
               {availableActions.map((action) => <button type="button" role="menuitem" key={action.key} className={action.tone === 'danger' ? 'danger' : ''} disabled={actionMutation.isPending} onClick={() => void performAction(record, action)}>{action.label}</button>)}
             </div>}
           </div></td></tr>;
@@ -138,13 +170,15 @@ export function OperationalPage({ screen }: { screen: ScreenConfig }) {
         <Pagination total={queryState.data.total} limit={limit} offset={offset} onChange={setOffset} onLimit={(next) => { setLimit(next); setOffset(0); }} />
       </>}
     </section>
-    {screen.note && <aside className="context-note"><strong>Catatan operasional</strong><span>{screen.note}</span></aside>}
+    {(screen.readOnlyReason || screen.note) && <aside className="context-note"><strong>{screen.readOnlyReason ? 'Fitur belum diaktifkan' : 'Catatan operasional'}</strong><span>{screen.readOnlyReason ?? screen.note}</span></aside>}
     {feedback && <div className={`toast ${actionMutation.error instanceof ApiError || hetSyncMutation.error instanceof ApiError ? 'bad' : ''}`} role="status"><span>{feedback}</span><button aria-label="Tutup pesan" onClick={() => setFeedback('')}>×</button></div>}
     {showForm && <RecordForm screen={screen} onCancel={() => setShowForm(false)} onSaved={() => { setShowForm(false); setFeedback('Data berhasil disimpan.'); void queryClient.invalidateQueries({ queryKey: ['screen', screen.key] }); }} />}
     {editRecord&&<RecordForm screen={screen} record={editRecord} onCancel={()=>setEditRecord(null)} onSaved={()=>{setEditRecord(null);setSelected(null);setFeedback(screen.updateLabel?`${screen.updateLabel} berhasil disimpan sebagai versi baru.`:screen.recordMutation==='VERSION'?'Versi baru berhasil disimpan.':'Data berhasil diperbarui.');void queryClient.invalidateQueries({queryKey:['screen',screen.key]});}}/>}
     {selected && pendingAction && (pendingAction.receiptCorrection ? <ReceiptCorrectionDialog record={selected} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} /> : pendingAction.receiptQc ? <ReceiptQcDialog record={selected} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} /> : pendingAction.supplierClaim ? <SupplierClaimDialog record={selected} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} /> : pendingAction.claimReplacement ? <ClaimReplacementDialog claim={selected} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} /> : pendingAction.qcCorrection ? <QcCorrectionDialog record={selected} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} /> : <ActionDialog record={selected} action={pendingAction} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} />)}
     {conflict && <div className="dialog-backdrop"><section className="dialog" role="alertdialog"><div className="dialog-header"><div><span className="eyebrow">Konflik versi</span><h2>Data server sudah berubah</h2></div></div><p>Versi terbaru: {conflict.version}. Status: {String(conflict.status ?? conflict.recordStatus)}.</p><p>Muat ulang progres, sesuaikan jumlah, lalu kirim ulang sebagai operasi baru.</p><div className="dialog-actions"><button className="button primary" onClick={() => { setConflict(null); setPendingAction(null); void queryState.refetch(); }}>Muat progres terbaru</button></div></section></div>}
     {selected && showDetail && <RecordDetail screen={screen} record={selected} onClose={() => setShowDetail(false)} />}
+    {identitySubject && <ProtectedIdentityDialog subject={identitySubject} onClose={() => setIdentitySubject(null)} />}
+    {financialProfileEmployee && <PayrollFinancialProfileDialog employee={financialProfileEmployee} onClose={() => setFinancialProfileEmployee(null)} />}
     <AsyncStatePlaceholder />
   </div>;
 }

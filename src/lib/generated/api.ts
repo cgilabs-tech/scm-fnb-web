@@ -100,22 +100,6 @@ export interface paths {
         patch: operations["SettingController_createVersion"];
         trace?: never;
     };
-    "/api/v1/fondasi/setting/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["SettingController_update"];
-        trace?: never;
-    };
     "/api/v1/fondasi/audit": {
         parameters: {
             query?: never;
@@ -126,6 +110,38 @@ export interface paths {
         get: operations["AuditController_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fondasi/audit/ekspor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AuditController_exportCsv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fondasi/audit/verifikasi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AuditController_verifyChain"];
         delete?: never;
         options?: never;
         head?: never;
@@ -158,6 +174,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["AttachmentController_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lampiran/finance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AttachmentController_uploadFinance"];
         delete?: never;
         options?: never;
         head?: never;
@@ -244,6 +276,40 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lihat profil pengguna aktif */
+        get: operations["AuthController_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Ganti kata sandi pengguna aktif */
+        patch: operations["AuthController_changePassword"];
         trace?: never;
     };
     "/api/v1/auth/ganti-pengguna": {
@@ -399,7 +465,23 @@ export interface paths {
         };
         get: operations["UserController_roles"];
         put?: never;
-        post?: never;
+        post: operations["UserController_createRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/het/sinkronkan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MasterController_syncHet"];
         delete?: never;
         options?: never;
         head?: never;
@@ -544,6 +626,374 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["MasterController_nonactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-terlindungi/pegawai/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProtectedIdentityController_masked"];
+        put?: never;
+        post: operations["ProtectedIdentityController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-terlindungi/{id}/setujui": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProtectedIdentityController_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-terlindungi/{id}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProtectedIdentityController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-terlindungi/step-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProtectedIdentityController_stepUpProof"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-terlindungi/pegawai/{id}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProtectedIdentityController_reveal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-terlindungi/kunci/rewrap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProtectedIdentityController_rewrap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-retensi/kebijakan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProtectedIdentityLifecycleController_policies"];
+        put?: never;
+        post: operations["ProtectedIdentityLifecycleController_createPolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-retensi/kebijakan/{id}/setujui": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProtectedIdentityLifecycleController_approvePolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-retensi/kebijakan/{id}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProtectedIdentityLifecycleController_rejectPolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-retensi/kandidat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProtectedIdentityLifecycleController_candidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-retensi/kandidat/hitung": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProtectedIdentityLifecycleController_calculateCandidates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-retensi/legal-hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProtectedIdentityLifecycleController_legalHolds"];
+        put?: never;
+        post: operations["ProtectedIdentityLifecycleController_createLegalHold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-retensi/legal-hold/{id}/setujui": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProtectedIdentityLifecycleController_approveLegalHold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-retensi/legal-hold/{id}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProtectedIdentityLifecycleController_rejectLegalHold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-retensi/legal-hold/{id}/lepaskan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProtectedIdentityLifecycleController_requestRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-retensi/legal-hold/{id}/setujui-pelepasan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProtectedIdentityLifecycleController_approveRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-retensi/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProtectedIdentityLifecycleController_batches"];
+        put?: never;
+        post: operations["ProtectedIdentityLifecycleController_createBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-retensi/batch/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProtectedIdentityLifecycleController_batch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-retensi/batch/{id}/ajukan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProtectedIdentityLifecycleController_submitBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-retensi/batch/{id}/setujui": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProtectedIdentityLifecycleController_approveBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-retensi/batch/{id}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProtectedIdentityLifecycleController_rejectBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-retensi/batch/{id}/eksekusi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProtectedIdentityLifecycleController_executeBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identitas-retensi/batch/{id}/hasil": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProtectedIdentityLifecycleController_result"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -886,22 +1336,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/pengadaan/po/{id}/pembayaran": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["ProcurementController_payment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/pengadaan/langsung": {
         parameters: {
             query?: never;
@@ -1136,6 +1570,118 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["WarehouseController_storage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gudang/stok-opname": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WarehouseController_stockOpnameList"];
+        put?: never;
+        post: operations["WarehouseController_createStockOpname"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gudang/stok-opname/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WarehouseController_stockOpnameDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gudang/stok-opname/{id}/hitung": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WarehouseController_countStockOpname"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gudang/stok-opname/{id}/ajukan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WarehouseController_submitStockOpname"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gudang/stok-opname/{id}/verifikasi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WarehouseController_verifyStockOpname"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gudang/stok-opname/{id}/setujui": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WarehouseController_approveStockOpname"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gudang/stok-opname/{id}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WarehouseController_rejectStockOpname"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1398,6 +1944,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/distribusi/sisa-pangan/{id}/verifikasi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DistributionController_verifyWaste"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/distribusi/{type}": {
         parameters: {
             query?: never;
@@ -1558,6 +2120,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/keuangan/invoice/{id}/pembayaran": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceController_payInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/keuangan/nota-kredit": {
         parameters: {
             query?: never;
@@ -1654,6 +2232,2310 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/keuangan/kategori-pengeluaran": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExpenditureCategoryController_list"];
+        put?: never;
+        post: operations["ExpenditureCategoryController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/kategori-pengeluaran/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExpenditureCategoryController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["ExpenditureCategoryController_update"];
+        trace?: never;
+    };
+    "/api/v1/keuangan/kategori-pengeluaran/{id}/riwayat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExpenditureCategoryController_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/kategori-pengeluaran/{id}/keputusan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExpenditureCategoryController_decisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/kategori-pengeluaran/{id}/ajukan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ExpenditureCategoryController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/kategori-pengeluaran/{id}/aktifkan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ExpenditureCategoryController_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/kategori-pengeluaran/{id}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ExpenditureCategoryController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/kategori-pengeluaran/{id}/nonaktifkan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ExpenditureCategoryController_deactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/aturan-pembulatan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceRoundingRuleController_list"];
+        put?: never;
+        post: operations["FinanceRoundingRuleController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/aturan-pembulatan/efektif": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceRoundingRuleController_effective"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/aturan-pembulatan/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceRoundingRuleController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["FinanceRoundingRuleController_update"];
+        trace?: never;
+    };
+    "/api/v1/keuangan/aturan-pembulatan/{id}/keputusan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceRoundingRuleController_decisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/aturan-pembulatan/{id}/ajukan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceRoundingRuleController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/aturan-pembulatan/{id}/aktifkan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceRoundingRuleController_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/aturan-pembulatan/{id}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceRoundingRuleController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/komponen-dana": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceFundComponentController_list"];
+        put?: never;
+        post: operations["FinanceFundComponentController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/komponen-dana/{id}/riwayat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceFundComponentController_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/komponen-dana/{id}/keputusan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceFundComponentController_decisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/komponen-dana/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceFundComponentController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["FinanceFundComponentController_update"];
+        trace?: never;
+    };
+    "/api/v1/keuangan/komponen-dana/{id}/ajukan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceFundComponentController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/komponen-dana/{id}/aktifkan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceFundComponentController_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/komponen-dana/{id}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceFundComponentController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/komponen-dana/{id}/nonaktifkan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceFundComponentController_nonactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/sumber-kas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceCashSourceController_list"];
+        put?: never;
+        post: operations["FinanceCashSourceController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/sumber-kas/pasangan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceCashSourceController_pairs"];
+        put?: never;
+        post: operations["FinanceCashSourceController_createPair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/sumber-kas/pasangan/{id}/nonaktifkan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceCashSourceController_nonactivatePair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/sumber-kas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceCashSourceController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["FinanceCashSourceController_update"];
+        trace?: never;
+    };
+    "/api/v1/keuangan/sumber-kas/{id}/nonaktifkan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceCashSourceController_nonactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/periode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinancePeriodController_list"];
+        put?: never;
+        post: operations["FinancePeriodController_open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/periode/{id}/event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinancePeriodController_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/periode/{id}/snapshot-close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinancePeriodController_closeSnapshots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/periode/{id}/reopening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinancePeriodController_reopenings"];
+        put?: never;
+        post: operations["FinancePeriodController_requestReopening"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/periode/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinancePeriodController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/periode/reopening/{id}/putuskan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinancePeriodController_decideReopening"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/periode/{id}/tutup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinancePeriodController_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/saldo-awal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceOpeningBalanceController_list"];
+        put?: never;
+        post: operations["FinanceOpeningBalanceController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/saldo-awal/{id}/keputusan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceOpeningBalanceController_decisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/saldo-awal/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceOpeningBalanceController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["FinanceOpeningBalanceController_update"];
+        trace?: never;
+    };
+    "/api/v1/keuangan/saldo-awal/{id}/terima-carry-forward": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceOpeningBalanceController_acceptCarryForward"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/saldo-awal/{id}/ajukan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceOpeningBalanceController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/saldo-awal/{id}/setujui": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceOpeningBalanceController_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/saldo-awal/{id}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceOpeningBalanceController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/jenis-bukti": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceEvidenceTypeController_list"];
+        put?: never;
+        post: operations["FinanceEvidenceTypeController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/jenis-bukti/{id}/riwayat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceEvidenceTypeController_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/jenis-bukti/{id}/keputusan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceEvidenceTypeController_decisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/jenis-bukti/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceEvidenceTypeController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["FinanceEvidenceTypeController_update"];
+        trace?: never;
+    };
+    "/api/v1/keuangan/jenis-bukti/{id}/ajukan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceEvidenceTypeController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/jenis-bukti/{id}/aktifkan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceEvidenceTypeController_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/jenis-bukti/{id}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceEvidenceTypeController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/jenis-bukti/{id}/nonaktifkan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceEvidenceTypeController_nonactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lampiran/finance/eksternal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceEvidenceController_createExternal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lampiran/finance/eksternal/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceEvidenceController_external"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lampiran/finance/{kind}/{id}/sumber": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceEvidenceController_sources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lampiran/finance/{kind}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceEvidenceController_links"];
+        put?: never;
+        post: operations["FinanceEvidenceController_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lampiran/finance/{kind}/{id}/{linkId}/konten": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceEvidenceController_content"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/transaksi-normalized": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceTransactionController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/transaksi-normalized/{id}/event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceTransactionController_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/transaksi-normalized/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceTransactionController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["FinanceTransactionController_update"];
+        trace?: never;
+    };
+    "/api/v1/keuangan/transaksi-normalized/manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceTransactionController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/transaksi-normalized/{id}/reversal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceTransactionController_reverse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/transaksi-normalized/{id}/ajukan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceTransactionController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/transaksi-normalized/{id}/verifikasi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceTransactionController_verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/transaksi-normalized/{id}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceTransactionController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/transaksi-normalized/{id}/batalkan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceTransactionController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/rekonsiliasi-internal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceReconciliationController_internal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/rekonsiliasi-internal/temuan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceReconciliationController_listFindings"];
+        put?: never;
+        post: operations["FinanceReconciliationController_createFinding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/rekonsiliasi-internal/temuan/{id}/event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceReconciliationController_findingEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/rekonsiliasi-internal/temuan/{id}/verifikasi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceReconciliationController_verifyFinding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/rekonsiliasi-internal/temuan/{id}/tutup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceReconciliationController_closeFinding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/rekonsiliasi-internal/temuan/{id}/batalkan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceReconciliationController_cancelFinding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/rekonsiliasi-internal/rebuild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceReconciliationController_rebuild"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/top-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceTopUpController_list"];
+        put?: never;
+        post: operations["FinanceTopUpController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/top-up/reversal/{id}/event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceTopUpController_reversalEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/top-up/{id}/event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceTopUpController_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/top-up/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceTopUpController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["FinanceTopUpController_update"];
+        trace?: never;
+    };
+    "/api/v1/keuangan/top-up/{id}/ajukan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceTopUpController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/top-up/{id}/verifikasi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceTopUpController_verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/top-up/{id}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceTopUpController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/top-up/{id}/batalkan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceTopUpController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/top-up/{id}/reversal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceTopUpController_reverse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/top-up/reversal/{id}/verifikasi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceTopUpController_verifyReversal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/top-up/reversal/{id}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceTopUpController_rejectReversal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/aturan-kalkulasi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceCalculationRuleController_list"];
+        put?: never;
+        post: operations["FinanceCalculationRuleController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/aturan-kalkulasi/efektif": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceCalculationRuleController_effective"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/aturan-kalkulasi/{id}/riwayat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceCalculationRuleController_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/aturan-kalkulasi/{id}/keputusan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceCalculationRuleController_decisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/aturan-kalkulasi/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceCalculationRuleController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["FinanceCalculationRuleController_update"];
+        trace?: never;
+    };
+    "/api/v1/keuangan/aturan-kalkulasi/{id}/ajukan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceCalculationRuleController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/aturan-kalkulasi/{id}/aktifkan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceCalculationRuleController_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/aturan-kalkulasi/{id}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceCalculationRuleController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/aturan-kalkulasi/{id}/nonaktifkan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceCalculationRuleController_nonactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/aturan-kalkulasi/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceCalculationRuleController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinancePaymentController_list"];
+        put?: never;
+        post: operations["FinancePaymentController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payment/kewajiban/{kind}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinancePaymentController_obligation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payment/reversal/{id}/event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinancePaymentController_reversalEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payment/{id}/event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinancePaymentController_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payment/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinancePaymentController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["FinancePaymentController_update"];
+        trace?: never;
+    };
+    "/api/v1/keuangan/payment/{id}/hitung-ulang": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinancePaymentController_recalculate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payment/{id}/ajukan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinancePaymentController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payment/{id}/verifikasi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinancePaymentController_verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payment/{id}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinancePaymentController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payment/{id}/batalkan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinancePaymentController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payment/{id}/reversal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinancePaymentController_reverse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payment/reversal/{id}/verifikasi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinancePaymentController_verifyReversal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payment/reversal/{id}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinancePaymentController_rejectReversal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollController_list"];
+        put?: never;
+        post: operations["PayrollController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/setting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollController_settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/setting/versi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollController_createSetting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/template-slip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollController_slipTemplates"];
+        put?: never;
+        post: operations["PayrollController_createSlipTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/template-slip/{id}/ajukan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollController_submitSlipTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/template-slip/{id}/aktifkan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollController_activateSlipTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/template-slip/{id}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollController_rejectSlipTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/penugasan-pj": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollController_assignments"];
+        put?: never;
+        post: operations["PayrollController_createAssignment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/{id}/event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollController_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["PayrollController_update"];
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/{id}/slip/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollController_slipReadiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/{id}/slip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollController_slipList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/{id}/slip/terbitkan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollController_issueSlip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/{id}/slip/{slipId}/terbit-ulang": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollController_reissueSlip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/{id}/slip/{slipId}/konten": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollController_slipContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/impor-xlsx/pratinjau": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollController_previewImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/{id}/koreksi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollController_correctionList"];
+        put?: never;
+        post: operations["PayrollController_createCorrection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/{id}/koreksi/{correctionId}/event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollController_correctionEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/{id}/koreksi/{correctionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollController_correctionDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["PayrollController_updateCorrection"];
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/{id}/koreksi/{correctionId}/ajukan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollController_submitCorrection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/{id}/koreksi/{correctionId}/verifikasi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollController_verifyCorrection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/{id}/koreksi/{correctionId}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollController_rejectCorrection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/{id}/koreksi/{correctionId}/batalkan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollController_cancelCorrection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/{id}/ajukan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/{id}/verifikasi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollController_verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/{id}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/{id}/batalkan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/profil-keuangan/pegawai/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollFinancialProfileController_masked"];
+        put?: never;
+        post: operations["PayrollFinancialProfileController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/profil-keuangan/{id}/setujui": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollFinancialProfileController_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/profil-keuangan/{id}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollFinancialProfileController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/profil-keuangan/step-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollFinancialProfileController_stepUpProof"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/profil-keuangan/pegawai/{id}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollFinancialProfileController_reveal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/profil-keuangan/retensi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollFinancialProfileController_policies"];
+        put?: never;
+        post: operations["PayrollFinancialProfileController_createPolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/profil-keuangan/retensi/{id}/setujui": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollFinancialProfileController_approvePolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/profil-keuangan/retensi/{id}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollFinancialProfileController_rejectPolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/profil-keuangan/pemusnahan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollFinancialProfileController_createDestruction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/profil-keuangan/pemusnahan/{id}/setujui": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollFinancialProfileController_approveDestruction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/profil-keuangan/pemusnahan/{id}/tolak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollFinancialProfileController_rejectDestruction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/payroll/profil-keuangan/kunci/rewrap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollFinancialProfileController_rewrap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/monitoring/dashboard/hitung": {
         parameters: {
             query?: never;
@@ -1686,6 +4568,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/monitoring/kesiapan-harian": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MonitoringController_readiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/notifikasi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MonitoringController_notifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/notifikasi/dibaca": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MonitoringController_markNotificationsRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/kualitas-data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MonitoringController_dataQuality"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/stok": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MonitoringController_stockControl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/laporan-harian": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MonitoringController_dailyReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/laporan-mingguan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MonitoringController_weeklyReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/pemasok-scorecard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MonitoringController_supplierScorecard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/tutup-hari": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MonitoringController_dayStatus"];
+        put?: never;
+        post: operations["MonitoringController_closeDay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/tutup-hari/buka-kembali": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MonitoringController_reopenDay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/monitoring/pembinaan": {
         parameters: {
             query?: never;
@@ -1696,6 +4738,22 @@ export interface paths {
         get: operations["MonitoringController_findings"];
         put?: never;
         post: operations["MonitoringController_finding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitoring/pembinaan/{id}/verifikasi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MonitoringController_verifyFinding"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1728,6 +4786,43 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        AuditEntryResponseDto: {
+            /** @example 42 */
+            id: string;
+            /** Format: date-time */
+            waktu: string;
+            /** Format: uuid */
+            penggunaId?: string;
+            penggunaNama?: string;
+            peran?: string;
+            sesiId?: string;
+            aksi: string;
+            modul: string;
+            entitas: string;
+            entitasId?: string;
+            sebelum?: {
+                [key: string]: unknown;
+            };
+            sesudah?: {
+                [key: string]: unknown;
+            };
+            alasan?: string;
+            requestId?: string;
+            prevHash?: string;
+            hash: string;
+        };
+        AuditPageResponseDto: {
+            items: components["schemas"]["AuditEntryResponseDto"][];
+            total: number;
+            limit: number;
+            offset: number;
+        };
+        AuditExportResponseDto: {
+            /** @example audit-scm-2026-10-26.csv */
+            fileName: string;
+            content: string;
+            truncated: boolean;
+        };
         AttachmentResponseDto: {
             /** Format: uuid */
             id: string;
@@ -1738,8 +4833,11 @@ export interface components {
             filename: string;
             mimeType: string;
             size: number;
+            /** @enum {string} */
+            purpose: "operasional" | "finance";
             /** Format: date-time */
             createdAt: string;
+            sha256?: string;
         };
         LoginDto: {
             username: string;
@@ -1754,6 +4852,10 @@ export interface components {
         RefreshDto: {
             refreshToken?: string;
         };
+        ChangePasswordDto: {
+            currentPassword: string;
+            newPassword: string;
+        };
         RegisterDeviceDto: {
             deviceKey: string;
             nama: string;
@@ -1765,35 +4867,95 @@ export interface components {
         CreateUserDto: {
             username: string;
             nama: string;
-            /** @enum {string} */
-            role: "KS" | "PG" | "PK" | "GD" | "TM" | "AL" | "PY";
+            /** @example KS */
+            role: string;
             password: string;
             pin?: string;
         };
         UpdateUserDto: {
             nama?: string;
-            /** @enum {string} */
-            role?: "KS" | "PG" | "PK" | "GD" | "TM" | "AL" | "PY";
+            /** @example KS */
+            role?: string;
             reason: string;
         };
+        CreateRoleDto: {
+            /** @example OP */
+            code: string;
+            /** @example Operator Dapur */
+            nama: string;
+        };
         RoleAccessChangeDto: {
+            /** @example KS */
+            role: string;
             /** @enum {string} */
-            role: "KS" | "PG" | "PK" | "GD" | "TM" | "AL" | "PY";
-            /** @enum {string} */
-            resource: "master" | "resep" | "menu" | "pembelian" | "langsung" | "penerimaan" | "gudang" | "produksi" | "persiapanQc" | "sampel" | "distribusi" | "sisaPangan" | "keuangan" | "rab" | "dashboard" | "pembinaan" | "setting" | "pengguna" | "audit" | "pegawai";
-            /** @enum {string} */
-            permission: "V" | "I" | "K" | "A" | "U" | "IK" | "X";
+            resource: "master" | "resep" | "menu" | "pembelian" | "langsung" | "penerimaan" | "gudang" | "stokOpname" | "produksi" | "persiapanQc" | "sampel" | "distribusi" | "sisaPangan" | "keuangan" | "rab" | "dashboard" | "pembinaan" | "setting" | "pengguna" | "audit" | "pegawai" | "kategoriPengeluaran" | "kategoriPengeluaranKeputusan" | "aturanPembulatan" | "aturanPembulatanKeputusan" | "aturanKalkulasiFinance" | "identitasTerlindungi" | "identitasReveal" | "dokumenIdentitas" | "identitasRetensi" | "identitasKunci" | "periodeFinance" | "komponenDanaFinance" | "sumberKasFinance" | "saldoAwalFinance" | "transaksiFinance" | "paymentFinance" | "topUpFinance" | "transferFinance" | "jenisBuktiFinance" | "lampiranFinance" | "rekonsiliasiFinance" | "hariOperasional" | "administrasiWorkflowFinance" | "payroll" | "profilKeuanganPayroll" | "profilKeuanganReveal" | "profilKeuanganRetensi" | "profilKeuanganKunci";
+            /**
+             * @example [
+             *       "V",
+             *       "I",
+             *       "K"
+             *     ]
+             */
+            permissions: ("V" | "I" | "K" | "A" | "U")[];
         };
         UpdateRoleAccessDto: {
             changes: components["schemas"]["RoleAccessChangeDto"][];
             reason: string;
         };
+        SyncHetDto: Record<string, never>;
         CreateRecordDto: {
             /** @example 2026-07-14 */
             operationalDate?: string;
             data: {
                 [key: string]: unknown;
             };
+        };
+        ReplaceProtectedIdentityDto: {
+            /** @enum {string} */
+            identityType: "NIK" | "NIP";
+            value: string;
+            /** Format: date */
+            effectiveFrom: string;
+            reason: string;
+        };
+        StepUpDto: {
+            password?: string;
+            pin?: string;
+        };
+        RevealProtectedIdentityDto: {
+            /** @enum {string} */
+            identityType: "NIK" | "NIP";
+            reason: string;
+        };
+        RewrapProtectedIdentityDto: {
+            reason: string;
+            /** @default 50 */
+            limit: Record<string, never>;
+        };
+        CreateRetentionPolicyDto: {
+            retentionYears: number;
+            /** Format: date */
+            effectiveFrom: string;
+            source: string;
+            reason: string;
+        };
+        CreateLegalHoldDto: {
+            /** Format: uuid */
+            subjectId: string;
+            /** @enum {string} */
+            identityType: "NIK" | "NIP";
+            reason: string;
+            /** Format: date */
+            reviewOn: string;
+        };
+        CreateDestructionBatchDto: {
+            identityIds: string[];
+            reason: string;
+        };
+        ApproveDestructionBatchDto: {
+            reason: string;
+            documentRetentionChecked: boolean;
+            backupPolicyChecked: boolean;
         };
         PurchaseOrderProgressResponseDto: {
             /** Format: uuid */
@@ -1956,10 +5118,6 @@ export interface components {
         };
         ReasonActionDto: {
             alasan?: string;
-        };
-        PurchaseOrderPaymentDto: {
-            /** @enum {string} */
-            statusPembayaran: "BELUM" | "SEBAGIAN" | "LUNAS";
         };
         ApprovalQueueItemResponseDto: {
             /** Format: uuid */
@@ -2160,6 +5318,87 @@ export interface components {
             dibuatPada?: string;
             items: components["schemas"]["ReceiptQcItemResponseDto"][];
         };
+        StockOpnameItemResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            batchId: string;
+            /** Format: uuid */
+            bahanId: string;
+            bahanNama?: string;
+            kodeBatch: string;
+            /** Format: uuid */
+            uomId: string;
+            jumlahSistem: string;
+            jumlahFisik?: string;
+            selisih?: string;
+            alasan?: string;
+            versiBatch: number;
+            /** Format: uuid */
+            dihitungOleh?: string;
+            dihitungOlehNama?: string;
+            /** Format: date-time */
+            dihitungPada?: string;
+            /** Format: uuid */
+            mutasiId?: string;
+        };
+        StockOpnameResponseDto: {
+            /** Format: uuid */
+            id: string;
+            mingguMulai: string;
+            tanggal: string;
+            /** @enum {string} */
+            status: "DRAFT" | "DIAJUKAN" | "DIVERIFIKASI" | "DITOLAK" | "SELESAI";
+            recordStatus: string;
+            version: number;
+            adaSelisih: boolean;
+            jumlahBatch: number;
+            batchDihitung: number;
+            batchBerselisih: number;
+            alasan?: string;
+            /** Format: uuid */
+            dibuatOleh: string;
+            dibuatOlehNama?: string;
+            /** Format: uuid */
+            diajukanOleh?: string;
+            diajukanOlehNama?: string;
+            /** Format: uuid */
+            diverifikasiOleh?: string;
+            diverifikasiOlehNama?: string;
+            /** Format: uuid */
+            diputusOleh?: string;
+            diputusOlehNama?: string;
+            alasanKeputusan?: string;
+            /** Format: date-time */
+            dibuatPada: string;
+            /** Format: date-time */
+            diperbaruiPada: string;
+            items?: components["schemas"]["StockOpnameItemResponseDto"][];
+        };
+        StockOpnamePageResponseDto: {
+            items: components["schemas"]["StockOpnameResponseDto"][];
+            total: number;
+            limit: number;
+            offset: number;
+        };
+        CreateStockOpnameDto: {
+            /** @example 2026-10-30 */
+            tanggal: string;
+            alasan?: string;
+        };
+        StockOpnameCountItemDto: {
+            /** Format: uuid */
+            batchId: string;
+            /** @example 12.500 */
+            jumlahFisik: string;
+            alasanSelisih?: string;
+        };
+        CountStockOpnameDto: {
+            items: components["schemas"]["StockOpnameCountItemDto"][];
+        };
+        StockOpnameReasonDto: {
+            alasan: string;
+        };
         CreateClaimDto: {
             /** Format: uuid */
             itemId: string;
@@ -2195,12 +5434,93 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        SupplierInvoiceResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            poId: string;
+            nomor: string;
+            /** Format: date */
+            tanggal: string;
+            /** Format: date */
+            jatuhTempo?: string;
+            nominalRupiah: number;
+            totalKreditRupiah: number;
+            totalDibayarRupiah: number;
+            kewajibanBersihRupiah: number;
+            sisaKewajibanRupiah: number;
+            agingHari: number;
+            statusPembayaran: string;
+            status: string;
+            recordStatus: string;
+            /** Format: date-time */
+            dibuatPada?: string;
+        };
+        SupplierInvoicePageResponseDto: {
+            items: components["schemas"]["SupplierInvoiceResponseDto"][];
+            total: number;
+            limit: number;
+            offset: number;
+        };
         CreateInvoiceDto: {
             /** Format: uuid */
             poId: string;
             nomor: string;
             tanggal: string;
+            /** Format: date */
+            jatuhTempo?: string;
             nominalRupiah: number;
+        };
+        CreateInvoicePaymentDto: {
+            nomorReferensi: string;
+            tanggal: string;
+            nominalRupiah: number;
+            catatan?: string;
+        };
+        InvoicePaymentResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            invoiceId: string;
+            nomorReferensi: string;
+            /** Format: date */
+            tanggal: string;
+            nominalRupiah: number;
+            catatan?: string;
+            /** Format: uuid */
+            dibuatOleh: string;
+            /** Format: date-time */
+            dibuatPada?: string;
+            status: string;
+            recordStatus: string;
+        };
+        CreditNoteResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            invoiceId: string;
+            /** Format: uuid */
+            claimId?: string;
+            nomor: string;
+            /** Format: date */
+            tanggal: string;
+            nominalRupiah: number;
+            alasan: string;
+            status: string;
+            recordStatus: string;
+            /** Format: uuid */
+            approvedBy?: string;
+            approvedByNama?: string;
+            /** Format: date-time */
+            dibuatPada?: string;
+            /** Format: date-time */
+            diputusPada?: string;
+        };
+        CreditNotePageResponseDto: {
+            items: components["schemas"]["CreditNoteResponseDto"][];
+            total: number;
+            limit: number;
+            offset: number;
         };
         CreateCreditNoteDto: {
             /** Format: uuid */
@@ -2211,6 +5531,2009 @@ export interface components {
             tanggal: string;
             nominalRupiah: number;
             alasan: string;
+        };
+        CommercialAdjustmentResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            poId: string;
+            /** Format: uuid */
+            claimId?: string;
+            /** Format: uuid */
+            sourceCreditNoteId?: string;
+            jenis: string;
+            nominalRupiah: number;
+            alasan: string;
+            /** Format: date-time */
+            dibuatPada?: string;
+            status: string;
+            recordStatus: string;
+        };
+        CommercialAdjustmentPageResponseDto: {
+            items: components["schemas"]["CommercialAdjustmentResponseDto"][];
+            total: number;
+            limit: number;
+            offset: number;
+        };
+        ExpenditureCategoryResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            categoryId: string;
+            code: string;
+            name: string;
+            description?: string;
+            /** Format: uuid */
+            parentCategoryId?: string;
+            parentCode?: string;
+            parentName?: string;
+            /**
+             * @description Program/asal pendanaan; bukan komponen saldo.
+             * @enum {string}
+             */
+            fundingProgram: "BANPER" | "YAYASAN" | "LAINNYA";
+            /**
+             * Format: uuid
+             * @description Kosong hanya untuk versi historis sebelum F2-A.
+             */
+            fundComponentVersionId?: string;
+            reportSection: string;
+            needsItem: boolean;
+            needsQuantity: boolean;
+            needsUom: boolean;
+            needsUnitPrice: boolean;
+            needsCounterparty: boolean;
+            needsTax: boolean;
+            needsServicePeriod: boolean;
+            needsSourceReference: boolean;
+            needsEvidence: boolean;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+            /** @enum {string} */
+            status: "DRAFT" | "DIAJUKAN" | "AKTIF" | "DITOLAK" | "NONAKTIF";
+            recordStatus: string;
+            /** @description Nomor versi bisnis immutable kategori. */
+            version: number;
+            /** @description Revision concurrency untuk header If-Match. */
+            revision: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            submittedBy?: string;
+            /** Format: date-time */
+            submittedAt?: string;
+            /** Format: uuid */
+            decidedBy?: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            decisionReason?: string;
+            /** Format: uuid */
+            evidenceId?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ExpenditureCategoryPageResponseDto: {
+            items: components["schemas"]["ExpenditureCategoryResponseDto"][];
+            total: number;
+            limit: number;
+            offset: number;
+        };
+        ExpenditureCategoryDecisionResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            categoryId: string;
+            /** Format: uuid */
+            versionId: string;
+            sequence: number;
+            /** @enum {string} */
+            action: "AJUKAN" | "AKTIFKAN" | "TOLAK" | "NONAKTIFKAN" | "DIGANTIKAN";
+            /** Format: uuid */
+            actorId: string;
+            reason: string;
+            /** Format: uuid */
+            evidenceId?: string;
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        CreateExpenditureCategoryDto: {
+            needsItem: boolean;
+            needsQuantity: boolean;
+            needsUom: boolean;
+            needsUnitPrice: boolean;
+            needsCounterparty: boolean;
+            needsTax: boolean;
+            needsServicePeriod: boolean;
+            needsSourceReference: boolean;
+            needsEvidence: boolean;
+            code: string;
+            name: string;
+            description?: string;
+            /** Format: uuid */
+            parentCategoryId?: string;
+            /** @enum {string} */
+            fundingProgram: "BANPER" | "YAYASAN" | "LAINNYA";
+            /**
+             * Format: uuid
+             * @description Versi komponen dana F2 yang aktif dan meliputi masa berlaku kategori.
+             */
+            fundComponentVersionId: string;
+            reportSection: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+        };
+        UpdateExpenditureCategoryDto: {
+            needsItem: boolean;
+            needsQuantity: boolean;
+            needsUom: boolean;
+            needsUnitPrice: boolean;
+            needsCounterparty: boolean;
+            needsTax: boolean;
+            needsServicePeriod: boolean;
+            needsSourceReference: boolean;
+            needsEvidence: boolean;
+            name: string;
+            description?: string;
+            /** Format: uuid */
+            parentCategoryId?: string;
+            /** @enum {string} */
+            fundingProgram: "BANPER" | "YAYASAN" | "LAINNYA";
+            /**
+             * Format: uuid
+             * @description Versi komponen dana F2 yang aktif dan meliputi masa berlaku kategori.
+             */
+            fundComponentVersionId: string;
+            reportSection: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+        };
+        SubmitExpenditureCategoryDto: {
+            alasan: string;
+            /** Format: uuid */
+            buktiId?: string;
+        };
+        DecideExpenditureCategoryDto: {
+            alasan: string;
+        };
+        DeactivateExpenditureCategoryDto: {
+            alasan: string;
+            /** Format: uuid */
+            kategoriPenggantiId: string;
+        };
+        FinanceRoundingRuleResponseDto: {
+            /** Format: uuid */
+            id: string;
+            version: string;
+            /** @enum {string} */
+            method: "CEILING_AWAY_FROM_ZERO";
+            /** @enum {string} */
+            point: "PER_COMPONENT";
+            reference: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+            /** @enum {string} */
+            status: "DRAFT" | "DIAJUKAN" | "AKTIF" | "DITOLAK" | "NONAKTIF";
+            /** @description Revision concurrency untuk If-Match. */
+            revision: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            submittedBy?: string;
+            /** Format: date-time */
+            submittedAt?: string;
+            /** Format: uuid */
+            decidedBy?: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            decisionReason?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        FinanceRoundingRulePageResponseDto: {
+            items: components["schemas"]["FinanceRoundingRuleResponseDto"][];
+            total: number;
+            limit: number;
+            offset: number;
+        };
+        FinanceRoundingRuleDecisionResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            ruleId: string;
+            sequence: number;
+            /** @enum {string} */
+            action: "AJUKAN" | "AKTIFKAN" | "TOLAK" | "DIGANTIKAN";
+            /** Format: uuid */
+            actorId: string;
+            reason: string;
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        CreateFinanceRoundingRuleDto: {
+            /** @example PILOT-2026-10-30-V1 */
+            version: string;
+            /** @enum {string} */
+            method: "CEILING_AWAY_FROM_ZERO";
+            /** @enum {string} */
+            point: "PER_COMPONENT";
+            reference: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+        };
+        UpdateFinanceRoundingRuleDto: {
+            /** @enum {string} */
+            method: "CEILING_AWAY_FROM_ZERO";
+            /** @enum {string} */
+            point: "PER_COMPONENT";
+            reference: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+        };
+        FinanceRoundingRuleDecisionDto: {
+            alasan: string;
+        };
+        FinanceFundComponentResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            componentId: string;
+            code: string;
+            version: number;
+            name: string;
+            description?: string;
+            reportMapping?: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+            /** @enum {string} */
+            status: "DRAFT" | "DIAJUKAN" | "AKTIF" | "DITOLAK" | "NONAKTIF";
+            revision: number;
+        };
+        FinanceFundComponentPageResponseDto: {
+            total: number;
+            limit: number;
+            offset: number;
+            items: components["schemas"]["FinanceFundComponentResponseDto"][];
+        };
+        CreateFinanceFundComponentDto: {
+            code: string;
+            name: string;
+            description?: string;
+            reportMapping?: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+            /** @default false */
+            activateImmediately: boolean;
+            activationReason?: string;
+        };
+        UpdateFinanceFundComponentDto: {
+            name: string;
+            description?: string;
+            reportMapping?: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+        };
+        FinanceReasonDto: {
+            reason: string;
+        };
+        FinanceCashSourceResponseDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            displayName: string;
+            /** @enum {string} */
+            type: "VA" | "BANK" | "KAS_KECIL";
+            institutionName?: string;
+            maskedIdentifier?: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+            /** @enum {string} */
+            status: "AKTIF" | "NONAKTIF";
+            revision: number;
+        };
+        FinanceCashSourcePageResponseDto: {
+            total: number;
+            limit: number;
+            offset: number;
+            items: components["schemas"]["FinanceCashSourceResponseDto"][];
+        };
+        FinanceCashSourceComponentResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            cashSourceId: string;
+            /** Format: uuid */
+            fundComponentVersionId: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+            /** @enum {string} */
+            status: "AKTIF" | "NONAKTIF";
+            revision: number;
+        };
+        FinanceCashSourceComponentPageResponseDto: {
+            total: number;
+            limit: number;
+            offset: number;
+            items: components["schemas"]["FinanceCashSourceComponentResponseDto"][];
+        };
+        CreateFinanceCashSourceComponentDto: {
+            /** Format: uuid */
+            cashSourceId: string;
+            /** Format: uuid */
+            fundComponentVersionId: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+            reason?: string;
+            /** Format: uuid */
+            evidenceId?: string;
+        };
+        CreateFinanceCashSourceDto: {
+            code: string;
+            displayName: string;
+            /** @enum {string} */
+            type: "VA" | "BANK" | "KAS_KECIL";
+            institutionName?: string;
+            maskedIdentifier?: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+            reason?: string;
+            /** Format: uuid */
+            evidenceId?: string;
+        };
+        UpdateFinanceCashSourceDto: {
+            displayName: string;
+            /** @enum {string} */
+            type: "VA" | "BANK" | "KAS_KECIL";
+            institutionName?: string;
+            maskedIdentifier?: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+            reason: string;
+            /** Format: uuid */
+            evidenceId?: string;
+        };
+        FinancePeriodResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            weekStart: string;
+            /** Format: date */
+            weekEnd: string;
+            /** @enum {string} */
+            status: "TERBUKA" | "DITUTUP";
+            revision: number;
+            /** Format: date-time */
+            openedAt: string;
+            /** Format: date-time */
+            closedAt?: string;
+            /** Format: date-time */
+            reopenedAt?: string;
+        };
+        FinancePeriodPageResponseDto: {
+            total: number;
+            limit: number;
+            offset: number;
+            items: components["schemas"]["FinancePeriodResponseDto"][];
+        };
+        FinancePeriodReopeningResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            periodId: string;
+            reason: string;
+            correctionScope: string;
+            /** @enum {string} */
+            status: "DIAJUKAN" | "DISETUJUI" | "DITOLAK";
+            revision: number;
+        };
+        OpenFinancePeriodDto: {
+            /**
+             * Format: date
+             * @description Tanggal Senin awal minggu.
+             */
+            weekStart: string;
+        };
+        DecideFinancePeriodReopeningDto: {
+            reason: string;
+            /** @enum {string} */
+            decision: "SETUJUI" | "TOLAK";
+        };
+        RequestFinancePeriodReopeningDto: {
+            reason: string;
+            correctionScope: string;
+        };
+        FinanceOpeningBalanceResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            periodId: string;
+            /** Format: uuid */
+            cashSourceComponentId: string;
+            /** Format: uuid */
+            sourcePeriodId?: string;
+            carryForwardRupiah?: number;
+            manualBaselineRupiah?: number;
+            signedAdjustmentRupiah: number;
+            finalAmountRupiah?: number;
+            /** @enum {string} */
+            status: "DRAFT" | "DIAJUKAN" | "FINAL" | "DITOLAK";
+            revision: number;
+            /** Format: uuid */
+            evidenceId?: string;
+            /** Format: date-time */
+            lockedAt?: string;
+        };
+        FinanceOpeningBalancePageResponseDto: {
+            total: number;
+            limit: number;
+            offset: number;
+            items: components["schemas"]["FinanceOpeningBalanceResponseDto"][];
+        };
+        CreateFinanceOpeningBalanceDto: {
+            /** Format: uuid */
+            periodId: string;
+            /** Format: uuid */
+            cashSourceComponentId: string;
+            /**
+             * Format: uuid
+             * @description Wajib untuk carry-forward tidak berubah; kosong untuk baseline manual.
+             */
+            sourcePeriodId?: string;
+            /** @description Nilai pembanding dari saldo akhir periode sumber; null untuk baseline manual. */
+            carryForwardRupiah?: number;
+            /** @description Nilai baseline manual; null untuk carry-forward. */
+            manualBaselineRupiah?: number;
+            signedAdjustmentRupiah: number;
+            reason: string;
+            /**
+             * Format: uuid
+             * @description Wajib untuk baseline manual atau override; carry-forward tidak berubah tidak memerlukan bukti baru.
+             */
+            evidenceId?: string;
+        };
+        UpdateFinanceOpeningBalanceDto: {
+            carryForwardRupiah?: number;
+            manualBaselineRupiah?: number;
+            signedAdjustmentRupiah: number;
+            reason: string;
+            /** Format: uuid */
+            evidenceId?: string;
+        };
+        FinanceOpeningBalanceDecisionDto: {
+            reason: string;
+            /** Format: uuid */
+            evidenceId?: string;
+        };
+        FinanceEvidenceTypeResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            evidenceTypeId: string;
+            code: string;
+            version: number;
+            name: string;
+            description?: string;
+            numberRequired: boolean;
+            issuerRequired: boolean;
+            evidenceDateRequired: boolean;
+            attachmentRequired: boolean;
+            allowedSourceKinds: string[];
+            allowedTransactionDirections: string[];
+            minimumAttachments: number;
+            maximumAttachments: number;
+            inputGuidance: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+            /** @enum {string} */
+            status: "DRAFT" | "DIAJUKAN" | "AKTIF" | "DITOLAK" | "NONAKTIF";
+            revision: number;
+        };
+        FinanceEvidenceTypePageResponseDto: {
+            items: components["schemas"]["FinanceEvidenceTypeResponseDto"][];
+            total: number;
+            limit: number;
+            offset: number;
+        };
+        CreateFinanceEvidenceTypeDto: {
+            numberRequired: boolean;
+            issuerRequired: boolean;
+            evidenceDateRequired: boolean;
+            attachmentRequired: boolean;
+            allowedSourceKinds: ("SUPPLIER" | "SUPPLIER_INVOICE" | "CASH_SOURCE" | "PAYMENT_COUNTERPARTY")[];
+            allowedTransactionDirections: ("PENERIMAAN" | "PENGELUARAN")[];
+            minimumAttachments: number;
+            maximumAttachments: number;
+            inputGuidance: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+            code: string;
+            name: string;
+            description?: string;
+            /** @default false */
+            activateImmediately: boolean;
+            activationReason?: string;
+        };
+        UpdateFinanceEvidenceTypeDto: {
+            numberRequired: boolean;
+            issuerRequired: boolean;
+            evidenceDateRequired: boolean;
+            attachmentRequired: boolean;
+            allowedSourceKinds: ("SUPPLIER" | "SUPPLIER_INVOICE" | "CASH_SOURCE" | "PAYMENT_COUNTERPARTY")[];
+            allowedTransactionDirections: ("PENERIMAAN" | "PENGELUARAN")[];
+            minimumAttachments: number;
+            maximumAttachments: number;
+            inputGuidance: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+            name: string;
+            description?: string;
+        };
+        FinanceEvidenceReasonDto: {
+            reason: string;
+        };
+        CreateFinanceExternalEvidenceDto: {
+            /** Format: uuid */
+            evidenceTypeVersionId: string;
+            /** @enum {string} */
+            sourceKind?: "SUPPLIER" | "SUPPLIER_INVOICE" | "CASH_SOURCE" | "PAYMENT_COUNTERPARTY";
+            /** Format: uuid */
+            sourceId?: string;
+            number?: string;
+            /** Format: date */
+            evidenceDate?: string;
+        };
+        FinanceExternalEvidenceResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            evidenceTypeId: string;
+            /** Format: uuid */
+            evidenceTypeVersionId: string;
+            sourceKind?: string;
+            /** Format: uuid */
+            sourceId?: string;
+            issuerNameSnapshot?: string;
+            numberOriginal?: string;
+            numberCanonical?: string;
+            /** Format: date */
+            evidenceDate?: string;
+        };
+        FinanceEvidenceSourceOptionResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            sourceKind: "SUPPLIER" | "SUPPLIER_INVOICE" | "CASH_SOURCE";
+            label: string;
+            description?: string;
+        };
+        FinanceEvidenceSourceOptionPageResponseDto: {
+            items: components["schemas"]["FinanceEvidenceSourceOptionResponseDto"][];
+            total: number;
+            limit: number;
+            offset: number;
+        };
+        FinanceEvidenceLinkResponseDto: {
+            /** Format: uuid */
+            id: string;
+            parentKind: string;
+            /** Format: uuid */
+            parentId: string;
+            /** Format: uuid */
+            attachmentId: string;
+            /** Format: uuid */
+            evidenceTypeVersionId: string;
+            /** Format: uuid */
+            externalEvidenceId?: string;
+            sequence: number;
+            evidenceRole: string;
+            /** Format: uuid */
+            supersedesLinkId?: string;
+            reason?: string;
+            filename: string;
+            mimeType: string;
+            size: number;
+            sha256: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        FinanceTransactionCashSourceSnapshotResponseDto: {
+            code: string;
+            name: string;
+            /** @enum {string} */
+            type: "VA" | "BANK" | "KAS_KECIL";
+            institutionName?: string;
+            maskedIdentifier?: string;
+        };
+        FinanceTransactionItemResponseDto: {
+            id: string;
+            sequence: number;
+            categoryVersionId: string;
+            categoryCode: string;
+            categoryName: string;
+            description: string;
+            calculationBasisExact: string;
+            realRupiah: number;
+            roundedRupiah?: number;
+            roundingDifferenceRupiah?: number;
+            roundingRuleId?: string;
+            counterparty: string;
+            sourceReference?: string;
+        };
+        FinanceTransactionResponseDto: {
+            id: string;
+            periodId: string;
+            cashSourceComponentId: string;
+            internalNumber: string;
+            semanticCode: string;
+            direction: string;
+            transactionDate: string;
+            sourceKind: string;
+            manualSubtype?: string;
+            bankReference?: string;
+            topUpId?: string;
+            topUpReversalId?: string;
+            cashSource: components["schemas"]["FinanceTransactionCashSourceSnapshotResponseDto"];
+            rootTransactionId?: string;
+            correctionKind?: string;
+            correctionReasonCode?: string;
+            reason: string;
+            backdateReason?: string;
+            categorySummary: string;
+            totalRealRupiah: number;
+            totalRoundedRupiah?: number;
+            totalRoundingDifferenceRupiah?: number;
+            /** @enum {string} */
+            status: "DRAFT" | "DIAJUKAN" | "DIVERIFIKASI" | "DISETUJUI" | "DITOLAK" | "DIBATALKAN" | "DIREVERSAL";
+            revision: number;
+            requiresApproval: boolean;
+            createdBy: string;
+            submittedBy?: string;
+            /** Format: date-time */
+            submittedAt?: string;
+            decidedBy?: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            decisionReason?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            items: components["schemas"]["FinanceTransactionItemResponseDto"][];
+        };
+        FinanceTransactionPageResponseDto: {
+            items: components["schemas"]["FinanceTransactionResponseDto"][];
+            total: number;
+            limit: number;
+            offset: number;
+        };
+        FinanceTransactionItemInputDto: {
+            /** Format: uuid */
+            categoryVersionId: string;
+            description: string;
+            /** @description Basis eksak berupa string desimal positif. */
+            calculationBasisExact: string;
+            realRupiah: number;
+            counterparty: string;
+        };
+        CreateManualFinanceTransactionDto: {
+            /** @enum {string} */
+            manualSubtype: "BIAYA_ADMIN_BANK";
+            /** Format: date */
+            transactionDate: string;
+            /** Format: uuid */
+            cashSourceComponentId: string;
+            bankReference: string;
+            reason: string;
+            backdateReason?: string;
+            items: components["schemas"]["FinanceTransactionItemInputDto"][];
+        };
+        CreateFinanceReversalDto: {
+            reason: string;
+            /** Format: date */
+            transactionDate: string;
+            reasonCode: string;
+            backdateReason?: string;
+        };
+        FinanceTransactionReasonDto: {
+            reason: string;
+        };
+        FinanceInternalReconciliationResponseDto: {
+            scope: string;
+            claim: string;
+            periodId: string;
+            pairs: Record<string, never>[];
+            activeFindings: number;
+            consistent: boolean;
+        };
+        CreateFinanceReconciliationFindingDto: {
+            /** Format: uuid */
+            periodId: string;
+            /** Format: uuid */
+            cashSourceComponentId?: string;
+            /** @enum {string} */
+            findingType: "DRIFT_CURRENT_BALANCE" | "RANTAI_SALDO_PUTUS" | "SNAPSHOT_CLOSE_TIDAK_COCOK" | "TRANSFER_TIDAK_NET_ZERO" | "POSTING_PARSIAL";
+            description: string;
+            detectedChecksum: string;
+            reason: string;
+        };
+        FinanceReconciliationRebuildDto: {
+            reason: string;
+            /** Format: uuid */
+            periodId: string;
+            /** Format: uuid */
+            cashSourceComponentId: string;
+            /** Format: uuid */
+            findingId?: string;
+        };
+        FinanceTopUpAllocationResponseDto: {
+            /** Format: uuid */
+            id: string;
+            rootRevision: number;
+            sequence: number;
+            /** Format: uuid */
+            cashSourceComponentId: string;
+            amountRupiah: number;
+            /** Format: uuid */
+            receiptTransactionId?: string;
+            /** Format: uuid */
+            reversalTransactionId?: string;
+        };
+        FinanceTopUpReversalResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            topUpId: string;
+            /** Format: uuid */
+            replacementTopUpId?: string;
+            /** Format: date */
+            reversalDate: string;
+            reasonCode: string;
+            reason: string;
+            backdateReason?: string;
+            /** @enum {string} */
+            status: "DIAJUKAN" | "DIVERIFIKASI" | "DITOLAK";
+            revision: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            decidedBy?: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            decisionReason?: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        FinanceTopUpResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            periodId: string;
+            /** Format: uuid */
+            destinationCashSourceId: string;
+            /** Format: date */
+            receivedDate: string;
+            externalReference: string;
+            nominalRupiah: number;
+            reason: string;
+            backdateReason?: string;
+            /** @enum {string} */
+            status: "DRAFT" | "DIAJUKAN" | "DIVERIFIKASI" | "DITOLAK" | "DIBATALKAN" | "DIREVERSAL";
+            revision: number;
+            allocationRevision: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            submittedBy?: string;
+            /** Format: date-time */
+            submittedAt?: string;
+            /** Format: uuid */
+            decidedBy?: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            decisionReason?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            allocations: components["schemas"]["FinanceTopUpAllocationResponseDto"][];
+            reversal?: components["schemas"]["FinanceTopUpReversalResponseDto"];
+        };
+        FinanceTopUpPageResponseDto: {
+            items: components["schemas"]["FinanceTopUpResponseDto"][];
+            total: number;
+            limit: number;
+            offset: number;
+        };
+        FinanceTopUpAllocationInputDto: {
+            /** Format: uuid */
+            cashSourceComponentId: string;
+            amountRupiah: number;
+        };
+        CreateFinanceTopUpDto: {
+            /** Format: date */
+            receivedDate: string;
+            /** Format: uuid */
+            destinationCashSourceId: string;
+            externalReference: string;
+            nominalRupiah: number;
+            reason: string;
+            backdateReason?: string;
+            allocations: components["schemas"]["FinanceTopUpAllocationInputDto"][];
+        };
+        FinanceTopUpReasonDto: {
+            reason: string;
+        };
+        CreateFinanceTopUpReversalDto: {
+            /** Format: date */
+            reversalDate: string;
+            reasonCode: string;
+            reason: string;
+            backdateReason?: string;
+            /** Format: uuid */
+            replacementTopUpId?: string;
+        };
+        FinanceCalculationRuleTierResponseDto: {
+            /** Format: uuid */
+            id: string;
+            sequence: number;
+            lowerBoundExact: string;
+            upperBoundExact?: string;
+            ratePercentExact: string;
+        };
+        FinanceCalculationRuleResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            ruleId: string;
+            code: string;
+            /** @enum {string} */
+            category: "PAJAK" | "BPJS" | "POTONGAN" | "TAMBAHAN_LAINNYA";
+            /** @enum {string} */
+            context: "PAYMENT" | "DIRECT_PURCHASE" | "PAYROLL";
+            version: number;
+            name: string;
+            /** @enum {string} */
+            method: "FIXED_AMOUNT" | "FLAT_PERCENTAGE" | "TIERED_PROGRESSIVE" | "TIERED_SINGLE_BRACKET";
+            /** @enum {string} */
+            basisCode: "EXPLICIT_AMOUNT";
+            calculationOrder: number;
+            fixedAmountExact?: string;
+            ratePercentExact?: string;
+            tiers: components["schemas"]["FinanceCalculationRuleTierResponseDto"][];
+            reference?: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+            /** @enum {string} */
+            status: "DRAFT" | "DIAJUKAN" | "AKTIF" | "DITOLAK" | "NONAKTIF";
+            revision: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            submittedBy?: string;
+            /** Format: date-time */
+            submittedAt?: string;
+            /** Format: uuid */
+            decidedBy?: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            decisionReason?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        FinanceCalculationRulePageResponseDto: {
+            items: components["schemas"]["FinanceCalculationRuleResponseDto"][];
+            total: number;
+            limit: number;
+            offset: number;
+        };
+        FinanceCalculationTierDto: {
+            sequence: number;
+            /**
+             * @description Batas bawah exact decimal, inklusif.
+             * @example 0.0000000000
+             */
+            lowerBoundExact: string;
+            /**
+             * @description Batas atas exact decimal, eksklusif; null hanya untuk tier terakhir.
+             * @example 5000000.0000000000
+             */
+            upperBoundExact?: string;
+            /** @example 2.5000000000 */
+            ratePercentExact: string;
+        };
+        CreateFinanceCalculationRuleDto: {
+            /** @example PAJAK_PAYMENT_VENDOR */
+            code: string;
+            /** @enum {string} */
+            category: "PAJAK" | "BPJS" | "POTONGAN" | "TAMBAHAN_LAINNYA";
+            /** @enum {string} */
+            context: "PAYMENT" | "DIRECT_PURCHASE" | "PAYROLL";
+            name: string;
+            /** @enum {string} */
+            method: "FIXED_AMOUNT" | "FLAT_PERCENTAGE" | "TIERED_PROGRESSIVE" | "TIERED_SINGLE_BRACKET";
+            /**
+             * @description Basis diberikan eksplisit oleh workflow backend; browser tidak menyusun formula.
+             * @enum {string}
+             */
+            basisCode: "EXPLICIT_AMOUNT";
+            calculationOrder: number;
+            /** @example 10000.0000000000 */
+            fixedAmountExact?: string;
+            /** @example 2.5000000000 */
+            ratePercentExact?: string;
+            tiers?: components["schemas"]["FinanceCalculationTierDto"][];
+            /** @description Referensi internal/eksternal opsional; tidak menjadi syarat aktivasi. */
+            reference?: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+        };
+        UpdateFinanceCalculationRuleDto: {
+            name: string;
+            /** @enum {string} */
+            method: "FIXED_AMOUNT" | "FLAT_PERCENTAGE" | "TIERED_PROGRESSIVE" | "TIERED_SINGLE_BRACKET";
+            /** @enum {string} */
+            basisCode: "EXPLICIT_AMOUNT";
+            calculationOrder: number;
+            fixedAmountExact?: string;
+            ratePercentExact?: string;
+            tiers?: components["schemas"]["FinanceCalculationTierDto"][];
+            reference?: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+        };
+        FinanceCalculationRuleReasonDto: {
+            reason: string;
+        };
+        PreviewFinanceCalculationDto: {
+            /** Format: date */
+            operationalDate: string;
+            /** @example 1000000.0000000000 */
+            basisExact: string;
+        };
+        FinanceCalculationPreviewResponseDto: {
+            basisExact: string;
+            resultExact: string;
+            realRupiah: number;
+            appliedTierSequence?: number;
+            roundedRupiah: number;
+            roundingDifferenceRupiah: number;
+            /** Format: uuid */
+            calculationRuleVersionId: string;
+            calculationRuleVersion: number;
+            /** Format: uuid */
+            roundingRuleId: string;
+            roundingRuleVersion: string;
+            /** @description Preview saja; belum mengaktifkan posting payment/direct purchase/payroll. */
+            postingEnabled: boolean;
+        };
+        FinancePaymentClassificationResponseDto: {
+            /** Format: uuid */
+            id: string;
+            sequence: number;
+            /** Format: uuid */
+            categoryVersionId: string;
+            amountRupiah: number;
+            description: string;
+            calculationBasisExact: string;
+            nominalRiilRupiah: number;
+            nominalPembulatanRupiah: number;
+            selisihPembulatanRupiah: number;
+            /** @enum {string} */
+            roundingNotApplicableReason: "NOT_APPLICABLE_PAYMENT_REALIZATION";
+        };
+        FinancePaymentAllocationResponseDto: {
+            /** Format: uuid */
+            id: string;
+            rootRevision: number;
+            sequence: number;
+            /** @enum {string} */
+            sourceKind: "SUPPLIER_INVOICE" | "DIRECT_PURCHASE";
+            /** Format: uuid */
+            sourceId: string;
+            amountRupiah: number;
+            sourceDateSnapshot: string;
+            sourceReferenceSnapshot: string;
+            recipientIdentitySnapshot: string;
+            recipientNameSnapshot: string;
+            classifications: components["schemas"]["FinancePaymentClassificationResponseDto"][];
+        };
+        FinancePaymentReversalResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            paymentId: string;
+            /** Format: uuid */
+            replacementPaymentId?: string;
+            reversalDate: string;
+            reasonCode: string;
+            reason: string;
+            backdateReason?: string;
+            /** @enum {string} */
+            status: "DIAJUKAN" | "DIVERIFIKASI" | "DITOLAK";
+            revision: number;
+            /** Format: uuid */
+            reversalTransactionId?: string;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            decidedBy?: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            decisionReason?: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        FinancePaymentResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            periodId: string;
+            /** Format: uuid */
+            cashSourceComponentId: string;
+            paymentDate: string;
+            /** @enum {string} */
+            paymentMethod: "TRANSFER_BANK" | "TUNAI";
+            bankReference?: string;
+            nominalRupiah: number;
+            /** @enum {string} */
+            recipientKind: "SUPPLIER" | "DIRECT_PURCHASE";
+            recipientIdentity: string;
+            recipientNameSnapshot: string;
+            reason: string;
+            backdateReason?: string;
+            /** @enum {string} */
+            status: "DRAFT" | "DIAJUKAN" | "DIVERIFIKASI" | "DITOLAK" | "DIBATALKAN" | "DIREVERSAL";
+            revision: number;
+            allocationRevision: number;
+            calculationRuleSnapshot: {
+                [key: string]: unknown;
+            }[];
+            calculationRuleFingerprint: string;
+            calculationReviewRequired: boolean;
+            /** Format: date-time */
+            calculationReviewedAt?: string;
+            submittedCalculationRuleSnapshot?: {
+                [key: string]: unknown;
+            }[];
+            submittedCalculationRuleFingerprint?: string;
+            /** Format: uuid */
+            paymentTransactionId?: string;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            submittedBy?: string;
+            /** Format: date-time */
+            submittedAt?: string;
+            /** Format: uuid */
+            decidedBy?: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            decisionReason?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            allocations: components["schemas"]["FinancePaymentAllocationResponseDto"][];
+            reversal?: components["schemas"]["FinancePaymentReversalResponseDto"];
+        };
+        FinancePaymentPageResponseDto: {
+            items: components["schemas"]["FinancePaymentResponseDto"][];
+            total: number;
+            limit: number;
+            offset: number;
+        };
+        FinancePaymentObligationResponseDto: {
+            /** @enum {string} */
+            sourceKind: "SUPPLIER_INVOICE" | "DIRECT_PURCHASE";
+            /** Format: uuid */
+            sourceId: string;
+            grossObligationRupiah: number;
+            approvedCreditRupiah: number;
+            pendingCreditReservationRupiah: number;
+            netObligationRupiah: number;
+            legacyPaidRupiah: number;
+            normalizedPaidRupiah: number;
+            totalPaidRupiah: number;
+            outstandingRupiah: number;
+            paymentReservationRupiah: number;
+            availableCapacityRupiah: number;
+            /** @enum {string} */
+            legacyPaymentClassification: "LEGACY_NON_LEDGER";
+        };
+        FinancePaymentEventResponseDto: {
+            /** Format: uuid */
+            id: string;
+            sequence: number;
+            action: string;
+            /** Format: uuid */
+            actorId: string;
+            reason: string;
+            sameActor: boolean;
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        FinancePaymentClassificationInputDto: {
+            /** Format: uuid */
+            categoryVersionId: string;
+            amountRupiah: number;
+            description: string;
+        };
+        FinancePaymentAllocationInputDto: {
+            /** @enum {string} */
+            sourceKind: "SUPPLIER_INVOICE" | "DIRECT_PURCHASE";
+            /** Format: uuid */
+            sourceId: string;
+            amountRupiah: number;
+            classifications: components["schemas"]["FinancePaymentClassificationInputDto"][];
+        };
+        CreateFinancePaymentDto: {
+            /** Format: date */
+            paymentDate: string;
+            /** Format: uuid */
+            cashSourceComponentId: string;
+            /** @enum {string} */
+            paymentMethod: "TRANSFER_BANK" | "TUNAI";
+            bankReference?: string;
+            nominalRupiah: number;
+            reason: string;
+            backdateReason?: string;
+            allocations: components["schemas"]["FinancePaymentAllocationInputDto"][];
+        };
+        FinancePaymentReasonDto: {
+            reason: string;
+        };
+        CreateFinancePaymentReversalDto: {
+            /** Format: date */
+            reversalDate: string;
+            reasonCode: string;
+            reason: string;
+            backdateReason?: string;
+            /** Format: uuid */
+            replacementPaymentId?: string;
+        };
+        PayrollItemInputDto: {
+            /** Format: uuid */
+            employeeId: string;
+            dailyWageRupiah: number;
+            attendanceDays: number;
+            pjAllowanceRupiah: number;
+            /** Format: uuid */
+            pjAssignmentId?: string;
+            /** @default 0 */
+            pph21DeductionRupiah: number;
+            /** @default 0 */
+            bpjsHealthDeductionRupiah: number;
+            /** @default 0 */
+            bpjsEmploymentDeductionRupiah: number;
+            /**
+             * Format: uuid
+             * @description Wajib untuk item yang berasal dari sesi impor XLSX.
+             */
+            importRowId?: string;
+        };
+        PayrollCorrectionItemInputDto: {
+            /** Format: uuid */
+            employeeId: string;
+            dailyWageRupiah: number;
+            attendanceDays: number;
+            pjAllowanceRupiah: number;
+            /** Format: uuid */
+            pjAssignmentId?: string;
+            /** @default 0 */
+            pph21DeductionRupiah: number;
+            /** @default 0 */
+            bpjsHealthDeductionRupiah: number;
+            /** @default 0 */
+            bpjsEmploymentDeductionRupiah: number;
+        };
+        PayrollItemResponseDto: {
+            /** Format: uuid */
+            id: string;
+            rootRevision: number;
+            sequence: number;
+            /** Format: uuid */
+            employeeId: string;
+            employeeName: string;
+            employeePosition: string;
+            dailyWageRupiah: number;
+            attendanceDays: number;
+            /** @enum {string} */
+            attendanceSource: "MANUAL" | "IMPOR_XLSX";
+            /** Format: uuid */
+            importRowId?: string;
+            attendanceWageRupiah: number;
+            pjAllowanceRupiah: number;
+            /** Format: uuid */
+            pjAssignmentId?: string;
+            grossRupiah: number;
+            pph21DeductionRupiah: number;
+            bpjsHealthDeductionRupiah: number;
+            bpjsEmploymentDeductionRupiah: number;
+            totalDeductionRupiah: number;
+            netRupiah: number;
+        };
+        PayrollBatchTotalsResponseDto: {
+            employeeCount: number;
+            grossRupiah: number;
+            totalDeductionRupiah: number;
+            netRupiah: number;
+        };
+        PayrollSettingSnapshotResponseDto: {
+            /** Format: uuid */
+            id: string;
+            version: number;
+            /** @enum {string} */
+            frequency: "HARIAN" | "MINGGUAN" | "BULANAN";
+            /** @enum {string} */
+            slipTrigger: "SETELAH_VERIFIKASI" | "SETELAH_PAYMENT_FINAL";
+        };
+        PayrollImportExcludedRowResponseDto: {
+            /** Format: uuid */
+            rowId: string;
+            sourceRow: number;
+            note: string;
+        };
+        PayrollImportSelectionResponseDto: {
+            /** Format: uuid */
+            sessionId: string;
+            fileName: string;
+            fileSha256: string;
+            sheetName?: string;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            excludedRows: components["schemas"]["PayrollImportExcludedRowResponseDto"][];
+        };
+        PayrollBatchResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            name: string;
+            reason: string;
+            /** @enum {string} */
+            status: "DRAFT" | "DIAJUKAN" | "DIVERIFIKASI" | "DITOLAK" | "DIBATALKAN";
+            revision: number;
+            itemRevision: number;
+            setting: components["schemas"]["PayrollSettingSnapshotResponseDto"];
+            importSelection?: components["schemas"]["PayrollImportSelectionResponseDto"];
+            finalFingerprint?: string;
+            /** Format: date-time */
+            finalizedAt?: string;
+            /** Format: uuid */
+            finalizedBy?: string;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            submittedBy?: string;
+            /** Format: date-time */
+            submittedAt?: string;
+            /** Format: uuid */
+            decidedBy?: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            decisionReason?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            totals: components["schemas"]["PayrollBatchTotalsResponseDto"];
+            items: components["schemas"]["PayrollItemResponseDto"][];
+        };
+        PayrollBatchPageResponseDto: {
+            items: components["schemas"]["PayrollBatchResponseDto"][];
+            total: number;
+            limit: number;
+            offset: number;
+        };
+        PayrollSettingResponseDto: {
+            /** Format: uuid */
+            id: string;
+            version: number;
+            /** @enum {string} */
+            frequency: "HARIAN" | "MINGGUAN" | "BULANAN";
+            /** @enum {string} */
+            slipTrigger: "SETELAH_VERIFIKASI" | "SETELAH_PAYMENT_FINAL";
+            /** Format: date */
+            effectiveFrom: string;
+            reason: string;
+            /** Format: uuid */
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PayrollSettingPageResponseDto: {
+            items: components["schemas"]["PayrollSettingResponseDto"][];
+            total: number;
+            limit: number;
+            offset: number;
+        };
+        CreatePayrollSettingDto: {
+            /** @enum {string} */
+            frequency: "HARIAN" | "MINGGUAN" | "BULANAN";
+            /** @enum {string} */
+            slipTrigger: "SETELAH_VERIFIKASI" | "SETELAH_PAYMENT_FINAL";
+            /** Format: date */
+            effectiveFrom: string;
+            reason: string;
+        };
+        PayrollSlipTemplateResponseDto: {
+            /** Format: uuid */
+            id: string;
+            version: number;
+            organizationName: string;
+            documentTitle: string;
+            footer: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+            /** @enum {string} */
+            status: "DRAFT" | "DIAJUKAN" | "AKTIF" | "DITOLAK" | "NONAKTIF";
+            revision: number;
+            reason: string;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            submittedBy?: string;
+            /** Format: date-time */
+            submittedAt?: string;
+            /** Format: uuid */
+            decidedBy?: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            decisionReason?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        PayrollSlipTemplatePageResponseDto: {
+            items: components["schemas"]["PayrollSlipTemplateResponseDto"][];
+            total: number;
+            limit: number;
+            offset: number;
+        };
+        CreatePayrollSlipTemplateDto: {
+            organizationName: string;
+            documentTitle: string;
+            footer: string;
+            /** Format: date */
+            effectiveFrom: string;
+            reason: string;
+        };
+        PayrollReasonDto: {
+            reason: string;
+        };
+        PayrollPjAssignmentResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+            /** @enum {string} */
+            status: "AKTIF" | "NONAKTIF";
+        };
+        PayrollPjAssignmentPageResponseDto: {
+            items: components["schemas"]["PayrollPjAssignmentResponseDto"][];
+            total: number;
+            limit: number;
+            offset: number;
+        };
+        CreatePayrollPjAssignmentDto: {
+            /** Format: uuid */
+            employeeId: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+        };
+        PayrollBatchEventResponseDto: {
+            /** Format: uuid */
+            id: string;
+            sequence: number;
+            /** @enum {string} */
+            action: "BUAT" | "UBAH" | "AJUKAN" | "VERIFIKASI" | "TOLAK" | "BATALKAN";
+            /** Format: uuid */
+            actorId: string;
+            reason: string;
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        PayrollSlipReadinessResponseDto: {
+            ready: boolean;
+            /** @enum {string} */
+            trigger: "SETELAH_VERIFIKASI" | "SETELAH_PAYMENT_FINAL";
+            finalSourceAvailable: boolean;
+            paymentFinal: boolean;
+            templateAvailable: boolean;
+            blockers: string[];
+            /** Format: uuid */
+            sourceCorrectionId?: string;
+            sourceFingerprint?: string;
+            template?: components["schemas"]["PayrollSlipTemplateResponseDto"];
+        };
+        PayrollSlipResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            batchId: string;
+            /** Format: uuid */
+            employeeId: string;
+            employeeName: string;
+            /** Format: uuid */
+            sourceCorrectionId?: string;
+            sourceFingerprint: string;
+            /** Format: uuid */
+            templateId: string;
+            templateVersion: number;
+            version: number;
+            /** @enum {string} */
+            kind: "TERBITAN_AWAL" | "TERBIT_ULANG";
+            /** Format: uuid */
+            supersedesSlipId?: string;
+            reissueReason?: string;
+            /** @enum {string} */
+            paymentStatus: "BELUM_DIBAYAR" | "DIBAYAR" | "DIBALIKKAN";
+            sourceSnapshotSha256: string;
+            documentSha256: string;
+            documentSize: number;
+            /** Format: uuid */
+            issuedBy: string;
+            /** Format: date-time */
+            issuedAt: string;
+            currentSource: boolean;
+        };
+        PayrollSlipPageResponseDto: {
+            items: components["schemas"]["PayrollSlipResponseDto"][];
+            total: number;
+            limit: number;
+            offset: number;
+        };
+        IssuePayrollSlipDto: {
+            /** Format: uuid */
+            employeeId: string;
+            reason: string;
+        };
+        ReissuePayrollSlipDto: {
+            reason: string;
+        };
+        PayrollImportExclusionDto: {
+            /** Format: uuid */
+            rowId: string;
+            note: string;
+        };
+        PayrollImportSelectionDto: {
+            /** Format: uuid */
+            sessionId: string;
+            sheetName: string;
+            excludedRows: components["schemas"]["PayrollImportExclusionDto"][];
+        };
+        CreatePayrollBatchDto: {
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            name: string;
+            reason: string;
+            items: components["schemas"]["PayrollItemInputDto"][];
+            importSelection?: components["schemas"]["PayrollImportSelectionDto"];
+        };
+        PayrollImportRowResponseDto: {
+            /** Format: uuid */
+            id: string;
+            sourceRow: number;
+            employeeName: string;
+            /** Format: uuid */
+            employeeId?: string;
+            employeePosition?: string;
+            attendanceDays?: number;
+            dailyWageRupiah?: number;
+            pjAllowanceRupiah?: number;
+            /** @enum {string} */
+            status: "SIAP" | "PERLU_DITINJAU";
+            issues: string[];
+        };
+        PayrollImportSheetResponseDto: {
+            name: string;
+            headerRow: number;
+            readyCount: number;
+            reviewCount: number;
+            issues: string[];
+            rows: components["schemas"]["PayrollImportRowResponseDto"][];
+        };
+        PayrollImportPreviewResponseDto: {
+            /** Format: uuid */
+            sessionId: string;
+            fileName: string;
+            fileSha256: string;
+            /** Format: date-time */
+            createdAt: string;
+            sheets: components["schemas"]["PayrollImportSheetResponseDto"][];
+        };
+        PayrollCorrectionSnapshotResponseDto: {
+            totals: components["schemas"]["PayrollBatchTotalsResponseDto"];
+            items: components["schemas"]["PayrollItemResponseDto"][];
+        };
+        PayrollCorrectionDeltaResponseDto: {
+            employeeCount: number;
+            grossRupiah: number;
+            totalDeductionRupiah: number;
+            netRupiah: number;
+        };
+        PayrollCorrectionItemDeltaResponseDto: {
+            /** Format: uuid */
+            employeeId: string;
+            employeeName: string;
+            /** @enum {string} */
+            change: "DITAMBAHKAN" | "DIUBAH" | "DIHAPUS";
+            grossRupiah: number;
+            totalDeductionRupiah: number;
+            netRupiah: number;
+        };
+        PayrollCorrectionGatesResponseDto: {
+            /** @example false */
+            ledgerPosted: boolean;
+            /** @example false */
+            paid: boolean;
+            /** @example false */
+            slipIssued: boolean;
+        };
+        PayrollCorrectionResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            batchId: string;
+            sequence: number;
+            /** Format: uuid */
+            sourceCorrectionId?: string;
+            sourceFingerprint: string;
+            reason: string;
+            /** @enum {string} */
+            status: "DRAFT" | "DIAJUKAN" | "DIVERIFIKASI" | "DITOLAK" | "DIBATALKAN";
+            revision: number;
+            itemRevision: number;
+            finalFingerprint?: string;
+            /** Format: date-time */
+            finalizedAt?: string;
+            /** Format: uuid */
+            finalizedBy?: string;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            submittedBy?: string;
+            /** Format: date-time */
+            submittedAt?: string;
+            /** Format: uuid */
+            decidedBy?: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            decisionReason?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            before: components["schemas"]["PayrollCorrectionSnapshotResponseDto"];
+            after: components["schemas"]["PayrollCorrectionSnapshotResponseDto"];
+            delta: components["schemas"]["PayrollCorrectionDeltaResponseDto"];
+            itemDeltas: components["schemas"]["PayrollCorrectionItemDeltaResponseDto"][];
+            gates: components["schemas"]["PayrollCorrectionGatesResponseDto"];
+        };
+        PayrollCorrectionPageResponseDto: {
+            items: components["schemas"]["PayrollCorrectionResponseDto"][];
+            total: number;
+            limit: number;
+            offset: number;
+        };
+        CreatePayrollCorrectionDto: {
+            reason: string;
+            items: components["schemas"]["PayrollCorrectionItemInputDto"][];
+        };
+        PayrollFinancialProfileResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            bankCode: string;
+            bankName: string;
+            maskedAccount?: string;
+            hasValue: boolean;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveUntil?: string;
+            /** @enum {string} */
+            status: "DIAJUKAN" | "AKTIF" | "DITOLAK" | "NONAKTIF" | "DIMUSNAHKAN";
+            retentionPolicyVersion?: number;
+            retentionYears?: number;
+            /** Format: date */
+            retentionUntil?: string;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            decidedBy?: string;
+            decisionReason?: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        SubmitPayrollFinancialProfileDto: {
+            bankCode: string;
+            bankName: string;
+            /** @description Write-only; tidak pernah dikembalikan oleh API. */
+            accountNumber: string;
+            /** Format: date */
+            effectiveFrom: string;
+            reason: string;
+        };
+        RevealPayrollFinancialProfileDto: {
+            reason: string;
+        };
+        PayrollFinancialRetentionPolicyResponseDto: {
+            /** Format: uuid */
+            id: string;
+            version: number;
+            retentionYears: number;
+            /** Format: date */
+            effectiveFrom: string;
+            /** @enum {string} */
+            status: "DIAJUKAN" | "AKTIF" | "DITOLAK" | "NONAKTIF";
+            source: string;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            decidedBy?: string;
+            decisionReason?: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CreatePayrollFinancialRetentionPolicyDto: {
+            retentionYears: number;
+            /** Format: date */
+            effectiveFrom: string;
+            source: string;
+        };
+        CreatePayrollFinancialDestructionBatchDto: {
+            reason: string;
+            /** @default 100 */
+            limit: Record<string, never>;
+        };
+        PayrollFinancialDestructionBatchResponseDto: {
+            /** Format: uuid */
+            id: string;
+            policyVersion: number;
+            /** @enum {string} */
+            status: "DIAJUKAN" | "DISETUJUI" | "DITOLAK";
+            reason: string;
+            itemCount: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            decidedBy?: string;
+            decisionReason?: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        RewrapPayrollFinancialProfileDto: {
+            reason: string;
+            /** @default 50 */
+            limit: Record<string, never>;
+        };
+        DashboardIndicatorResponseDto: {
+            key: string;
+            label: string;
+            value?: string | null;
+            status: string;
+            /** @enum {string} */
+            tone: "ok" | "warn" | "bad" | "info" | "neutral";
+        };
+        DashboardActionResponseDto: {
+            /** Format: uuid */
+            id: string;
+            jenis: string;
+            ringkas: string;
+            peringatan: string;
+            route: string;
+            /** Format: date-time */
+            dibuatPada?: string;
+        };
+        OperationalIndicatorResponseDto: {
+            key: string;
+            label: string;
+            value: number;
+            route: string;
+        };
+        DashboardResponseDto: {
+            /** @example 2026-10-26 */
+            date: string;
+            indicators: components["schemas"]["DashboardIndicatorResponseDto"][];
+            actionQueue: components["schemas"]["DashboardActionResponseDto"][];
+            notificationCount: number;
+            operationalIndicators: components["schemas"]["OperationalIndicatorResponseDto"][];
+        };
+        OperationalIssueResponseDto: {
+            key: string;
+            label: string;
+            value: number;
+            status: string;
+            detail: string;
+            route: string;
+        };
+        OperationalDayEventResponseDto: {
+            /** Format: uuid */
+            id: string;
+            urutan: number;
+            /** @enum {string} */
+            tipe: "TUTUP" | "BUKA_KEMBALI";
+            alasan?: string;
+            /** Format: uuid */
+            dibuatOleh: string;
+            /** Format: date-time */
+            dibuatPada: string;
+        };
+        OperationalDayStatusResponseDto: {
+            /** Format: date */
+            tanggal: string;
+            /** @enum {string} */
+            status: "BERJALAN" | "DITUTUP";
+            sequence: number;
+            /** Format: date-time */
+            ditutupPada?: string;
+            /** Format: date-time */
+            dibukaKembaliPada?: string;
+            events: components["schemas"]["OperationalDayEventResponseDto"][];
+        };
+        OperationalReadinessResponseDto: {
+            /** Format: date */
+            tanggal: string;
+            status: string;
+            checks: components["schemas"]["OperationalIssueResponseDto"][];
+            jumlahMasalah: number;
+            hari: components["schemas"]["OperationalDayStatusResponseDto"];
+        };
+        NotificationResponseDto: {
+            key: string;
+            kategori: string;
+            judul: string;
+            ringkas: string;
+            route: string;
+            /** Format: date-time */
+            dibuatPada: string;
+            severity: string;
+            dibaca: boolean;
+        };
+        NotificationPageResponseDto: {
+            items: components["schemas"]["NotificationResponseDto"][];
+            total: number;
+            limit: number;
+            offset: number;
+            belumDibaca: number;
+        };
+        NotificationReadDto: {
+            keys: string[];
+        };
+        NotificationReadResponseDto: {
+            ditandai: number;
+        };
+        DataQualityItemResponseDto: {
+            key: string;
+            severity: string;
+            label: string;
+            jumlah: number;
+            route: string;
+            /** Format: date-time */
+            terakhirDiperiksa: string;
+        };
+        DataQualityResponseDto: {
+            /** Format: date */
+            tanggal: string;
+            items: components["schemas"]["DataQualityItemResponseDto"][];
+            total: number;
+            /** Format: date-time */
+            diperiksaPada: string;
+        };
+        StockControlSummaryResponseDto: {
+            stokDiBawahMinimum: number;
+            batchKedaluwarsa: number;
+            batchSegeraKedaluwarsa: number;
+            selisihKartuStok: number;
+        };
+        StockMinimumResponseDto: {
+            /** Format: uuid */
+            bahanId: string;
+            bahanNama: string;
+            minimum: string;
+            saldo: string;
+            status: string;
+        };
+        StockBatchFefoResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            bahanId: string;
+            bahanNama: string;
+            kodeBatch: string;
+            saldo: string;
+            /** Format: date */
+            kedaluwarsa: string;
+            lokasi?: string;
+            urutanFefo: number;
+            status: string;
+        };
+        StockReconciliationResponseDto: {
+            /** Format: uuid */
+            batchId: string;
+            /** Format: uuid */
+            bahanId: string;
+            bahanNama: string;
+            kodeBatch: string;
+            jumlahAwal: string;
+            mutasiBersih: string;
+            saldo: string;
+            saldoHitung: string;
+            status: string;
+        };
+        StockControlResponseDto: {
+            /** Format: date */
+            tanggal: string;
+            ambangKedaluwarsaHari?: number | null;
+            konfigurasiKedaluwarsa: string;
+            ringkasan: components["schemas"]["StockControlSummaryResponseDto"];
+            stokMinimum: components["schemas"]["StockMinimumResponseDto"][];
+            batchFefo: components["schemas"]["StockBatchFefoResponseDto"][];
+            rekonsiliasi: components["schemas"]["StockReconciliationResponseDto"][];
+        };
+        DailyProcurementResponseDto: {
+            total?: number;
+            nilaiRupiah?: number;
+        };
+        DailyReceiptResponseDto: {
+            total?: number;
+            jumlahItem?: number;
+        };
+        DailyTemperatureResponseDto: {
+            total?: number;
+            normal?: number;
+        };
+        DailyDistributionResponseDto: {
+            total?: number;
+            jumlahPorsi?: number;
+        };
+        DailyWasteResponseDto: {
+            total?: number;
+            beratKg?: string;
+        };
+        DailyFinanceResponseDto: {
+            total?: number;
+            nilaiRupiah?: number;
+        };
+        DailyReportResponseDto: {
+            /** Format: date */
+            tanggal: string;
+            kesiapan: components["schemas"]["OperationalReadinessResponseDto"];
+            pengadaan: components["schemas"]["DailyProcurementResponseDto"];
+            penerimaan: components["schemas"]["DailyReceiptResponseDto"];
+            suhu: components["schemas"]["DailyTemperatureResponseDto"];
+            distribusi: components["schemas"]["DailyDistributionResponseDto"];
+            sisaPangan: components["schemas"]["DailyWasteResponseDto"];
+            keuangan: components["schemas"]["DailyFinanceResponseDto"];
+        };
+        WeeklyDeliveryResponseDto: {
+            /** Format: date */
+            tanggal: string;
+            jumlahPengiriman: number;
+            jumlahPorsi: number;
+        };
+        WeeklyBudgetResponseDto: {
+            /** Format: date */
+            awalMinggu: string;
+            anggaranRupiah: number;
+            realisasiRupiah: number;
+            sisaRupiah: number;
+        };
+        WeeklyStockResponseDto: {
+            terpakai?: string;
+            diterima?: string;
+        };
+        WeeklyClaimResponseDto: {
+            total?: number;
+            selesai?: number;
+            lewatTenggat?: number;
+        };
+        WeeklyReportResponseDto: {
+            /** Format: date */
+            dari: string;
+            /** Format: date */
+            sampai: string;
+            harian: components["schemas"]["WeeklyDeliveryResponseDto"][];
+            anggaran: components["schemas"]["WeeklyBudgetResponseDto"][];
+            stok: components["schemas"]["WeeklyStockResponseDto"];
+            klaim: components["schemas"]["WeeklyClaimResponseDto"];
+        };
+        SupplierScorecardItemResponseDto: {
+            /** Format: uuid */
+            pemasokId?: string;
+            pemasokNama: string;
+            jumlahPo: number;
+            nilaiPoRupiah: number;
+            jumlahKlaim: number;
+            klaimSelesai: number;
+            klaimLewatSla: number;
+            nilaiKlaimRupiah: number;
+            rataRataPenyelesaianHari?: number | null;
+        };
+        SupplierScorecardResponseDto: {
+            /** Format: date */
+            dari: string;
+            /** Format: date */
+            sampai: string;
+            items: components["schemas"]["SupplierScorecardItemResponseDto"][];
+        };
+        CloseDayDto: {
+            /** @example 2026-10-26 */
+            tanggal: string;
+            alasan: string;
+        };
+        OperationalDayActionResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            tanggal: string;
+            status: string;
+            sequence: number;
+            alasan: string;
+            /** Format: date-time */
+            dibuatPada: string;
         };
     };
     responses: never;
@@ -2353,40 +7676,18 @@ export interface operations {
             };
         };
     };
-    SettingController_update: {
-        parameters: {
-            query?: never;
-            header: {
-                "if-match": string;
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateRecordDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     AuditController_list: {
         parameters: {
             query?: {
-                limit?: components["schemas"]["Object"];
-                offset?: components["schemas"]["Object"];
+                limit?: number;
+                offset?: number;
                 q?: string;
-                tanggal?: string;
-                sort?: "createdAt:desc" | "createdAt:asc" | "operationalDate:desc" | "operationalDate:asc" | "date:desc" | "date:asc" | "expiry_date:asc" | "occurred_at:desc" | "week_start:desc";
+                modul?: "fondasi" | "perencanaan" | "pengadaan" | "gudang" | "produksi" | "distribusi" | "keuangan" | "monitoring";
+                aksi?: string;
+                entitas?: string;
+                penggunaId?: string;
+                dari?: string;
+                sampai?: string;
             };
             header?: never;
             path?: never;
@@ -2395,6 +7696,54 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPageResponseDto"];
+                };
+            };
+        };
+    };
+    AuditController_exportCsv: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+                q?: string;
+                modul?: "fondasi" | "perencanaan" | "pengadaan" | "gudang" | "produksi" | "distribusi" | "keuangan" | "monitoring";
+                aksi?: string;
+                entitas?: string;
+                penggunaId?: string;
+                dari?: string;
+                sampai?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditExportResponseDto"];
+                };
+            };
+        };
+    };
+    AuditController_verifyChain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2420,6 +7769,28 @@ export interface operations {
         };
     };
     AttachmentController_upload: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentResponseDto"];
+                };
+            };
+        };
+    };
+    AttachmentController_uploadFinance: {
         parameters: {
             query?: never;
             header: {
@@ -2535,6 +7906,44 @@ export interface operations {
         requestBody?: never;
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuthController_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuthController_changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordDto"];
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2787,6 +8196,51 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UserController_createRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRoleDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MasterController_syncHet: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncHetDto"];
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3090,6 +8544,646 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityController_masked: {
+        parameters: {
+            query?: {
+                identityType?: "NIK" | "NIP";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityController_submit: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceProtectedIdentityDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityController_approve: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityController_reject: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityController_stepUpProof: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepUpDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityController_reveal: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Step-Up-Proof": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevealProtectedIdentityDto"];
+            };
+        };
+        responses: {
+            /** @description Nilai penuh sementara; respons tidak boleh disimpan atau di-cache. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityController_rewrap: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewrapProtectedIdentityDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityLifecycleController_policies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityLifecycleController_createPolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRetentionPolicyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityLifecycleController_approvePolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityLifecycleController_rejectPolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityLifecycleController_candidates: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityLifecycleController_calculateCandidates: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityLifecycleController_legalHolds: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityLifecycleController_createLegalHold: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLegalHoldDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityLifecycleController_approveLegalHold: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityLifecycleController_rejectLegalHold: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityLifecycleController_requestRelease: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityLifecycleController_approveRelease: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityLifecycleController_batches: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityLifecycleController_createBatch: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDestructionBatchDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityLifecycleController_batch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityLifecycleController_submitBatch: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityLifecycleController_approveBatch: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveDestructionBatchDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityLifecycleController_rejectBatch: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityLifecycleController_executeBatch: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProtectedIdentityLifecycleController_result: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3745,34 +9839,6 @@ export interface operations {
             };
         };
     };
-    ProcurementController_payment: {
-        parameters: {
-            query?: never;
-            header: {
-                "idempotency-key": string;
-                "Idempotency-Key": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PurchaseOrderPaymentDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PurchaseOrderResponseDto"];
-                };
-            };
-        };
-    };
     ProcurementController_listDirect: {
         parameters: {
             query?: {
@@ -4295,6 +10361,218 @@ export interface operations {
             };
         };
     };
+    WarehouseController_stockOpnameList: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+                q?: string;
+                tanggal?: string;
+                sort?: "createdAt:desc" | "createdAt:asc" | "operationalDate:desc" | "operationalDate:asc" | "date:desc" | "date:asc" | "expiry_date:asc" | "occurred_at:desc" | "week_start:desc";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockOpnamePageResponseDto"];
+                };
+            };
+        };
+    };
+    WarehouseController_createStockOpname: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStockOpnameDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockOpnameResponseDto"];
+                };
+            };
+        };
+    };
+    WarehouseController_stockOpnameDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockOpnameResponseDto"];
+                };
+            };
+        };
+    };
+    WarehouseController_countStockOpname: {
+        parameters: {
+            query?: never;
+            header: {
+                "if-match": string;
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CountStockOpnameDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WarehouseController_submitStockOpname: {
+        parameters: {
+            query?: never;
+            header: {
+                "if-match": string;
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockOpnameReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WarehouseController_verifyStockOpname: {
+        parameters: {
+            query?: never;
+            header: {
+                "if-match": string;
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockOpnameReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WarehouseController_approveStockOpname: {
+        parameters: {
+            query?: never;
+            header: {
+                "if-match": string;
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockOpnameReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WarehouseController_rejectStockOpname: {
+        parameters: {
+            query?: never;
+            header: {
+                "if-match": string;
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockOpnameReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     WarehouseController_claim: {
         parameters: {
             query?: never;
@@ -4788,6 +11066,32 @@ export interface operations {
             };
         };
     };
+    DistributionController_verifyWaste: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     DistributionController_list: {
         parameters: {
             query?: {
@@ -5065,7 +11369,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SupplierInvoicePageResponseDto"];
+                };
             };
         };
     };
@@ -5074,6 +11380,7 @@ export interface operations {
             query?: never;
             header: {
                 "idempotency-key": string;
+                "Idempotency-Key": string;
             };
             path?: never;
             cookie?: never;
@@ -5088,7 +11395,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SupplierInvoiceResponseDto"];
+                };
             };
         };
     };
@@ -5107,7 +11416,37 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SupplierInvoiceResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceController_payInvoice: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInvoicePaymentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoicePaymentResponseDto"];
+                };
             };
         };
     };
@@ -5130,7 +11469,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CreditNotePageResponseDto"];
+                };
             };
         };
     };
@@ -5139,6 +11480,7 @@ export interface operations {
             query?: never;
             header: {
                 "idempotency-key": string;
+                "Idempotency-Key": string;
             };
             path?: never;
             cookie?: never;
@@ -5153,7 +11495,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CreditNoteResponseDto"];
+                };
             };
         };
     };
@@ -5172,7 +11516,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CreditNoteResponseDto"];
+                };
             };
         };
     };
@@ -5181,6 +11527,7 @@ export interface operations {
             query?: never;
             header: {
                 "idempotency-key": string;
+                "Idempotency-Key": string;
             };
             path: {
                 id: string;
@@ -5197,7 +11544,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CreditNoteResponseDto"];
+                };
             };
         };
     };
@@ -5206,6 +11555,7 @@ export interface operations {
             query?: never;
             header: {
                 "idempotency-key": string;
+                "Idempotency-Key": string;
             };
             path: {
                 id: string;
@@ -5222,7 +11572,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CreditNoteResponseDto"];
+                };
             };
         };
     };
@@ -5245,7 +11597,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CommercialAdjustmentPageResponseDto"];
+                };
             };
         };
     };
@@ -5261,6 +11615,4416 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommercialAdjustmentResponseDto"];
+                };
+            };
+        };
+    };
+    ExpenditureCategoryController_list: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+                q?: string;
+                status?: "SEMUA" | "DRAFT" | "DIAJUKAN" | "AKTIF" | "DITOLAK" | "NONAKTIF";
+                tanggal?: string;
+                sort?: "code:asc" | "code:desc" | "name:asc" | "name:desc" | "effectiveFrom:asc" | "effectiveFrom:desc" | "version:desc";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenditureCategoryPageResponseDto"];
+                };
+            };
+        };
+    };
+    ExpenditureCategoryController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateExpenditureCategoryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenditureCategoryResponseDto"];
+                };
+            };
+        };
+    };
+    ExpenditureCategoryController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenditureCategoryResponseDto"];
+                };
+            };
+        };
+    };
+    ExpenditureCategoryController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Revision concurrency dari response kategori, bukan nomor versi bisnis. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateExpenditureCategoryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenditureCategoryResponseDto"];
+                };
+            };
+        };
+    };
+    ExpenditureCategoryController_history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenditureCategoryResponseDto"][];
+                };
+            };
+        };
+    };
+    ExpenditureCategoryController_decisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenditureCategoryDecisionResponseDto"][];
+                };
+            };
+        };
+    };
+    ExpenditureCategoryController_submit: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitExpenditureCategoryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenditureCategoryResponseDto"];
+                };
+            };
+        };
+    };
+    ExpenditureCategoryController_activate: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideExpenditureCategoryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenditureCategoryResponseDto"];
+                };
+            };
+        };
+    };
+    ExpenditureCategoryController_reject: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideExpenditureCategoryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenditureCategoryResponseDto"];
+                };
+            };
+        };
+    };
+    ExpenditureCategoryController_deactivate: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeactivateExpenditureCategoryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenditureCategoryResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceRoundingRuleController_list: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+                status?: "SEMUA" | "DRAFT" | "DIAJUKAN" | "AKTIF" | "DITOLAK" | "NONAKTIF";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceRoundingRulePageResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceRoundingRuleController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFinanceRoundingRuleDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceRoundingRuleResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceRoundingRuleController_effective: {
+        parameters: {
+            query: {
+                tanggal: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceRoundingRuleResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceRoundingRuleController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceRoundingRuleResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceRoundingRuleController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFinanceRoundingRuleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceRoundingRuleResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceRoundingRuleController_decisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceRoundingRuleDecisionResponseDto"][];
+                };
+            };
+        };
+    };
+    FinanceRoundingRuleController_submit: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceRoundingRuleDecisionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceRoundingRuleResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceRoundingRuleController_activate: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceRoundingRuleDecisionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceRoundingRuleResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceRoundingRuleController_reject: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceRoundingRuleDecisionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceRoundingRuleResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceFundComponentController_list: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+                q?: string;
+                status?: "SEMUA" | "DRAFT" | "DIAJUKAN" | "AKTIF" | "DITOLAK" | "NONAKTIF" | "TERBUKA" | "DITUTUP" | "FINAL";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceFundComponentPageResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceFundComponentController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFinanceFundComponentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceFundComponentResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceFundComponentController_history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceFundComponentResponseDto"][];
+                };
+            };
+        };
+    };
+    FinanceFundComponentController_decisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceFundComponentController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceFundComponentResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceFundComponentController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFinanceFundComponentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceFundComponentResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceFundComponentController_submit: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceFundComponentController_activate: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceFundComponentController_reject: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceFundComponentController_nonactivate: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceCashSourceController_list: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+                q?: string;
+                status?: "SEMUA" | "DRAFT" | "DIAJUKAN" | "AKTIF" | "DITOLAK" | "NONAKTIF" | "TERBUKA" | "DITUTUP" | "FINAL";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceCashSourcePageResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceCashSourceController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFinanceCashSourceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceCashSourceResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceCashSourceController_pairs: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+                q?: string;
+                status?: "SEMUA" | "DRAFT" | "DIAJUKAN" | "AKTIF" | "DITOLAK" | "NONAKTIF" | "TERBUKA" | "DITUTUP" | "FINAL";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceCashSourceComponentPageResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceCashSourceController_createPair: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFinanceCashSourceComponentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceCashSourceComponentResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceCashSourceController_nonactivatePair: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceCashSourceController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceCashSourceResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceCashSourceController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFinanceCashSourceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceCashSourceController_nonactivate: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinancePeriodController_list: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+                q?: string;
+                status?: "SEMUA" | "DRAFT" | "DIAJUKAN" | "AKTIF" | "DITOLAK" | "NONAKTIF" | "TERBUKA" | "DITUTUP" | "FINAL";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePeriodPageResponseDto"];
+                };
+            };
+        };
+    };
+    FinancePeriodController_open: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenFinancePeriodDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePeriodResponseDto"];
+                };
+            };
+        };
+    };
+    FinancePeriodController_events: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinancePeriodController_closeSnapshots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Timeline snapshot close immutable untuk rekonsiliasi internal-ledger. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinancePeriodController_reopenings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePeriodReopeningResponseDto"][];
+                };
+            };
+        };
+    };
+    FinancePeriodController_requestReopening: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestFinancePeriodReopeningDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinancePeriodController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePeriodResponseDto"];
+                };
+            };
+        };
+    };
+    FinancePeriodController_decideReopening: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideFinancePeriodReopeningDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinancePeriodController_close: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceOpeningBalanceController_list: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+                q?: string;
+                status?: "SEMUA" | "DRAFT" | "DIAJUKAN" | "AKTIF" | "DITOLAK" | "NONAKTIF" | "TERBUKA" | "DITUTUP" | "FINAL";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceOpeningBalancePageResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceOpeningBalanceController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFinanceOpeningBalanceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceOpeningBalanceResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceOpeningBalanceController_decisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceOpeningBalanceController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceOpeningBalanceResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceOpeningBalanceController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFinanceOpeningBalanceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceOpeningBalanceController_acceptCarryForward: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceOpeningBalanceController_submit: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceOpeningBalanceDecisionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceOpeningBalanceController_approve: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceOpeningBalanceDecisionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceOpeningBalanceController_reject: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceOpeningBalanceDecisionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceEvidenceTypeController_list: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+                q?: string;
+                status?: "SEMUA" | "DRAFT" | "DIAJUKAN" | "AKTIF" | "DITOLAK" | "NONAKTIF";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceEvidenceTypePageResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceEvidenceTypeController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFinanceEvidenceTypeDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceEvidenceTypeResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceEvidenceTypeController_history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceEvidenceTypeResponseDto"][];
+                };
+            };
+        };
+    };
+    FinanceEvidenceTypeController_decisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceEvidenceTypeController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceEvidenceTypeResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceEvidenceTypeController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFinanceEvidenceTypeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceEvidenceTypeController_submit: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceEvidenceReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceEvidenceTypeController_activate: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceEvidenceReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceEvidenceTypeController_reject: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceEvidenceReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceEvidenceTypeController_nonactivate: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceEvidenceReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceEvidenceController_createExternal: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFinanceExternalEvidenceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceExternalEvidenceResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceEvidenceController_external: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceExternalEvidenceResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceEvidenceController_sources: {
+        parameters: {
+            query: {
+                sourceKind: "SUPPLIER" | "SUPPLIER_INVOICE" | "CASH_SOURCE" | "PAYMENT_COUNTERPARTY";
+                q?: string;
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+            };
+            header?: never;
+            path: {
+                kind: "OPENING_BALANCE" | "PERIOD_REOPENING" | "EXPENDITURE_CATEGORY_VERSION" | "FINANCE_TRANSACTION" | "FINANCE_RECONCILIATION_FINDING" | "FINANCE_TOP_UP" | "FINANCE_TOP_UP_REVERSAL" | "FINANCE_PAYMENT" | "FINANCE_PAYMENT_REVERSAL";
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceEvidenceSourceOptionPageResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceEvidenceController_links: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "OPENING_BALANCE" | "PERIOD_REOPENING" | "EXPENDITURE_CATEGORY_VERSION" | "FINANCE_TRANSACTION" | "FINANCE_RECONCILIATION_FINDING" | "FINANCE_TOP_UP" | "FINANCE_TOP_UP_REVERSAL" | "FINANCE_PAYMENT" | "FINANCE_PAYMENT_REVERSAL";
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceEvidenceLinkResponseDto"][];
+                };
+            };
+        };
+    };
+    FinanceEvidenceController_upload: {
+        parameters: {
+            query: {
+                evidenceTypeVersionId: string;
+                evidenceRole: string;
+                externalEvidenceId?: string;
+                supersedesLinkId?: string;
+                reason?: string;
+            };
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                kind: "OPENING_BALANCE" | "PERIOD_REOPENING" | "EXPENDITURE_CATEGORY_VERSION" | "FINANCE_TRANSACTION" | "FINANCE_RECONCILIATION_FINDING" | "FINANCE_TOP_UP" | "FINANCE_TOP_UP_REVERSAL" | "FINANCE_PAYMENT" | "FINANCE_PAYMENT_REVERSAL";
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceEvidenceLinkResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceEvidenceController_content: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "OPENING_BALANCE" | "PERIOD_REOPENING" | "EXPENDITURE_CATEGORY_VERSION" | "FINANCE_TRANSACTION" | "FINANCE_RECONCILIATION_FINDING" | "FINANCE_TOP_UP" | "FINANCE_TOP_UP_REVERSAL" | "FINANCE_PAYMENT" | "FINANCE_PAYMENT_REVERSAL";
+                id: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceTransactionController_list: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+                status?: "SEMUA" | "DRAFT" | "DIAJUKAN" | "DIVERIFIKASI" | "DISETUJUI" | "DITOLAK" | "DIBATALKAN" | "DIREVERSAL";
+                periodId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTransactionPageResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceTransactionController_events: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceTransactionController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTransactionResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceTransactionController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateManualFinanceTransactionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTransactionResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceTransactionController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateManualFinanceTransactionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTransactionResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceTransactionController_reverse: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFinanceReversalDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTransactionResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceTransactionController_submit: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceTransactionReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTransactionResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceTransactionController_verify: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceTransactionReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTransactionResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceTransactionController_reject: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceTransactionReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTransactionResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceTransactionController_cancel: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceTransactionReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTransactionResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceReconciliationController_internal: {
+        parameters: {
+            query: {
+                periodId: string;
+                cashSourceComponentId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceInternalReconciliationResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceReconciliationController_listFindings: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+                periodId?: string;
+                status?: "SEMUA" | "TERBUKA" | "DIVERIFIKASI" | "DITUTUP" | "DIBATALKAN";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceReconciliationController_createFinding: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFinanceReconciliationFindingDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceReconciliationController_findingEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceReconciliationController_verifyFinding: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceTransactionReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceReconciliationController_closeFinding: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceTransactionReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceReconciliationController_cancelFinding: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceTransactionReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceReconciliationController_rebuild: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceReconciliationRebuildDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceTopUpController_list: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+                periodId?: string;
+                status?: "SEMUA" | "DRAFT" | "DIAJUKAN" | "DIVERIFIKASI" | "DITOLAK" | "DIBATALKAN" | "DIREVERSAL";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTopUpPageResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceTopUpController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFinanceTopUpDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTopUpResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceTopUpController_reversalEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceTopUpController_events: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceTopUpController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTopUpResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceTopUpController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFinanceTopUpDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTopUpResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceTopUpController_submit: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceTopUpReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTopUpResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceTopUpController_verify: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceTopUpReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTopUpResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceTopUpController_reject: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceTopUpReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTopUpResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceTopUpController_cancel: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceTopUpReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTopUpResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceTopUpController_reverse: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFinanceTopUpReversalDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTopUpReversalResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceTopUpController_verifyReversal: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceTopUpReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTopUpReversalResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceTopUpController_rejectReversal: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceTopUpReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTopUpReversalResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceCalculationRuleController_list: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+                status?: "SEMUA" | "DRAFT" | "DIAJUKAN" | "AKTIF" | "DITOLAK" | "NONAKTIF";
+                category?: "PAJAK" | "BPJS" | "POTONGAN" | "TAMBAHAN_LAINNYA";
+                context?: "PAYMENT" | "DIRECT_PURCHASE" | "PAYROLL";
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceCalculationRulePageResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceCalculationRuleController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFinanceCalculationRuleDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceCalculationRuleResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceCalculationRuleController_effective: {
+        parameters: {
+            query: {
+                tanggal: string;
+                context?: "PAYMENT" | "DIRECT_PURCHASE" | "PAYROLL";
+                category?: "PAJAK" | "BPJS" | "POTONGAN" | "TAMBAHAN_LAINNYA";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceCalculationRuleResponseDto"][];
+                };
+            };
+        };
+    };
+    FinanceCalculationRuleController_history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceCalculationRuleResponseDto"][];
+                };
+            };
+        };
+    };
+    FinanceCalculationRuleController_decisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceCalculationRuleController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceCalculationRuleResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceCalculationRuleController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFinanceCalculationRuleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceCalculationRuleResponseDto"];
+                };
+            };
+        };
+    };
+    FinanceCalculationRuleController_submit: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceCalculationRuleReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceCalculationRuleController_activate: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceCalculationRuleReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceCalculationRuleController_reject: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceCalculationRuleReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceCalculationRuleController_nonactivate: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceCalculationRuleReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinanceCalculationRuleController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewFinanceCalculationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceCalculationPreviewResponseDto"];
+                };
+            };
+        };
+    };
+    FinancePaymentController_list: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+                periodId?: string;
+                status?: "SEMUA" | "DRAFT" | "DIAJUKAN" | "DIVERIFIKASI" | "DITOLAK" | "DIBATALKAN" | "DIREVERSAL";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePaymentPageResponseDto"];
+                };
+            };
+        };
+    };
+    FinancePaymentController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFinancePaymentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePaymentResponseDto"];
+                };
+            };
+        };
+    };
+    FinancePaymentController_obligation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "SUPPLIER_INVOICE" | "DIRECT_PURCHASE";
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePaymentObligationResponseDto"];
+                };
+            };
+        };
+    };
+    FinancePaymentController_reversalEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePaymentEventResponseDto"][];
+                };
+            };
+        };
+    };
+    FinancePaymentController_events: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePaymentEventResponseDto"][];
+                };
+            };
+        };
+    };
+    FinancePaymentController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePaymentResponseDto"];
+                };
+            };
+        };
+    };
+    FinancePaymentController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFinancePaymentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePaymentResponseDto"];
+                };
+            };
+        };
+    };
+    FinancePaymentController_recalculate: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinancePaymentReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePaymentResponseDto"];
+                };
+            };
+        };
+    };
+    FinancePaymentController_submit: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinancePaymentReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePaymentResponseDto"];
+                };
+            };
+        };
+    };
+    FinancePaymentController_verify: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinancePaymentReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePaymentResponseDto"];
+                };
+            };
+        };
+    };
+    FinancePaymentController_reject: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinancePaymentReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePaymentResponseDto"];
+                };
+            };
+        };
+    };
+    FinancePaymentController_cancel: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinancePaymentReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePaymentResponseDto"];
+                };
+            };
+        };
+    };
+    FinancePaymentController_reverse: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFinancePaymentReversalDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePaymentReversalResponseDto"];
+                };
+            };
+        };
+    };
+    FinancePaymentController_verifyReversal: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinancePaymentReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePaymentReversalResponseDto"];
+                };
+            };
+        };
+    };
+    FinancePaymentController_rejectReversal: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinancePaymentReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePaymentReversalResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_list: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+                status?: "SEMUA" | "DRAFT" | "DIAJUKAN" | "DIVERIFIKASI" | "DITOLAK" | "DIBATALKAN";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollBatchPageResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePayrollBatchDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollBatchResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_settings: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollSettingPageResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_createSetting: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePayrollSettingDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollSettingResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_slipTemplates: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+                status?: "SEMUA" | "DRAFT" | "DIAJUKAN" | "AKTIF" | "DITOLAK" | "NONAKTIF";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollSlipTemplatePageResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_createSlipTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePayrollSlipTemplateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollSlipTemplateResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_submitSlipTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollSlipTemplateResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_activateSlipTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollSlipTemplateResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_rejectSlipTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollSlipTemplateResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_assignments: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+                employeeId?: string;
+                periodStart?: string;
+                periodEnd?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollPjAssignmentPageResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_createAssignment: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePayrollPjAssignmentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollPjAssignmentResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_events: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollBatchEventResponseDto"][];
+                };
+            };
+        };
+    };
+    PayrollController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollBatchResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePayrollBatchDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollBatchResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_slipReadiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollSlipReadinessResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_slipList: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollSlipPageResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_issueSlip: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssuePayrollSlipDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollSlipResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_reissueSlip: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+                slipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReissuePayrollSlipDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollSlipResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_slipContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                slipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PayrollController_previewImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollImportPreviewResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_correctionList: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollCorrectionPageResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_createCorrection: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePayrollCorrectionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollCorrectionResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_correctionEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                correctionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollBatchEventResponseDto"][];
+                };
+            };
+        };
+    };
+    PayrollController_correctionDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                correctionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollCorrectionResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_updateCorrection: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+                correctionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePayrollCorrectionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollCorrectionResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_submitCorrection: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+                correctionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollCorrectionResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_verifyCorrection: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+                correctionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollCorrectionResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_rejectCorrection: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+                correctionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollCorrectionResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_cancelCorrection: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+                correctionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollCorrectionResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_submit: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollBatchResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_verify: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollBatchResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_reject: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollBatchResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollController_cancel: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollBatchResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollFinancialProfileController_masked: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollFinancialProfileResponseDto"][];
+                };
+            };
+        };
+    };
+    PayrollFinancialProfileController_submit: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitPayrollFinancialProfileDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PayrollFinancialProfileController_approve: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PayrollFinancialProfileController_reject: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PayrollFinancialProfileController_stepUpProof: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepUpDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PayrollFinancialProfileController_reveal: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Step-Up-Proof": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevealPayrollFinancialProfileDto"];
+            };
+        };
+        responses: {
+            /** @description Nomor rekening penuh sementara; respons tidak boleh disimpan atau di-cache. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PayrollFinancialProfileController_policies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollFinancialRetentionPolicyResponseDto"][];
+                };
+            };
+        };
+    };
+    PayrollFinancialProfileController_createPolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePayrollFinancialRetentionPolicyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PayrollFinancialProfileController_approvePolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PayrollFinancialProfileController_rejectPolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PayrollFinancialProfileController_createDestruction: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePayrollFinancialDestructionBatchDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollFinancialDestructionBatchResponseDto"];
+                };
+            };
+        };
+    };
+    PayrollFinancialProfileController_approveDestruction: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PayrollFinancialProfileController_rejectDestruction: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PayrollFinancialProfileController_rewrap: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewrapPayrollFinancialProfileDto"];
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5291,7 +16055,9 @@ export interface operations {
     };
     MonitoringController_dashboardRecords: {
         parameters: {
-            query?: never;
+            query: {
+                tanggal: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5302,7 +16068,261 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["DashboardResponseDto"];
+                };
+            };
+        };
+    };
+    MonitoringController_readiness: {
+        parameters: {
+            query: {
+                tanggal: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationalReadinessResponseDto"];
+                };
+            };
+        };
+    };
+    MonitoringController_notifications: {
+        parameters: {
+            query: {
+                limit?: number;
+                offset?: number;
+                status?: "SEMUA" | "BELUM_DIBACA" | "SUDAH_DIBACA";
+                kategori?: "APPROVAL" | "STOK" | "QC" | "KLAIM" | "KEUANGAN" | "KELENGKAPAN";
+                tanggal: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPageResponseDto"];
+                };
+            };
+        };
+    };
+    MonitoringController_markNotificationsRead: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationReadDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationReadResponseDto"];
+                };
+            };
+        };
+    };
+    MonitoringController_dataQuality: {
+        parameters: {
+            query: {
+                tanggal: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataQualityResponseDto"];
+                };
+            };
+        };
+    };
+    MonitoringController_stockControl: {
+        parameters: {
+            query: {
+                tanggal: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockControlResponseDto"];
+                };
+            };
+        };
+    };
+    MonitoringController_dailyReport: {
+        parameters: {
+            query: {
+                tanggal: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyReportResponseDto"];
+                };
+            };
+        };
+    };
+    MonitoringController_weeklyReport: {
+        parameters: {
+            query: {
+                dari: string;
+                sampai: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyReportResponseDto"];
+                };
+            };
+        };
+    };
+    MonitoringController_supplierScorecard: {
+        parameters: {
+            query: {
+                dari: string;
+                sampai: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierScorecardResponseDto"];
+                };
+            };
+        };
+    };
+    MonitoringController_dayStatus: {
+        parameters: {
+            query: {
+                tanggal: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationalDayStatusResponseDto"];
+                };
+            };
+        };
+    };
+    MonitoringController_closeDay: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseDayDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationalDayActionResponseDto"];
+                };
+            };
+        };
+    };
+    MonitoringController_reopenDay: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseDayDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationalDayActionResponseDto"];
+                };
             };
         };
     };
@@ -5342,6 +16362,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CreateRecordDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MonitoringController_verifyFinding: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
             };
         };
         responses: {

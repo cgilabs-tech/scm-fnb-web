@@ -1,0 +1,59 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useSession } from '../../lib/session';
+import { ProfilePage } from './ProfilePage';
+
+const profile = {
+  id: 'user-1', name: 'Sri Wahyuni', username: 'sri.ks', role: 'KS' as const,
+  aktif: true, status: 'AKTIF' as const, dibuatPada: '2026-07-01T00:00:00.000Z',
+};
+
+function renderPage() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  render(<QueryClientProvider client={client}><MemoryRouter><ProfilePage /></MemoryRouter></QueryClientProvider>);
+}
+
+describe('ProfilePage', () => {
+  afterEach(() => { vi.restoreAllMocks(); useSession.getState().clear(); });
+
+  it('menampilkan profil pengguna aktif', async () => {
+    useSession.getState().setSession('token', profile);
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(profile), { status: 200 }));
+    renderPage();
+    expect(await screen.findByRole('heading', { name: 'Sri Wahyuni' })).toBeVisible();
+    expect(screen.getByText('@sri.ks')).toBeVisible();
+    expect(screen.getByText('Kepala SCM')).toBeVisible();
+    expect(screen.getByLabelText('Kata sandi saat ini')).toHaveAttribute('type', 'password');
+  });
+
+  it('menolak konfirmasi yang berbeda tanpa mengirim kata sandi', async () => {
+    useSession.getState().setSession('token', profile);
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(profile), { status: 200 }));
+    renderPage();
+    await screen.findByRole('heading', { name: 'Sri Wahyuni' });
+    fireEvent.change(screen.getByLabelText('Kata sandi saat ini'), { target: { value: 'Password-Lama-1' } });
+    fireEvent.change(screen.getByLabelText('Kata sandi baru'), { target: { value: 'Password-Baru-2' } });
+    fireEvent.change(screen.getByLabelText('Konfirmasi kata sandi baru'), { target: { value: 'Tidak-Sama-3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ubah kata sandi' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Konfirmasi kata sandi baru tidak cocok.');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+  });
+
+  it('mengirim kontrak perubahan kata sandi tanpa menyimpan nilainya di sesi', async () => {
+    useSession.getState().setSession('token', profile);
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify(profile), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ changed: true }), { status: 200 }));
+    renderPage();
+    await screen.findByRole('heading', { name: 'Sri Wahyuni' });
+    fireEvent.change(screen.getByLabelText('Kata sandi saat ini'), { target: { value: 'Password-Lama-1' } });
+    fireEvent.change(screen.getByLabelText('Kata sandi baru'), { target: { value: 'Password-Baru-2' } });
+    fireEvent.change(screen.getByLabelText('Konfirmasi kata sandi baru'), { target: { value: 'Password-Baru-2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ubah kata sandi' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({ currentPassword: 'Password-Lama-1', newPassword: 'Password-Baru-2' });
+    expect(useSession.getState().user).toBeNull();
+  });
+});

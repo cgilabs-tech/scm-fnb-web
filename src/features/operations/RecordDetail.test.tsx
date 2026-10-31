@@ -13,18 +13,21 @@ it('renders normalized invoice detail tabs in stable order with server totals', 
     id: '00000000-0000-4000-8000-000000000001', nomor: 'INV-001', status: 'TERCATAT', tanggal: '2026-07-22',
     nominalRupiah: 2000, totalKreditRupiah: 500, kewajibanBersihRupiah: 1500,
     po: { id: 'po-1', nomor: 'PO-001' }, creditNotes: [{ id: 'cn-1', nomor: 'CN-001', nominalRupiah: 500, status: 'DISETUJUI' }],
+    payments: [{ id: 'pay-1', nomorReferensi: 'PAY-001', tanggal: '2026-07-23', nominalRupiah: 750, status: 'TERCATAT' }],
     adjustments: [{ id: 'a-1', jenis: 'NOTA_KREDIT', nominalRupiah: -500 }], audit: [],
   };
   vi.spyOn(resourceApi, 'detail').mockResolvedValue(invoice);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const config = screens.find((item) => item.key === 'invoice')!;
   render(<QueryClientProvider client={client}><RecordDetail screen={config} record={invoice} onClose={() => undefined} /></QueryClientProvider>);
-  expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Ringkasan', 'Keterkaitan', 'Dampak komersial', 'Riwayat']);
+  expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Ringkasan', 'Keterkaitan', 'Pembayaran', 'Dampak komersial', 'Riwayat']);
   expect(screen.getByText((text) => text.replace(/\s/g, ' ') === 'Rp 1.500')).toBeInTheDocument();
   const user = userEvent.setup();
   await user.click(screen.getByRole('tab', { name: 'Keterkaitan' }));
   expect(screen.getByText('PO-001')).toBeInTheDocument();
   expect(screen.getByText('CN-001')).toBeInTheDocument();
+  await user.click(screen.getByRole('tab', { name: 'Pembayaran' }));
+  expect(screen.getByText('PAY-001')).toBeInTheDocument();
   await user.click(screen.getByRole('tab', { name: 'Dampak komersial' }));
   expect(screen.getByText('Nota kredit')).toBeInTheDocument();
 });

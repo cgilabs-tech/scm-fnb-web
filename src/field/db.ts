@@ -13,10 +13,11 @@ interface ScmDb extends DBSchema {
     indexes: { 'by-kind': string };
   };
   meta: { key: string; value: { key: string; value: string } };
-  photos: { key: string; value: { id: string; blob: Blob; createdAt: string } };
+  photos: { key: string; value: { id: string; blob: Blob; createdAt: string; ownerId: string } };
 }
 
 const DB_NAME = 'scm-field-v1';
+export const MAX_STORED_PHOTO_BYTES = 1024 * 1024;
 
 export function fieldStorageErrorMessage(error: unknown) {
   if (error && typeof error === 'object' && 'name' in error && error.name === 'QuotaExceededError') {
@@ -28,14 +29,18 @@ export function fieldStorageErrorMessage(error: unknown) {
 
 export const dbPromise = typeof indexedDB === 'undefined' ? null : openDB<ScmDb>(DB_NAME, 1, {
   upgrade(db) {
-    const outbox = db.createObjectStore('outbox', { keyPath: 'clientId' });
-    outbox.createIndex('by-created', 'createdAt');
-    outbox.createIndex('by-owner', 'ownerId');
-    outbox.createIndex('by-status', 'status');
-    const master = db.createObjectStore('master', { keyPath: 'key' });
-    master.createIndex('by-kind', 'kind');
-    db.createObjectStore('meta', { keyPath: 'key' });
-    db.createObjectStore('photos', { keyPath: 'id' });
+    if (!db.objectStoreNames.contains('outbox')) {
+      const outbox = db.createObjectStore('outbox', { keyPath: 'clientId' });
+      outbox.createIndex('by-created', 'createdAt');
+      outbox.createIndex('by-owner', 'ownerId');
+      outbox.createIndex('by-status', 'status');
+    }
+    if (!db.objectStoreNames.contains('master')) {
+      const master = db.createObjectStore('master', { keyPath: 'key' });
+      master.createIndex('by-kind', 'kind');
+    }
+    if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
+    if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'id' });
   },
 });
 
@@ -66,20 +71,27 @@ export async function replaceOutbox(clientId: string, entry: OutboxEntry) {
   await tx.done;
 }
 
-export async function savePhoto(blob: Blob) {
+export async function savePhoto(blob: Blob, ownerId?: string) {
   const db = await dbPromise;
   if (!db) throw new Error('IndexedDB tidak tersedia.');
+  if (!ownerId) throw new Error('Pemilik foto tidak tersedia. Silakan masuk ulang.');
+  if (blob.size > MAX_STORED_PHOTO_BYTES) throw new Error('Foto melebihi 1 MB. Kompres atau ambil ulang foto.');
   const id = crypto.randomUUID();
-  await db.put('photos', { id, blob, createdAt: new Date().toISOString() });
+  await db.put('photos', { id, blob, createdAt: new Date().toISOString(), ownerId } as ScmDb['photos']['value']);
   return id;
 }
 
-export async function getPhoto(id: string) {
-  return (await dbPromise)?.get('photos', id);
+export async function getPhoto(id: string, ownerId?: string) {
+  if (!ownerId) return undefined;
+  const photo = await (await dbPromise)?.get('photos', id) as (ScmDb['photos']['value'] & { ownerId?: string }) | undefined;
+  return photo?.ownerId === ownerId ? photo : undefined;
 }
 
-export async function removePhoto(id: string) {
-  await (await dbPromise)?.delete('photos', id);
+export async function removePhoto(id: string, ownerId?: string) {
+  const db = await dbPromise;
+  const photo = await db?.get('photos', id) as (ScmDb['photos']['value'] & { ownerId?: string }) | undefined;
+  if (photo && ownerId && photo.ownerId !== ownerId) return;
+  await db?.delete('photos', id);
 }
 
 export async function applyMasterChanges(changes: MasterChanges) {

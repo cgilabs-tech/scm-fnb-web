@@ -33,13 +33,18 @@ Items marked `[KONFIRMASI]`, `[PUTUSKAN]`, or otherwise unresolved are not final
 
 ## Product Boundaries
 
-Implement stage 1 for one kitchen. Do not build stage 2 or 3 features unless explicitly requested, including BGN reporting integration, school handover, full inspection/incident workflows, QR/thermal printing, native Android, multi-kitchen views, or cloning tools.
+Implement stage 1 for one kitchen. Authorized server-generated finance/LPDH PDF and XLSX downloads are in scope, but do not build any BGN upload, integration, upload-status, receipt, retry, or reconciliation workflow. Also exclude school handover, full inspection/incident workflows, QR/thermal printing, native Android, multi-kitchen views, and cloning tools unless explicitly requested.
 
 Respect sensitive-data boundaries in every screen:
 
-- Never include NIK or personal/health/credential data in URLs, telemetry, client logs, or user-visible technical errors.
+- NIK/NIP is masked by default and must never be persisted in browser storage, offline/outbox data, cache snapshots, URLs, telemetry, client logs, or user-visible technical errors. Plaintext may only exist transiently in memory for an explicitly authorized write-only replacement or time-limited reveal according to `../ADR-003-penyimpanan-identitas-terlindungi.md`; clear it immediately on completion, timeout, tab focus loss, logout, or user switch.
 - Do not persist access tokens or sensitive operational data in `localStorage`.
 - Salary fields are shown only when the API-authorized role permits it: PK may edit; KS and PY may view; other roles must not receive or display them.
+- Full payroll for employees and volunteers is in stage-1 scope, but every subtotal, tax/BPJS result, gross/net value, and document-readiness decision comes from the backend. The UI must show a fail-closed state when the applicable rule/version is not approved.
+- For finance amounts subject to rounding, show the backend-provided real value, rounded value, and signed difference. Never derive or overwrite the rounded value in the browser. When the rounded value is null because no approved rule applies, show an explicit blocked state rather than substituting zero or the real value.
+- RAB uses the existing synchronized HET source only. Do not create a separate market-price survey route, form, importer, or local calculation.
+- Finance evidence inputs allow PDF, JPEG, and PNG, at most 10 MiB each and 20 files per parent record; field-camera photos remain capped at 1 MiB. Client checks are UX only—the backend remains authoritative for MIME/signature and security validation.
+- Visual document signatures follow `../ADR-004-tanda-tangan-visual-dokumen.md`. Provide a self-service **Tanda tangan saya** flow with one active reusable version per user, plus an accessible responsive canvas for mouse/touch/stylus and PNG/JPEG upload. Signing must let the owner select the saved signature or a one-time/new version, then show the exact document/version, consent, preview, clear/redraw, and safe retry states. Never persist decrypted signature bytes/data URLs in localStorage, IndexedDB, offline outbox, service-worker cache, telemetry, logs, URLs, fixtures, or screenshots, and never expose auto-sign, bulk-sign, raw-download, or use-another-user controls.
 - Hiding a control is a usability measure, not authorization. The backend remains authoritative and denied responses must be handled safely.
 
 ## Repository Layout

@@ -1,4 +1,4 @@
-import type { ApiErrorBody, AuthResponse, DomainRecord, Page, RbacMatrix, RbacResource, Role, PermissionCode } from './contract';
+import type { ApiErrorBody, AuditEntry, AuditExport, AuthResponse, CreateFinanceCashSourceComponentInput, CreateFinanceCashSourceInput, CreateFinanceEvidenceTypeInput, CreateFinanceExternalEvidenceInput, CreateFinanceFundComponentInput, CreateFinanceOpeningBalanceInput, CreateFinancePaymentInput, CreateFinancePaymentReversalInput, CreateFinanceTopUpInput, CreateFinanceTopUpReversalInput, CreatePayrollBatchInput, CreatePayrollCorrectionInput, CreatePayrollPjAssignmentInput, CreatePayrollSettingInput, CreatePayrollSlipTemplateInput, DomainRecord, ExpenditureCategory, ExpenditureCategoryDecision, FinanceCashSource, FinanceCashSourceComponent, FinanceEvidenceLink, FinanceEvidenceParentKind, FinanceEvidenceSourceKind, FinanceEvidenceSourceOption, FinanceEvidenceType, FinanceExternalEvidence, FinanceFundComponent, FinanceOpeningBalance, FinancePayment, FinancePaymentReversal, FinancePeriod, FinancePeriodReopening, FinanceTopUp, FinanceTopUpReversal, ManagedUser, Page, PayrollBatch, PayrollCorrection, PayrollFinancialProfileMasked, PayrollImportPreview, PayrollPjAssignment, PayrollSetting, PayrollSlip, PayrollSlipReadiness, PayrollSlipTemplate, PayrollWorkflowEvent, ProtectedIdentityMasked, ProtectedIdentityType, RbacMatrix, RbacResource, Role, RoleDefinition, PermissionSet, StockOpname, SupplierInvoice, UpdateFinanceCashSourceInput, UpdateFinanceEvidenceTypeInput, UpdateFinanceFundComponentInput, UpdateFinanceOpeningBalanceInput, UserProfile } from './contract';
 import { queryClient } from './query-client';
 import { useSession } from './session';
 
@@ -75,7 +75,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   } catch {
     throw parseApiError(null, 0);
   }
-  if (response.status === 401 && !skipRefresh && !retried && !path.startsWith('/auth/')) {
+  if (response.status === 401 && !skipRefresh && !retried && !['/auth/login', '/auth/pin', '/auth/refresh'].includes(path)) {
     const refreshed = await refreshAccessToken();
     if (refreshed) return apiRequest<T>(path, options, true);
     useSession.getState().clear();
@@ -89,6 +89,21 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   return response.json() as Promise<T>;
 }
 
+export async function apiBlobRequest(path: string, retried = false): Promise<Blob> {
+  const token = useSession.getState().accessToken;
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, { credentials: 'include', headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+  } catch { throw parseApiError(null, 0); }
+  if (response.status === 401 && !retried) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) return apiBlobRequest(path, true);
+    useSession.getState().clear(); queryClient.clear();
+  }
+  if (!response.ok) throw parseApiError(await response.json().catch(() => null), response.status);
+  return response.blob();
+}
+
 export function makeIdempotencyKey(): string { return crypto.randomUUID(); }
 
 export const authApi = {
@@ -96,13 +111,29 @@ export const authApi = {
   pin: (username: string, pin: string) => apiRequest<AuthResponse>('/auth/pin', { method: 'POST', body: { username, pin, deviceId: import.meta.env.VITE_DEVICE_ID ?? 'browser' }, skipRefresh: true }),
   logout: () => apiRequest<void>('/auth/logout', { method: 'POST', skipRefresh: true }),
   refresh: () => apiRequest<AuthResponse>('/auth/refresh', { method: 'POST', skipRefresh: true }),
+  profile: (signal?: AbortSignal) => apiRequest<UserProfile>('/auth/me', { signal }),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    apiRequest<{ changed: true }>('/auth/password', { method: 'PATCH', body: { currentPassword, newPassword } }),
 };
 
 export const rbacApi = {
   matrix: (signal?: AbortSignal) => apiRequest<RbacMatrix>('/fondasi/rbac', { signal }),
-  roles: (signal?: AbortSignal) => apiRequest<Array<{ code: Role; nama: string; aktif: boolean }>>('/fondasi/peran', { signal }),
-  update: (changes: Array<{ role: Role; resource: RbacResource; permission: PermissionCode }>, reason: string) =>
+  roles: (signal?: AbortSignal) => apiRequest<RoleDefinition[]>('/fondasi/peran', { signal }),
+  createRole: (code: string, nama: string) => apiRequest<RoleDefinition>('/fondasi/peran', { method: 'POST', body: { code, nama } }),
+  update: (changes: Array<{ role: Role; resource: RbacResource; permissions: PermissionSet }>, reason: string) =>
     apiRequest<RbacMatrix>('/fondasi/rbac', { method: 'PATCH', body: { changes, reason } }),
+};
+
+export const userApi = {
+  list: (params: URLSearchParams, signal?: AbortSignal) => apiRequest<Page<ManagedUser>>(`/fondasi/pengguna?${params.toString()}`, { signal }),
+  create: (body: { nama: string; username: string; role: Role; password: string; pin?: string }) =>
+    apiRequest<ManagedUser>('/fondasi/pengguna', { method: 'POST', body }),
+  deactivate: (id: string, reason: string) => apiRequest<ManagedUser>(`/fondasi/pengguna/${id}/nonaktifkan`, { method: 'POST', body: { reason } }),
+};
+
+export const auditApi = {
+  list: (params: URLSearchParams, signal?: AbortSignal) => apiRequest<Page<AuditEntry>>(`/fondasi/audit?${params.toString()}`, { signal }),
+  exportCsv: (params: URLSearchParams) => apiRequest<AuditExport>(`/fondasi/audit/ekspor?${params.toString()}`),
 };
 
 export const resourceApi = {
@@ -138,6 +169,182 @@ export interface HetSyncResult {
 
 export const hetApi = {
   sync: (idempotencyKey = makeIdempotencyKey()) => apiRequest<HetSyncResult>('/master/het/sinkronkan', { method: 'POST', idempotencyKey }),
+};
+
+export type ExpenditureCategoryInput = Omit<ExpenditureCategory, 'id' | 'categoryId' | 'status' | 'version' | 'revision' | 'createdBy' | 'decisionReason' | 'evidenceId' | 'createdAt' | 'updatedAt' | 'parentCode' | 'parentName'>;
+export type ExpenditureCategoryUpdate = Omit<ExpenditureCategoryInput, 'code'>;
+
+export const expenditureCategoryApi = {
+  list: (params: URLSearchParams, signal?: AbortSignal) => apiRequest<Page<ExpenditureCategory>>(`/keuangan/kategori-pengeluaran?${params.toString()}`, { signal }),
+  detail: (id: string, signal?: AbortSignal) => apiRequest<ExpenditureCategory>(`/keuangan/kategori-pengeluaran/${id}`, { signal }),
+  history: (id: string, signal?: AbortSignal) => apiRequest<ExpenditureCategory[]>(`/keuangan/kategori-pengeluaran/${id}/riwayat`, { signal }),
+  decisions: (id: string, signal?: AbortSignal) => apiRequest<ExpenditureCategoryDecision[]>(`/keuangan/kategori-pengeluaran/${id}/keputusan`, { signal }),
+  create: (body: ExpenditureCategoryInput) => apiRequest<ExpenditureCategory>('/keuangan/kategori-pengeluaran', { method: 'POST', body, idempotencyKey: makeIdempotencyKey() }),
+  update: (record: ExpenditureCategory, body: ExpenditureCategoryInput) => {
+    const { code: _immutableCode, ...update } = body;
+    return apiRequest<ExpenditureCategory>(`/keuangan/kategori-pengeluaran/${record.id}`, { method: 'PATCH', body: update satisfies ExpenditureCategoryUpdate, version: record.revision });
+  },
+  submit: (id: string, alasan: string, buktiId?: string) => apiRequest<ExpenditureCategory>(`/keuangan/kategori-pengeluaran/${id}/ajukan`, { method: 'POST', body: { alasan, ...(buktiId ? { buktiId } : {}) }, idempotencyKey: makeIdempotencyKey() }),
+  decide: (id: string, action: 'aktifkan' | 'tolak', alasan: string) => apiRequest<ExpenditureCategory>(`/keuangan/kategori-pengeluaran/${id}/${action}`, { method: 'POST', body: { alasan }, idempotencyKey: makeIdempotencyKey() }),
+  deactivate: (id: string, alasan: string, kategoriPenggantiId: string) => apiRequest<ExpenditureCategory>(`/keuangan/kategori-pengeluaran/${id}/nonaktifkan`, { method: 'POST', body: { alasan, kategoriPenggantiId }, idempotencyKey: makeIdempotencyKey() }),
+  uploadEvidence: async (file: File) => { const form = new FormData(); form.append('file', file); return apiRequest<{ id: string }>('/lampiran/finance', { method: 'POST', body: form, idempotencyKey: makeIdempotencyKey() }); },
+};
+
+export const financeFundComponentApi = {
+  listActive: (signal?: AbortSignal) => apiRequest<Page<FinanceFundComponent>>('/keuangan/komponen-dana?limit=50&offset=0&status=AKTIF', { signal }),
+  list: (status = 'SEMUA', signal?: AbortSignal) => apiRequest<Page<FinanceFundComponent>>(`/keuangan/komponen-dana?limit=50&offset=0&status=${status}`, { signal }),
+  create: (body: CreateFinanceFundComponentInput, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinanceFundComponent>('/keuangan/komponen-dana', { method: 'POST', body, idempotencyKey }),
+  update: (record: FinanceFundComponent, body: UpdateFinanceFundComponentInput) => apiRequest<FinanceFundComponent>(`/keuangan/komponen-dana/${record.id}`, { method: 'PATCH', body, version: record.revision }),
+  action: (id: string, action: 'ajukan' | 'aktifkan' | 'tolak' | 'nonaktifkan', reason: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinanceFundComponent>(`/keuangan/komponen-dana/${id}/${action}`, { method: 'POST', body: { reason }, idempotencyKey }),
+};
+
+export const financeCashSourceApi = {
+  list: (status = 'SEMUA', signal?: AbortSignal) => apiRequest<Page<FinanceCashSource>>(`/keuangan/sumber-kas?limit=50&offset=0&status=${status}`, { signal }),
+  listPairs: (status = 'SEMUA', signal?: AbortSignal) => apiRequest<Page<FinanceCashSourceComponent>>(`/keuangan/sumber-kas/pasangan?limit=50&offset=0&status=${status}`, { signal }),
+  create: (body: CreateFinanceCashSourceInput, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinanceCashSource>('/keuangan/sumber-kas', { method: 'POST', body, idempotencyKey }),
+  update: (record: FinanceCashSource, body: UpdateFinanceCashSourceInput) => apiRequest<FinanceCashSource>(`/keuangan/sumber-kas/${record.id}`, { method: 'PATCH', body, version: record.revision }),
+  createPair: (body: CreateFinanceCashSourceComponentInput, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinanceCashSourceComponent>('/keuangan/sumber-kas/pasangan', { method: 'POST', body, idempotencyKey }),
+  deactivate: (id: string, reason: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinanceCashSource>(`/keuangan/sumber-kas/${id}/nonaktifkan`, { method: 'POST', body: { reason }, idempotencyKey }),
+  deactivatePair: (id: string, reason: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinanceCashSourceComponent>(`/keuangan/sumber-kas/pasangan/${id}/nonaktifkan`, { method: 'POST', body: { reason }, idempotencyKey }),
+};
+
+export const financePeriodApi = {
+  list: (status = 'SEMUA', signal?: AbortSignal) => apiRequest<Page<FinancePeriod>>(`/keuangan/periode?limit=50&offset=0&status=${status}`, { signal }),
+  open: (weekStart: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinancePeriod>('/keuangan/periode', { method: 'POST', body: { weekStart }, idempotencyKey }),
+  close: (id: string, reason: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinancePeriod>(`/keuangan/periode/${id}/tutup`, { method: 'POST', body: { reason }, idempotencyKey }),
+  reopenings: (id: string, signal?: AbortSignal) => apiRequest<FinancePeriodReopening[]>(`/keuangan/periode/${id}/reopening`, { signal }),
+  requestReopening: (id: string, reason: string, correctionScope: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinancePeriodReopening>(`/keuangan/periode/${id}/reopening`, { method: 'POST', body: { reason, correctionScope }, idempotencyKey }),
+  decideReopening: (id: string, decision: 'SETUJUI' | 'TOLAK', reason: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinancePeriodReopening>(`/keuangan/periode/reopening/${id}/putuskan`, { method: 'POST', body: { decision, reason }, idempotencyKey }),
+};
+
+export const financeOpeningBalanceApi = {
+  list: (status = 'SEMUA', signal?: AbortSignal) => apiRequest<Page<FinanceOpeningBalance>>(`/keuangan/saldo-awal?limit=50&offset=0&status=${status}`, { signal }),
+  create: (body: CreateFinanceOpeningBalanceInput, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinanceOpeningBalance>('/keuangan/saldo-awal', { method: 'POST', body, idempotencyKey }),
+  update: (record: FinanceOpeningBalance, body: UpdateFinanceOpeningBalanceInput) => apiRequest<FinanceOpeningBalance>(`/keuangan/saldo-awal/${record.id}`, { method: 'PATCH', body, version: record.revision }),
+  action: (id: string, action: 'terima-carry-forward' | 'ajukan' | 'setujui' | 'tolak', reason: string, evidenceId?: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinanceOpeningBalance>(`/keuangan/saldo-awal/${id}/${action}`, { method: 'POST', body: { reason, ...(evidenceId ? { evidenceId } : {}) }, idempotencyKey }),
+  uploadEvidence: async (file: File, idempotencyKey = makeIdempotencyKey()) => { const form = new FormData(); form.append('file', file); return apiRequest<{ id: string }>('/lampiran/finance', { method: 'POST', body: form, idempotencyKey }); },
+};
+
+export const financeEvidenceTypeApi = {
+  list: (status = 'SEMUA', signal?: AbortSignal) => apiRequest<Page<FinanceEvidenceType>>(`/keuangan/jenis-bukti?limit=50&offset=0&status=${status}`, { signal }),
+  create: (body: CreateFinanceEvidenceTypeInput, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinanceEvidenceType>('/keuangan/jenis-bukti', { method: 'POST', body, idempotencyKey }),
+  update: (record: FinanceEvidenceType, body: UpdateFinanceEvidenceTypeInput) => apiRequest<FinanceEvidenceType>(`/keuangan/jenis-bukti/${record.id}`, { method: 'PATCH', body, version: record.revision }),
+  submit: (id: string, reason: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinanceEvidenceType>(`/keuangan/jenis-bukti/${id}/ajukan`, { method: 'POST', body: { reason }, idempotencyKey }),
+  activate: (id: string, reason: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinanceEvidenceType>(`/keuangan/jenis-bukti/${id}/aktifkan`, { method: 'POST', body: { reason }, idempotencyKey }),
+  reject: (id: string, reason: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinanceEvidenceType>(`/keuangan/jenis-bukti/${id}/tolak`, { method: 'POST', body: { reason }, idempotencyKey }),
+  nonactivate: (id: string, reason: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinanceEvidenceType>(`/keuangan/jenis-bukti/${id}/nonaktifkan`, { method: 'POST', body: { reason }, idempotencyKey }),
+};
+
+export const financeEvidenceApi = {
+  links: (kind: FinanceEvidenceParentKind, id: string, signal?: AbortSignal) => apiRequest<FinanceEvidenceLink[]>(`/lampiran/finance/${kind}/${id}`, { signal }),
+  sources: (kind: FinanceEvidenceParentKind, id: string, sourceKind: FinanceEvidenceSourceKind, params: { q?: string; limit?: number; offset?: number } = {}, signal?: AbortSignal) => {
+    const query = new URLSearchParams({ sourceKind, limit: String(params.limit ?? 10), offset: String(params.offset ?? 0) });
+    if (params.q?.trim()) query.set('q', params.q.trim());
+    return apiRequest<Page<FinanceEvidenceSourceOption>>(`/lampiran/finance/${kind}/${id}/sumber?${query.toString()}`, { signal });
+  },
+  upload: (kind: FinanceEvidenceParentKind, id: string, file: File, metadata: { evidenceTypeVersionId: string; evidenceRole: string; externalEvidenceId?: string; supersedesLinkId?: string; reason?: string }, idempotencyKey = makeIdempotencyKey()) => {
+    const params = new URLSearchParams({ evidenceTypeVersionId: metadata.evidenceTypeVersionId, evidenceRole: metadata.evidenceRole });
+    if (metadata.externalEvidenceId) params.set('externalEvidenceId', metadata.externalEvidenceId);
+    if (metadata.supersedesLinkId) params.set('supersedesLinkId', metadata.supersedesLinkId);
+    if (metadata.reason) params.set('reason', metadata.reason);
+    const body = new FormData(); body.append('file', file);
+    return apiRequest<FinanceEvidenceLink>(`/lampiran/finance/${kind}/${id}?${params.toString()}`, { method: 'POST', body, idempotencyKey });
+  },
+  createExternal: (body: CreateFinanceExternalEvidenceInput, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinanceExternalEvidence>('/lampiran/finance/eksternal', { method: 'POST', body, idempotencyKey }),
+  content: (kind: FinanceEvidenceParentKind, parentId: string, linkId: string) => apiBlobRequest(`/lampiran/finance/${kind}/${parentId}/${linkId}/konten`),
+};
+
+export const financeTopUpApi = {
+  list: (params: URLSearchParams, signal?: AbortSignal) => apiRequest<Page<FinanceTopUp>>(`/keuangan/top-up?${params.toString()}`, { signal }),
+  detail: (id: string, signal?: AbortSignal) => apiRequest<FinanceTopUp>(`/keuangan/top-up/${id}`, { signal }),
+  events: (id: string, signal?: AbortSignal) => apiRequest<Array<{ id: string; sequence: number; action: string; actorId: string; reason: string; occurredAt: string }>>(`/keuangan/top-up/${id}/event`, { signal }),
+  reversalEvents: (id: string, signal?: AbortSignal) => apiRequest<Array<{ id: string; sequence: number; action: string; actorId: string; reason: string; occurredAt: string }>>(`/keuangan/top-up/reversal/${id}/event`, { signal }),
+  create: (body: CreateFinanceTopUpInput, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinanceTopUp>('/keuangan/top-up', { method: 'POST', body, idempotencyKey }),
+  update: (record: FinanceTopUp, body: CreateFinanceTopUpInput) => apiRequest<FinanceTopUp>(`/keuangan/top-up/${record.id}`, { method: 'PATCH', body, version: record.revision }),
+  action: (record: FinanceTopUp, action: 'ajukan' | 'verifikasi' | 'tolak' | 'batalkan', reason: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinanceTopUp>(`/keuangan/top-up/${record.id}/${action}`, { method: 'POST', body: { reason }, idempotencyKey, version: record.revision }),
+  requestReversal: (record: FinanceTopUp, body: CreateFinanceTopUpReversalInput, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinanceTopUpReversal>(`/keuangan/top-up/${record.id}/reversal`, { method: 'POST', body, idempotencyKey }),
+  decideReversal: (reversal: FinanceTopUpReversal, action: 'verifikasi' | 'tolak', reason: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinanceTopUpReversal>(`/keuangan/top-up/reversal/${reversal.id}/${action}`, { method: 'POST', body: { reason }, idempotencyKey, version: reversal.revision }),
+};
+
+export type FinancePaymentObligation = import('./generated/api').components['schemas']['FinancePaymentObligationResponseDto'];
+export type FinanceWorkflowEvent = import('./generated/api').components['schemas']['FinancePaymentEventResponseDto'];
+
+export const financePaymentApi = {
+  list: (params: URLSearchParams, signal?: AbortSignal) => apiRequest<Page<FinancePayment>>(`/keuangan/payment?${params.toString()}`, { signal }),
+  detail: (id: string, signal?: AbortSignal) => apiRequest<FinancePayment>(`/keuangan/payment/${id}`, { signal }),
+  events: (id: string, signal?: AbortSignal) => apiRequest<FinanceWorkflowEvent[]>(`/keuangan/payment/${id}/event`, { signal }),
+  reversalEvents: (id: string, signal?: AbortSignal) => apiRequest<FinanceWorkflowEvent[]>(`/keuangan/payment/reversal/${id}/event`, { signal }),
+  obligation: (kind: 'SUPPLIER_INVOICE' | 'DIRECT_PURCHASE', id: string, signal?: AbortSignal) => apiRequest<FinancePaymentObligation>(`/keuangan/payment/kewajiban/${kind}/${id}`, { signal }),
+  invoices: (signal?: AbortSignal) => apiRequest<Page<SupplierInvoice>>('/keuangan/invoice?limit=50&offset=0', { signal }),
+  directPurchases: (signal?: AbortSignal) => apiRequest<Page<DomainRecord>>('/pengadaan/langsung?limit=50&offset=0&sort=operationalDate:desc', { signal }),
+  create: (body: CreateFinancePaymentInput, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinancePayment>('/keuangan/payment', { method: 'POST', body, idempotencyKey }),
+  update: (record: FinancePayment, body: CreateFinancePaymentInput) => apiRequest<FinancePayment>(`/keuangan/payment/${record.id}`, { method: 'PATCH', body, version: record.revision }),
+  action: (record: FinancePayment, action: 'hitung-ulang' | 'ajukan' | 'verifikasi' | 'tolak' | 'batalkan', reason: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinancePayment>(`/keuangan/payment/${record.id}/${action}`, { method: 'POST', body: { reason }, idempotencyKey, version: record.revision }),
+  requestReversal: (record: FinancePayment, body: CreateFinancePaymentReversalInput, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinancePaymentReversal>(`/keuangan/payment/${record.id}/reversal`, { method: 'POST', body, idempotencyKey }),
+  decideReversal: (reversal: FinancePaymentReversal, action: 'verifikasi' | 'tolak', reason: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FinancePaymentReversal>(`/keuangan/payment/reversal/${reversal.id}/${action}`, { method: 'POST', body: { reason }, idempotencyKey, version: reversal.revision }),
+};
+
+export const payrollApi = {
+  list: (params: URLSearchParams, signal?: AbortSignal) => apiRequest<Page<PayrollBatch>>(`/keuangan/payroll?${params.toString()}`, { signal, cache: 'no-store' }),
+  detail: (id: string, signal?: AbortSignal) => apiRequest<PayrollBatch>(`/keuangan/payroll/${id}`, { signal, cache: 'no-store' }),
+  events: (id: string, signal?: AbortSignal) => apiRequest<PayrollWorkflowEvent[]>(`/keuangan/payroll/${id}/event`, { signal, cache: 'no-store' }),
+  assignments: (params: URLSearchParams, signal?: AbortSignal) => apiRequest<Page<PayrollPjAssignment>>(`/keuangan/payroll/penugasan-pj?${params.toString()}`, { signal, cache: 'no-store' }),
+  createAssignment: (body: CreatePayrollPjAssignmentInput, idempotencyKey = makeIdempotencyKey()) => apiRequest<PayrollPjAssignment>('/keuangan/payroll/penugasan-pj', { method: 'POST', body, idempotencyKey, cache: 'no-store' }),
+  previewImport: (file: File) => { const body = new FormData(); body.append('file', file); return apiRequest<PayrollImportPreview>('/keuangan/payroll/impor-xlsx/pratinjau', { method: 'POST', body, cache: 'no-store' }); },
+  settings: (signal?: AbortSignal) => apiRequest<Page<PayrollSetting>>('/keuangan/payroll/setting?limit=50&offset=0', { signal, cache: 'no-store' }),
+  createSetting: (body: CreatePayrollSettingInput, idempotencyKey = makeIdempotencyKey()) => apiRequest<PayrollSetting>('/keuangan/payroll/setting/versi', { method: 'POST', body, idempotencyKey, cache: 'no-store' }),
+  create: (body: CreatePayrollBatchInput, idempotencyKey = makeIdempotencyKey()) => apiRequest<PayrollBatch>('/keuangan/payroll', { method: 'POST', body, idempotencyKey, cache: 'no-store' }),
+  update: (record: PayrollBatch, body: CreatePayrollBatchInput) => apiRequest<PayrollBatch>(`/keuangan/payroll/${record.id}`, { method: 'PATCH', body, version: record.revision, cache: 'no-store' }),
+  action: (record: PayrollBatch, action: 'ajukan' | 'verifikasi' | 'tolak' | 'batalkan', reason: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<PayrollBatch>(`/keuangan/payroll/${record.id}/${action}`, { method: 'POST', body: { reason }, idempotencyKey, version: record.revision, cache: 'no-store' }),
+  corrections: (batchId: string, signal?: AbortSignal) => apiRequest<Page<PayrollCorrection>>(`/keuangan/payroll/${batchId}/koreksi?limit=50&offset=0`, { signal, cache: 'no-store' }),
+  correctionEvents: (batchId: string, correctionId: string, signal?: AbortSignal) => apiRequest<PayrollWorkflowEvent[]>(`/keuangan/payroll/${batchId}/koreksi/${correctionId}/event`, { signal, cache: 'no-store' }),
+  createCorrection: (batchId: string, body: CreatePayrollCorrectionInput, idempotencyKey = makeIdempotencyKey()) => apiRequest<PayrollCorrection>(`/keuangan/payroll/${batchId}/koreksi`, { method: 'POST', body, idempotencyKey, cache: 'no-store' }),
+  updateCorrection: (record: PayrollCorrection, body: CreatePayrollCorrectionInput) => apiRequest<PayrollCorrection>(`/keuangan/payroll/${record.batchId}/koreksi/${record.id}`, { method: 'PATCH', body, version: record.revision, cache: 'no-store' }),
+  correctionAction: (record: PayrollCorrection, action: 'ajukan' | 'verifikasi' | 'tolak' | 'batalkan', reason: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<PayrollCorrection>(`/keuangan/payroll/${record.batchId}/koreksi/${record.id}/${action}`, { method: 'POST', body: { reason }, idempotencyKey, version: record.revision, cache: 'no-store' }),
+  slipTemplates: (signal?: AbortSignal) => apiRequest<Page<PayrollSlipTemplate>>('/keuangan/payroll/template-slip?limit=50&offset=0&status=SEMUA', { signal, cache: 'no-store' }),
+  createSlipTemplate: (body: CreatePayrollSlipTemplateInput, idempotencyKey = makeIdempotencyKey()) => apiRequest<PayrollSlipTemplate>('/keuangan/payroll/template-slip', { method: 'POST', body, idempotencyKey, cache: 'no-store' }),
+  slipTemplateAction: (record: PayrollSlipTemplate, action: 'ajukan' | 'aktifkan' | 'tolak', reason: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<PayrollSlipTemplate>(`/keuangan/payroll/template-slip/${record.id}/${action}`, { method: 'POST', body: { reason }, idempotencyKey, cache: 'no-store' }),
+  slipReadiness: (batchId: string, signal?: AbortSignal) => apiRequest<PayrollSlipReadiness>(`/keuangan/payroll/${batchId}/slip/readiness`, { signal, cache: 'no-store' }),
+  slips: (batchId: string, signal?: AbortSignal) => apiRequest<Page<PayrollSlip>>(`/keuangan/payroll/${batchId}/slip?limit=50&offset=0`, { signal, cache: 'no-store' }),
+  issueSlip: (batchId: string, employeeId: string, reason: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<PayrollSlip>(`/keuangan/payroll/${batchId}/slip/terbitkan`, { method: 'POST', body: { employeeId, reason }, idempotencyKey, cache: 'no-store' }),
+  reissueSlip: (record: PayrollSlip, reason: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<PayrollSlip>(`/keuangan/payroll/${record.batchId}/slip/${record.id}/terbit-ulang`, { method: 'POST', body: { reason }, idempotencyKey, cache: 'no-store' }),
+  downloadSlip: (record: PayrollSlip) => apiBlobRequest(`/keuangan/payroll/${record.batchId}/slip/${record.id}/konten`),
+};
+
+export const protectedIdentityApi = {
+  list: (subjectId: string, signal?: AbortSignal) => apiRequest<ProtectedIdentityMasked[]>(`/identitas-terlindungi/pegawai/${subjectId}`, { signal, cache: 'no-store' }),
+  submit: (subjectId: string, body: { identityType: ProtectedIdentityType; value: string; effectiveFrom: string; reason: string }) =>
+    apiRequest<ProtectedIdentityMasked>(`/identitas-terlindungi/pegawai/${subjectId}`, { method: 'POST', body, idempotencyKey: makeIdempotencyKey(), cache: 'no-store' }),
+  decide: (id: string, action: 'setujui' | 'tolak', reason: string) =>
+    apiRequest<ProtectedIdentityMasked>(`/identitas-terlindungi/${id}/${action}`, { method: 'POST', body: { reason }, idempotencyKey: makeIdempotencyKey(), cache: 'no-store' }),
+  reveal: async (subjectId: string, identityType: ProtectedIdentityType, reason: string, credential: { password?: string; pin?: string }) => {
+    const stepUp = await apiRequest<{ proof: string; expiresIn: number }>('/identitas-terlindungi/step-up', { method: 'POST', body: credential, cache: 'no-store', skipRefresh: true });
+    return apiRequest<{ identityType: ProtectedIdentityType; value: string; expiresIn: number }>(`/identitas-terlindungi/pegawai/${subjectId}/reveal`, {
+      method: 'POST', body: { identityType, reason }, headers: { 'X-Step-Up-Proof': stepUp.proof }, cache: 'no-store', skipRefresh: true,
+    });
+  },
+};
+
+export const payrollFinancialProfileApi = {
+  list: (employeeId: string, signal?: AbortSignal) => apiRequest<PayrollFinancialProfileMasked[]>(`/keuangan/payroll/profil-keuangan/pegawai/${employeeId}`, { signal, cache: 'no-store' }),
+  submit: (employeeId: string, body: { bankCode: string; bankName: string; accountNumber: string; effectiveFrom: string; reason: string }) =>
+    apiRequest<PayrollFinancialProfileMasked>(`/keuangan/payroll/profil-keuangan/pegawai/${employeeId}`, { method: 'POST', body, idempotencyKey: makeIdempotencyKey(), cache: 'no-store' }),
+  decide: (id: string, action: 'setujui' | 'tolak', reason: string) =>
+    apiRequest<PayrollFinancialProfileMasked>(`/keuangan/payroll/profil-keuangan/${id}/${action}`, { method: 'POST', body: { reason }, idempotencyKey: makeIdempotencyKey(), cache: 'no-store' }),
+  reveal: async (employeeId: string, reason: string, credential: { password?: string; pin?: string }) => {
+    const stepUp = await apiRequest<{ proof: string; expiresIn: number }>('/keuangan/payroll/profil-keuangan/step-up', { method: 'POST', body: credential, cache: 'no-store', skipRefresh: true });
+    return apiRequest<{ bankCode: string; bankName: string; accountNumber: string; expiresIn: number }>(`/keuangan/payroll/profil-keuangan/pegawai/${employeeId}/reveal`, {
+      method: 'POST', body: { reason }, headers: { 'X-Step-Up-Proof': stepUp.proof }, cache: 'no-store', skipRefresh: true,
+    });
+  },
+};
+
+export const stockOpnameApi = {
+  list: (params: URLSearchParams, signal?: AbortSignal) => apiRequest<Page<StockOpname>>(`/gudang/stok-opname?${params.toString()}`, { signal }),
+  detail: (id: string, signal?: AbortSignal) => apiRequest<StockOpname>(`/gudang/stok-opname/${id}`, { signal }),
+  create: (tanggal: string, alasan?: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<StockOpname>('/gudang/stok-opname', { method: 'POST', body: { tanggal, ...(alasan ? { alasan } : {}) }, idempotencyKey }),
+  count: (record: StockOpname, items: Array<{ batchId: string; jumlahFisik: string; alasanSelisih?: string }>, idempotencyKey = makeIdempotencyKey()) => apiRequest<StockOpname>(`/gudang/stok-opname/${record.id}/hitung`, { method: 'POST', body: { items }, idempotencyKey, version: record.version }),
+  action: (record: StockOpname, action: 'ajukan' | 'verifikasi' | 'setujui' | 'tolak', alasan: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<StockOpname>(`/gudang/stok-opname/${record.id}/${action}`, { method: 'POST', body: { alasan }, idempotencyKey, version: record.version }),
 };
 
 function recordEnvelope(body: Record<string, unknown>) {

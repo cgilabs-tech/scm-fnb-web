@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiRequest, errorMessage, hetApi, parseApiError, resourceApi } from './api';
+import { ApiError, apiBlobRequest, apiRequest, errorMessage, financeEvidenceApi, hetApi, parseApiError, protectedIdentityApi, resourceApi } from './api';
 import { useSession } from './session';
 
 describe('API errors', () => {
@@ -43,5 +43,27 @@ describe('API errors', () => {
     await hetApi.sync(key);
     expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get('Idempotency-Key')).toBe(key);
     expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/master/het/sinkronkan');
+  });
+
+  it('mengambil blob terotorisasi tanpa mencoba parse JSON', async () => {
+    useSession.getState().setSession('access-blob', { id: 'u1', name: 'User', username: 'user', role: 'PK' });
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new Blob(['%PDF-1.4'], { type: 'application/pdf' }), { status: 200 }));
+    const blob = await apiBlobRequest('/lampiran/finance/OPENING_BALANCE/parent/link/konten');
+    expect(blob.size).toBeGreaterThan(0);
+    expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get('Authorization')).toBe('Bearer access-blob');
+  });
+
+  it('mengambil pilihan sumber bukti melalui endpoint parent-scoped', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ items: [], total: 0, limit: 50, offset: 0 }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    await financeEvidenceApi.sources('PERIOD_REOPENING', '40000000-0000-4000-8000-000000000001', 'SUPPLIER_INVOICE', { q: 'INV 02', limit: 25, offset: 25 });
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/lampiran/finance/PERIOD_REOPENING/40000000-0000-4000-8000-000000000001/sumber?sourceKind=SUPPLIER_INVOICE&limit=25&offset=25&q=INV+02');
+  });
+
+  it('tidak me-refresh atau mengirim ulang kredensial step-up ketika autentikasi ulang ditolak', async () => {
+    useSession.getState().setSession('access-1', { id: 'u1', name: 'User', username: 'user', role: 'PK' });
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ statusCode: 401, code: 'TIDAK_TERAUTENTIKASI', message: 'Kredensial step-up tidak valid' }), { status: 401, headers: { 'Content-Type': 'application/json' } }));
+    await expect(protectedIdentityApi.reveal('subject-1', 'NIK', 'Uji sintetis', { password: 'Password-Sintetis!' })).rejects.toBeInstanceOf(ApiError);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/identitas-terlindungi/step-up');
   });
 });

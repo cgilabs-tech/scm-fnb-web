@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit -p tsconfig.app.json && vite build",
-    "contract:generate": "openapi-typescript http://localhost:3000/api/docs-json --output src/lib/generated/api.ts",
+    "contract:generate": "openapi-typescript http://127.0.0.1:3000/api/docs-json --output src/lib/generated/api.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:browser": "playwright test",

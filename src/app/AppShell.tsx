@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { authApi } from '../lib/api';
-import { canView, roleLabels } from '../lib/permissions';
-import { queryClient } from '../lib/query-client';
+import { apiRequest, authApi } from '../lib/api';
+import { canView, canViewAny, financeFoundationPermissions, roleLabel } from '../lib/permissions';
+import { queryClient, queryKeys } from '../lib/query-client';
 import { useSession } from '../lib/session';
 import { screens } from '../features/operations/registry';
 
@@ -17,7 +18,13 @@ export function AppShell() {
   const [openGroup, setOpenGroup] = useState('');
   const navigate = useNavigate();
   const location = useLocation();
-  const active = location.pathname === '/' ? 'Dashboard' : screens.find((screen) => screen.path === location.pathname)?.title ?? location.pathname === '/akses' ? 'Matriks hak akses' : 'SCM';
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+  const canOpenDashboard = canView('dashboard', user.permissions);
+  const notifications = useQuery({ queryKey: queryKeys.notifications(today, 'BELUM_DIBACA'), queryFn: ({ signal }) => apiRequest<{ belumDibaca: number }>(`/monitoring/notifikasi?tanggal=${today}&status=BELUM_DIBACA&limit=1&offset=0`, { signal }), enabled: canOpenDashboard });
+  const active = location.pathname === '/'
+    ? 'Dashboard'
+    : screens.find((screen) => screen.path === location.pathname)?.title
+      ?? ({ '/akses': 'Matriks hak akses', '/pengaturan/pengguna': 'Daftar pengguna', '/pengaturan/audit': 'Pusat audit', '/profil': 'Profil saya', '/keuangan/fondasi': 'Fondasi Finance', '/keuangan/kategori-pengeluaran': 'Kategori pengeluaran', '/keuangan/top-up': 'Top-up dana', '/keuangan/payment': 'Payment kewajiban', '/gudang/stok-opname': 'Stok opname', '/monitoring/kesiapan': 'Kesiapan operasional', '/monitoring/notifikasi': 'Notifikasi', '/monitoring/kualitas-data': 'Data Quality Center', '/monitoring/stok': 'Stok & FEFO', '/monitoring/tutup-hari': 'Penutupan hari', '/monitoring/laporan': 'Laporan operasional', '/monitoring/pemasok': 'Evaluasi pemasok' }[location.pathname] ?? 'SCM');
 
   async function switchUser() {
     try { await authApi.logout(); } catch { /* Always clear a shared device locally. */ }
@@ -29,15 +36,16 @@ export function AppShell() {
     <aside className="sidebar">
       <div className="sidebar-brand"><div className="brand-symbol"><span>S</span></div><div className="brand-copy"><strong>SCM</strong><small>Operasional Dapur</small></div><button className="collapse-button" title="Ciutkan menu" onClick={() => setCollapsed(!collapsed)}>‹</button></div>
       <nav className="sidebar-nav">{canView('dashboard', user.permissions) && <NavLink end to="/" className="nav-dashboard" onClick={() => setMobileOpen(false)}><span className="nav-mark">◆</span><span>Dashboard</span></NavLink>}{groups.map((group) => {
-        const custom = group === 'Akses (RBAC)' ? [{ title: 'Matriks hak akses', path: '/akses', permission: 'users' as const }] : [];
-        const entries = [...custom, ...screens.filter((screen) => screen.group === group)].filter((item) => canView(item.permission, user.permissions));
+        const custom = group === 'Akses (RBAC)' ? [{ title: 'Matriks hak akses', path: '/akses', permission: 'users' as const }] : group === 'Gudang' ? [{ title: 'Stok opname', path: '/gudang/stok-opname', permission: 'stockOpname' as const }] : group === 'Keuangan' ? [{ title: 'Kategori pengeluaran', path: '/keuangan/kategori-pengeluaran', permission: 'expenseCategory' as const }, { title: 'Top-up dana', path: '/keuangan/top-up', permission: 'financeTopUp' as const }, { title: 'Payment kewajiban', path: '/keuangan/payment', permission: 'financePayment' as const }, { title: 'Payroll', path: '/keuangan/payroll', permission: 'payroll' as const }] : group === 'Monitoring' ? [{ title: 'Kesiapan operasional', path: '/monitoring/kesiapan', permission: 'dashboard' as const }, { title: 'Notifikasi', path: '/monitoring/notifikasi', permission: 'dashboard' as const }, { title: 'Kualitas data', path: '/monitoring/kualitas-data', permission: 'dashboard' as const }, { title: 'Stok & FEFO', path: '/monitoring/stok', permission: 'dashboard' as const }, { title: 'Penutupan hari', path: '/monitoring/tutup-hari', permission: 'dashboard' as const }, { title: 'Laporan operasional', path: '/monitoring/laporan', permission: 'dashboard' as const }, { title: 'Evaluasi pemasok', path: '/monitoring/pemasok', permission: 'dashboard' as const }] : group === 'Pengaturan' ? [{ title: 'Daftar pengguna', path: '/pengaturan/pengguna', permission: 'users' as const }, { title: 'Pusat audit', path: '/pengaturan/audit', permission: 'audit' as const }] : [];
+        const financeFoundation = group === 'Keuangan' && canViewAny(financeFoundationPermissions, user.permissions) ? [{ title: 'Fondasi Finance', path: '/keuangan/fondasi' }] : [];
+        const entries = [...financeFoundation, ...custom.filter((item) => canView(item.permission, user.permissions)), ...screens.filter((screen) => screen.group === group && canView(screen.permission, user.permissions))];
         if (!entries.length) return null;
         const isActive = entries.some((entry) => location.pathname === entry.path);
         const isOpen = openGroup === group || isActive;
         return <div className={`nav-group ${isOpen ? 'open' : ''}`} key={group}><button onClick={() => setOpenGroup(openGroup === group ? '' : group)} title={group}><span className="nav-mark">{groupMarks[group]}</span><span>{group}</span><i>›</i></button><div className="nav-children">{entries.map((entry) => <NavLink to={entry.path} key={entry.path} onClick={() => setMobileOpen(false)}>{entry.title}</NavLink>)}</div></div>;
       })}</nav>
-      <div className="sidebar-foot"><div className="sidebar-user"><span>{user.name.slice(0, 1).toUpperCase()}</span><div><strong>{user.name}</strong><small>{roleLabels[user.role]}</small></div></div><button title="Ganti pengguna" onClick={switchUser}>Ganti</button></div>
+      <div className="sidebar-foot"><NavLink className="sidebar-user" to="/profil" onClick={() => setMobileOpen(false)} title="Buka profil saya"><span>{user.name.slice(0, 1).toUpperCase()}</span><div><strong>{user.name}</strong><small>{roleLabel(user.role)}</small></div></NavLink><button title="Ganti pengguna" onClick={switchUser}>Ganti</button></div>
     </aside>
-    <div className="workspace"><header className="topbar"><button className="mobile-menu" aria-label="Buka menu" onClick={() => setMobileOpen(true)}>☰</button><div><span className="breadcrumb">SCM Pilot / {active}</span><strong>{active}</strong></div><div className="topbar-actions"><span className="network-status"><i /> Sistem daring</span><NavLink className="field-link" to="/field">Mode lapangan</NavLink><button className="avatar" title="Ganti pengguna" onClick={switchUser}>{user.name.slice(0, 1).toUpperCase()}</button></div></header><main className="workspace-content"><Outlet /></main></div>
+    <div className="workspace"><header className="topbar"><button className="mobile-menu" aria-label="Buka menu" onClick={() => setMobileOpen(true)}>☰</button><div><span className="breadcrumb">SCM Pilot / {active}</span><strong>{active}</strong></div><div className="topbar-actions"><span className="network-status"><i /> Sistem daring</span>{canOpenDashboard && <NavLink className="notification-link" to="/monitoring/notifikasi" aria-label={`${notifications.data?.belumDibaca ?? 0} notifikasi belum dibaca`} title="Buka pusat notifikasi"><span aria-hidden="true">!</span>{Boolean(notifications.data?.belumDibaca) && <b>{notifications.data!.belumDibaca}</b>}</NavLink>}<NavLink className="field-link" to="/field">Mode lapangan</NavLink><NavLink className="avatar" title="Buka profil saya" aria-label="Buka profil saya" to="/profil">{user.name.slice(0, 1).toUpperCase()}</NavLink></div></header><main className="workspace-content"><Outlet /></main></div>
   </div>;
 }

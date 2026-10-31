@@ -1,13 +1,19 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RbacMatrix, RbacResource, RolePermissions } from '../../lib/contract';
 import { useSession } from '../../lib/session';
 import { RbacPage } from './RbacPage';
 
-const resources: RbacResource[] = ['master', 'resep', 'menu', 'pembelian', 'langsung', 'penerimaan', 'gudang', 'produksi', 'persiapanQc', 'sampel', 'distribusi', 'sisaPangan', 'keuangan', 'rab', 'dashboard', 'pembinaan', 'setting', 'pengguna', 'audit', 'pegawai'];
-const matrix = Object.fromEntries(resources.map((resource) => [resource, { KS: 'V', PG: 'X', PK: 'X', GD: 'X', TM: 'X', AL: 'X', PY: resource === 'pengguna' ? 'U' : 'V' }])) as RbacMatrix;
+const resources: RbacResource[] = ['master', 'resep', 'menu', 'pembelian', 'langsung', 'penerimaan', 'gudang', 'stokOpname', 'produksi', 'persiapanQc', 'sampel', 'distribusi', 'sisaPangan', 'keuangan', 'rab', 'dashboard', 'pembinaan', 'setting', 'pengguna', 'audit', 'pegawai', 'kategoriPengeluaran', 'kategoriPengeluaranKeputusan', 'aturanPembulatan', 'aturanPembulatanKeputusan', 'aturanKalkulasiFinance', 'identitasTerlindungi', 'identitasReveal', 'dokumenIdentitas', 'identitasRetensi', 'identitasKunci', 'profilKeuanganPayroll', 'profilKeuanganReveal', 'profilKeuanganRetensi', 'profilKeuanganKunci'];
+const matrix = Object.fromEntries(resources.map((resource) => [resource, { KS: ['V'], PG: [], PK: [], GD: [], TM: [], AL: [], PY: resource === 'pengguna' ? ['V', 'U'] : ['V'] }])) as unknown as RbacMatrix;
 const permissions = Object.fromEntries(resources.map((resource) => [resource, matrix[resource].PY])) as RolePermissions;
+async function auditRow() {
+  const label = await screen.findByText('Audit log');
+  const row = label.closest('tr');
+  if (!row) throw new Error('Baris Audit log tidak ditemukan');
+  return within(row);
+}
 
 describe('RbacPage', () => {
   afterEach(() => { cleanup(); vi.restoreAllMocks(); useSession.getState().clear(); });
@@ -17,16 +23,40 @@ describe('RbacPage', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(new Response(JSON.stringify(matrix), { status: 200 }))
       .mockResolvedValueOnce(new Response(JSON.stringify([{ code: 'PY', nama: 'Pemilik Yayasan', aktif: true }]), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ ...matrix, audit: { ...matrix.audit, PG: 'V' } }), { status: 200 }));
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ...matrix, audit: { ...matrix.audit, PG: ['V'] } }), { status: 200 }));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     render(<QueryClientProvider client={client}><RbacPage /></QueryClientProvider>);
-    const select = await screen.findByLabelText('Audit log untuk Pengawas Gizi');
-    fireEvent.change(select, { target: { value: 'V' } });
+    const checkbox = (await auditRow()).getByLabelText('V Audit log untuk Pengawas Gizi');
+    fireEvent.click(checkbox);
     fireEvent.change(screen.getByLabelText('Alasan perubahan'), { target: { value: 'Kebutuhan audit PG' } });
     fireEvent.click(screen.getByRole('button', { name: 'Simpan hak akses' }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
     const body = JSON.parse(String(fetchMock.mock.calls[2][1]?.body));
-    expect(body).toEqual({ changes: [{ role: 'PG', resource: 'audit', permission: 'V' }], reason: 'Kebutuhan audit PG' });
+    expect(body).toEqual({ changes: [{ role: 'PG', resource: 'audit', permissions: ['V'] }], reason: 'Kebutuhan audit PG' });
+  });
+
+  it('saves lihat, input, dan verifikasi sebagai tiga capability tanpa kode IK', async () => {
+    useSession.getState().setSession('token', { id: 'owner', name: 'Pemilik', username: 'pemilik.py', role: 'PY', permissions });
+    const updated = { ...matrix, audit: { ...matrix.audit, PG: ['V', 'I', 'K'] } } as RbacMatrix;
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify(matrix), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ code: 'PY', nama: 'Pemilik Yayasan', aktif: true }]), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(updated), { status: 200 }));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    render(<QueryClientProvider client={client}><RbacPage /></QueryClientProvider>);
+
+    const row = await auditRow();
+    fireEvent.click(row.getByLabelText('V Audit log untuk Pengawas Gizi'));
+    fireEvent.click(row.getByLabelText('I Audit log untuk Pengawas Gizi'));
+    fireEvent.click(row.getByLabelText('K Audit log untuk Pengawas Gizi'));
+    fireEvent.change(screen.getByLabelText('Alasan perubahan'), { target: { value: 'Input dan verifikasi audit' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan hak akses' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    expect(JSON.parse(String(fetchMock.mock.calls[2][1]?.body))).toEqual({
+      changes: [{ role: 'PG', resource: 'audit', permissions: ['V', 'I', 'K'] }],
+      reason: 'Input dan verifikasi audit',
+    });
   });
 
   it('shows a retryable error when the persisted matrix cannot be loaded', async () => {
@@ -38,5 +68,61 @@ describe('RbacPage', () => {
     render(<QueryClientProvider client={client}><RbacPage /></QueryClientProvider>);
     expect(await screen.findByText('Data belum dapat ditampilkan')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Coba lagi' })).toBeVisible();
+  });
+
+  it('shows separate rows for rounding-rule configuration and decisions', async () => {
+    useSession.getState().setSession('token', { id: 'owner', name: 'Pemilik', username: 'pemilik.py', role: 'PY', permissions });
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify(matrix), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ code: 'PY', nama: 'Pemilik Yayasan', aktif: true }]), { status: 200 }));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    render(<QueryClientProvider client={client}><RbacPage /></QueryClientProvider>);
+    expect(await screen.findByText('Aturan pembulatan Finance')).toBeVisible();
+    expect(screen.getByText('Keputusan aturan pembulatan')).toBeVisible();
+  });
+
+  it('creates a dynamic role with no client-defined grants', async () => {
+    useSession.getState().setSession('token', { id: 'owner', name: 'Pemilik', username: 'pemilik.py', role: 'PY', permissions });
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify(matrix), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ code: 'PY', nama: 'Pemilik Yayasan', aktif: true }]), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ code: 'OP', nama: 'Operator Dapur', aktif: true }), { status: 201 }));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    const { container } = render(<QueryClientProvider client={client}><RbacPage /></QueryClientProvider>);
+    await waitFor(() => expect(container.querySelector<HTMLInputElement>('input[aria-label="Kode role"]')).not.toBeNull());
+    const codeInput = container.querySelector<HTMLInputElement>('input[aria-label="Kode role"]');
+    const nameInput = container.querySelector<HTMLInputElement>('input[aria-label="Nama role"]');
+    const submit = container.querySelector<HTMLButtonElement>('.role-create-actions button');
+    if (!codeInput || !nameInput || !submit) throw new Error('Form role baru tidak tersedia');
+    fireEvent.change(codeInput, { target: { value: 'op' } });
+    fireEvent.change(nameInput, { target: { value: 'Operator Dapur' } });
+    fireEvent.click(submit);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    expect(JSON.parse(String(fetchMock.mock.calls[2][1]?.body))).toEqual({ code: 'OP', nama: 'Operator Dapur' });
+  });
+
+  it('allows a delegated manager to update another role but not its own role', async () => {
+    const delegatedMatrix = Object.fromEntries(resources.map((resource) => [resource, {
+      KS: resource === 'pengguna' ? ['V', 'U'] : ['V'], PG: [], PK: [], GD: [], TM: [], AL: [], PY: resource === 'pengguna' ? ['V', 'U'] : ['V'],
+    }])) as unknown as RbacMatrix;
+    const delegatedPermissions = Object.fromEntries(resources.map((resource) => [resource, delegatedMatrix[resource].KS])) as RolePermissions;
+    useSession.getState().setSession('token', { id: 'head', name: 'Kepala SCM', username: 'sri.ks', role: 'KS', permissions: delegatedPermissions });
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify(delegatedMatrix), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ code: 'KS', nama: 'Kepala SCM', aktif: true }, { code: 'PG', nama: 'Pengawas Gizi', aktif: true }]), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ...delegatedMatrix, audit: { ...delegatedMatrix.audit, PG: ['V'] } }), { status: 200 }));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    render(<QueryClientProvider client={client}><RbacPage /></QueryClientProvider>);
+
+    const row = await auditRow();
+    expect(row.getByLabelText('V Audit log untuk Pengawas Gizi')).toBeVisible();
+    expect(row.getByLabelText('V Audit log untuk Kepala SCM')).toBeDisabled();
+    expect(screen.queryByText('Buat role baru')).not.toBeInTheDocument();
+    fireEvent.click(row.getByLabelText('V Audit log untuk Pengawas Gizi'));
+    fireEvent.change(screen.getByLabelText('Alasan perubahan'), { target: { value: 'Kebutuhan audit PG' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan hak akses' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    expect(JSON.parse(String(fetchMock.mock.calls[2][1]?.body))).toEqual({ changes: [{ role: 'PG', resource: 'audit', permissions: ['V'] }], reason: 'Kebutuhan audit PG' });
   });
 });

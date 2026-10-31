@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RolePermissions } from '../../lib/contract';
@@ -15,9 +16,9 @@ vi.mock('../../lib/api', async (importOriginal) => {
 });
 
 const permissions = {
-  master: 'I', resep: 'X', menu: 'X', pembelian: 'X', langsung: 'X', penerimaan: 'X', gudang: 'X', produksi: 'X',
-  persiapanQc: 'X', sampel: 'X', distribusi: 'X', sisaPangan: 'X', keuangan: 'X', rab: 'X', dashboard: 'V',
-  pembinaan: 'X', setting: 'X', pengguna: 'X', audit: 'X', pegawai: 'X',
+  master: ['V', 'I'], resep: [], menu: [], pembelian: [], langsung: [], penerimaan: [], gudang: [], stokOpname: [], produksi: [],
+  persiapanQc: [], sampel: [], distribusi: [], sisaPangan: [], keuangan: [], rab: [], dashboard: ['V'],
+  pembinaan: [], setting: [], pengguna: [], audit: [], pegawai: [], kategoriPengeluaran: [], kategoriPengeluaranKeputusan: [], aturanPembulatan: [], aturanPembulatanKeputusan: [], identitasTerlindungi: [], identitasReveal: [], dokumenIdentitas: [], identitasRetensi: [], identitasKunci: [],
 } satisfies RolePermissions;
 
 const config: ScreenConfig = {
@@ -26,6 +27,10 @@ const config: ScreenConfig = {
   fields: [{ key: 'kelompok', label: 'Kelompok' }], recordMutation: 'VERSION',
   actions: [{ key: 'nonaktifkan', label: 'Nonaktifkan', permission: 'input', recordStatuses: ['AKTIF'], tone: 'danger' }],
 };
+
+function renderPage(page: ScreenConfig, entry = page.path) {
+  return render(<MemoryRouter initialEntries={[entry]}><QueryClientProvider client={new QueryClient()}><OperationalPage screen={page} /></QueryClientProvider></MemoryRouter>);
+}
 
 describe('OperationalPage row actions', () => {
   beforeEach(() => {
@@ -41,16 +46,40 @@ describe('OperationalPage row actions', () => {
     expect(screen.createLabel).toBe('Tambah kelompok penerima');
     expect(screen.updateLabel).toBe('Perbarui data penerima');
   });
+  it('memetakan verifikasi PG dan penutupan KS ke capability serta status yang benar', () => {
+    const waste = screens.find((candidate) => candidate.key === 'sisa-pangan')!;
+    const findings = screens.find((candidate) => candidate.key === 'pembinaan')!;
+    expect(waste.actions).toEqual(expect.arrayContaining([expect.objectContaining({ key: 'verifikasi', permission: 'verify', recordStatuses: ['TERCATAT'] })]));
+    expect(findings.actions).toEqual(expect.arrayContaining([
+      expect.objectContaining({ key: 'verifikasi', permission: 'verify', recordStatuses: ['TERBUKA'] }),
+      expect.objectContaining({ key: 'tutup', permission: 'approve', recordStatuses: ['DIVERIFIKASI'] }),
+    ]));
+  });
+  it('menampilkan finance legacy sebagai read-only meski role memiliki capability mutasi', async () => {
+    const transactionScreen = screens.find((candidate) => candidate.key === 'transaksi')!;
+    const elevated: RolePermissions = { ...permissions, keuangan: ['V', 'I', 'K'] };
+    useSession.setState({ accessToken: 'token', user: { id: 'pk', name: 'PK', username: 'pk', role: 'PK', permissions: elevated } });
+    list.mockResolvedValueOnce({ items: [{ id: 'transaction-1', nomor: 'BKT-LEGACY-1', nomorBukti: 'BKT-LEGACY-1', status: 'TERCATAT' }], total: 1, limit: 10, offset: 0 });
+    renderPage(transactionScreen);
+
+    expect(await screen.findByText(/Mode baca-saja: transaksi baru/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Transaksi/ })).not.toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Buka aksi untuk BKT-LEGACY-1' }, { timeout: 5000 }));
+    expect(screen.getByRole('menuitem', { name: 'Lihat detail' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Verifikasi' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Koreksi' })).not.toBeInTheDocument();
+  });
   it('menampilkan label perbarui yang ramah pengguna untuk data penerima', async () => {
     const recipientScreen = screens.find((candidate) => candidate.key === 'penerima')!;
     list.mockResolvedValueOnce({ items: [{ id: 'recipient-1', kelompok: 'SMP', status: 'AKTIF', version: 1 }], total: 1, limit: 10, offset: 0 });
     const user = userEvent.setup();
-    render(<QueryClientProvider client={new QueryClient()}><OperationalPage screen={recipientScreen} /></QueryClientProvider>);
+    renderPage(recipientScreen);
     await user.click(await screen.findByRole('button', { name: 'Buka aksi untuk SMP' }, { timeout: 5000 }));
     expect(screen.getByRole('menuitem', { name: 'Perbarui data penerima' })).toBeInTheDocument();
   });
   it('membuka daftar aksi langsung dari ikon tiga titik tanpa selection bar', async () => {
-    render(<QueryClientProvider client={new QueryClient()}><OperationalPage screen={config} /></QueryClientProvider>);
+    renderPage(config, '/recipient?status=AKTIF');
     const user = userEvent.setup();
     const trigger = await screen.findByRole('button', { name: 'Buka aksi untuk SMP' }, { timeout: 5000 });
     await user.click(trigger);
@@ -61,8 +90,21 @@ describe('OperationalPage row actions', () => {
     expect(screen.queryByLabelText('Aksi data terpilih')).not.toBeInTheDocument();
   });
 
+  it('meneruskan filter dari URL ke endpoint daftar', async () => {
+    const claimScreen = screens.find((candidate) => candidate.key === 'klaim')!;
+    renderPage(claimScreen, '/gudang/klaim?status=MENUNGGU_PENGGANTIAN&overdue=true&tidakDikenal=abaikan');
+    await waitFor(() => {
+      const [, params] = list.mock.calls.at(-1) as [string, URLSearchParams];
+      expect(params.get('limit')).toBe('10');
+      expect(params.get('offset')).toBe('0');
+      expect(params.get('status')).toBe('MENUNGGU_PENGGANTIAN');
+      expect(params.get('overdue')).toBe('true');
+      expect(params.has('tidakDikenal')).toBe(false);
+    });
+  });
+
   it('menutup menu aksi dengan Escape', async () => {
-    render(<QueryClientProvider client={new QueryClient()}><OperationalPage screen={config} /></QueryClientProvider>);
+    renderPage(config);
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Buka aksi untuk SMP' }, { timeout: 5000 }));
     await user.keyboard('{Escape}');
@@ -72,7 +114,7 @@ describe('OperationalPage row actions', () => {
   it('menyinkronkan HET dari tombol halaman dan memuat ulang daftar', async () => {
     const hetScreen = screens.find((candidate) => candidate.key === 'het')!;
     list.mockResolvedValue({ items: [], total: 0, limit: 10, offset: 0 });
-    render(<QueryClientProvider client={new QueryClient()}><OperationalPage screen={hetScreen} /></QueryClientProvider>);
+    renderPage(hetScreen);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Sync HET' }));
     await waitFor(() => expect(syncHet).toHaveBeenCalledTimes(1));

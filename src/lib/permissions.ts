@@ -3,12 +3,19 @@ import type { Action, PermissionCode, RbacResource, Role, RolePermissions } from
 export type PermissionModule =
   | 'master' | 'recipe' | 'menu' | 'po' | 'directPurchase' | 'receipt' | 'warehouse'
   | 'production' | 'distribution' | 'waste' | 'finance' | 'rab' | 'findings'
-  | 'thresholds' | 'dashboard' | 'users' | 'audit' | 'employee' | 'preparationQc' | 'sample';
+  | 'thresholds' | 'dashboard' | 'users' | 'audit' | 'employee' | 'preparationQc' | 'sample'
+  | 'expenseCategory' | 'expenseCategoryDecision' | 'roundingRule' | 'roundingRuleDecision'
+  | 'protectedIdentity' | 'identityReveal' | 'financialProfile' | 'financialProfileReveal' | 'stockOpname'
+  | 'financePeriod' | 'financeFundComponent' | 'financeCashSource' | 'financeOpeningBalance' | 'financeTopUp' | 'financePayment' | 'financeEvidenceType' | 'financeEvidence' | 'payroll';
 
-export const roleLabels: Record<Role, string> = {
+export const roleLabels: Record<string, string> = {
   KS: 'Kepala SCM', PG: 'Pengawas Gizi', PK: 'Pengawas Keuangan', GD: 'Staf Gudang',
   TM: 'Tim Produksi', AL: 'Asisten Lapangan', PY: 'Pemilik Yayasan',
 };
+
+export function roleLabel(role: Role): string {
+  return roleLabels[role] ?? role;
+}
 
 export const permissionResources: Record<PermissionModule, RbacResource> = {
   master: 'master', recipe: 'resep', menu: 'menu', po: 'pembelian', directPurchase: 'langsung',
@@ -18,20 +25,43 @@ export const permissionResources: Record<PermissionModule, RbacResource> = {
   employee: 'pegawai',
   preparationQc: 'persiapanQc',
   sample: 'sampel',
+  expenseCategory: 'kategoriPengeluaran',
+  expenseCategoryDecision: 'kategoriPengeluaranKeputusan',
+  roundingRule: 'aturanPembulatan',
+  roundingRuleDecision: 'aturanPembulatanKeputusan',
+  protectedIdentity: 'identitasTerlindungi',
+  identityReveal: 'identitasReveal',
+  financialProfile: 'profilKeuanganPayroll',
+  financialProfileReveal: 'profilKeuanganReveal',
+  stockOpname: 'stokOpname',
+  financePeriod: 'periodeFinance',
+  financeFundComponent: 'komponenDanaFinance',
+  financeCashSource: 'sumberKasFinance',
+  financeOpeningBalance: 'saldoAwalFinance',
+  financeTopUp: 'topUpFinance',
+  financePayment: 'paymentFinance',
+  financeEvidenceType: 'jenisBuktiFinance',
+  financeEvidence: 'lampiranFinance',
+  payroll: 'payroll',
 };
 
-const grants: Record<PermissionCode, Action[]> = {
-  X: [], V: ['view'], I: ['view', 'input'], K: ['view', 'verify'], A: ['view', 'approve'],
-  U: ['view', 'input', 'configure'], IK: ['view', 'input', 'verify'],
+export const financeFoundationPermissions: PermissionModule[] = ['financeFundComponent', 'financeCashSource', 'financePeriod', 'financeOpeningBalance', 'financeEvidenceType'];
+
+const grants: Record<PermissionCode, Action> = {
+  V: 'view', I: 'input', K: 'verify', A: 'approve', U: 'configure',
 };
 
 export function can(module: PermissionModule, action: Action, permissions?: RolePermissions): boolean {
-  const code = permissions?.[permissionResources[module]] ?? 'X';
-  return grants[code].includes(action);
+  const selected = permissions?.[permissionResources[module]] ?? [];
+  return selected.some((permission) => grants[permission] === action);
 }
 
 export function canView(module: PermissionModule, permissions?: RolePermissions): boolean {
   return can(module, 'view', permissions);
+}
+
+export function canViewAny(modules: PermissionModule[], permissions?: RolePermissions): boolean {
+  return modules.some((module) => canView(module, permissions));
 }
 
 export function canViewSalary(role: Role | null | undefined): boolean {

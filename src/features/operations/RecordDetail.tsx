@@ -9,10 +9,11 @@ import { displayKey, displayValue, isDomainRecord, visibleEntries } from './refe
 
 function label(key: string) {
   const known: Record<string, string> = {
-    po: 'Purchase order', receipt: 'Penerimaan sumber', items: 'Item klaim', replacements: 'Penerimaan pengganti',
+    po: 'Purchase order', receipt: 'Penerimaan sumber', items: 'Item klaim', replacements: 'Penerimaan pengganti', payments: 'Riwayat pembayaran',
     replacementQc: 'QC pengganti', creditNotes: 'Nota kredit', adjustments: 'Penyesuaian komersial', audit: 'Jejak audit',
     sourceCreditNote: 'Nota kredit sumber', nominalRupiah: 'Nominal', totalRupiahSebelum: 'Nilai PO sebelum',
-    totalRupiahSesudah: 'Nilai PO setelah', totalKreditRupiah: 'Total nota kredit', kewajibanBersihRupiah: 'Kewajiban bersih',
+    totalRupiahSesudah: 'Nilai PO setelah', totalKreditRupiah: 'Total nota kredit', totalDibayarRupiah: 'Total dibayar', kewajibanBersihRupiah: 'Kewajiban bersih',
+    sisaKewajibanRupiah: 'Sisa kewajiban', agingHari: 'Aging (hari)', nomorReferensi: 'Nomor referensi',
     dibuatOlehNama: 'Dibuat oleh', disetujuiOlehNama: 'Disetujui oleh', diajukanOlehNama: 'Diajukan oleh',
     approvedByNama: 'Penyetuju', rejectedByNama: 'Penolak', closedByNama: 'Ditutup oleh', verifiedByNama: 'Diverifikasi oleh',
     diubahOlehNama: 'Diubah oleh', bahanNama: 'Bahan',

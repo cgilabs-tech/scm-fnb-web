@@ -59,13 +59,22 @@ export function canSend(entry: OutboxEntry, all: OutboxEntry[], now = Date.now()
   return dependenciesAccepted && !earlierSameKindPending;
 }
 
+export function retryEntry(entry: OutboxEntry): OutboxEntry {
+  if (entry.status !== 'TERTUNDA') return entry;
+  return { ...entry, nextAttemptAt: undefined, error: undefined };
+}
+
+export function recoverInterrupted(entry: OutboxEntry, now = Date.now()): OutboxEntry {
+  return entry.status === 'DIKIRIM' ? transition(entry, 'TERTUNDA', 'Pengiriman sebelumnya terputus; operasi aman untuk dicoba kembali.', now) : entry;
+}
+
 async function uploadPhotos(entry: OutboxEntry, onChange?: (entry: OutboxEntry) => void) {
   let current = entry;
   const uploadedIds: string[] = [];
   for (const photoId of current.photoIds) {
     const existing = current.photoUploads?.[photoId];
     if (existing?.serverId) { uploadedIds.push(existing.serverId); continue; }
-    const photo = await getPhoto(photoId);
+    const photo = await getPhoto(photoId, current.ownerId);
     if (!photo) throw new Error('Foto antrean tidak ditemukan.');
     const upload = existing ?? { idempotencyKey: makeIdempotencyKey() };
     if (!existing) {
@@ -99,7 +108,7 @@ async function entryBytes(entry: OutboxEntry): Promise<number> {
   let bytes = new Blob([JSON.stringify(entry.payload)]).size;
   for (const photoId of entry.photoIds) {
     if (entry.photoUploads?.[photoId]?.serverId) continue;
-    const photo = await getPhoto(photoId);
+    const photo = await getPhoto(photoId, entry.ownerId);
     if (photo) bytes += photo.blob.size;
   }
   return bytes;
@@ -107,6 +116,14 @@ async function entryBytes(entry: OutboxEntry): Promise<number> {
 
 async function runSync(ownerId: string, onChange?: (entry: OutboxEntry) => void) {
   const all = await listOutbox(ownerId);
+  for (let index = 0; index < all.length; index += 1) {
+    const recovered = recoverInterrupted(all[index]);
+    if (recovered !== all[index]) {
+      all[index] = recovered;
+      await saveOutbox(recovered);
+      onChange?.(recovered);
+    }
+  }
   let bytes = 0;
   let sent = 0;
   for (let index = 0; index < all.length; index += 1) {
@@ -138,7 +155,7 @@ async function runSync(ownerId: string, onChange?: (entry: OutboxEntry) => void)
       all[index] = current;
       onChange?.(current);
       await removeOutbox(current.clientId);
-      await Promise.all(current.photoIds.map(removePhoto));
+      await Promise.all(current.photoIds.map((id) => removePhoto(id, current.ownerId)));
     } catch (error) {
       if (error instanceof ApiError && error.code === 'KONFLIK_VERSI') current = { ...transition(current, 'KONFLIK', error.message), latestServerState: error.body.latest };
       else if (error instanceof ApiError && (error.code === 'ATURAN_BISNIS' || error.code === 'VALIDASI_GAGAL')) current = transition(current, 'DITOLAK', error.message);
@@ -160,4 +177,19 @@ export function syncOutbox(ownerId: string, onChange?: (entry: OutboxEntry) => v
     .finally(() => activeSyncs.delete(ownerId));
   activeSyncs.set(ownerId, task);
   return task;
+}
+
+export async function retryOutboxEntry(ownerId: string, clientId: string, onChange?: (entry: OutboxEntry) => void) {
+  const entry = (await listOutbox(ownerId)).find((candidate) => candidate.clientId === clientId);
+  if (!entry || entry.status !== 'TERTUNDA') return;
+  const retried = retryEntry(entry);
+  await saveOutbox(retried);
+  onChange?.(retried);
+  return syncOutbox(ownerId, onChange);
+}
+
+export async function retryAllOutbox(ownerId: string, onChange?: (entry: OutboxEntry) => void) {
+  const items = await listOutbox(ownerId);
+  await Promise.all(items.filter((entry) => entry.status === 'TERTUNDA').map((entry) => saveOutbox(retryEntry(entry))));
+  return syncOutbox(ownerId, onChange);
 }

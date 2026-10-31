@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OutboxEntry } from '../lib/contract';
-import { BACKOFF_MS, canSend, createOutboxEntry, operationBody, rebaseEntry, transition } from './outbox';
+import { BACKOFF_MS, canSend, createOutboxEntry, operationBody, rebaseEntry, recoverInterrupted, retryEntry, transition } from './outbox';
 
 describe('outbox transitions', () => {
   beforeEach(() => vi.stubGlobal('crypto', { randomUUID: vi.fn().mockReturnValueOnce('client-1').mockReturnValueOnce('idem-1') }));
@@ -30,6 +30,16 @@ describe('outbox transitions', () => {
   it('retains rejected and conflict states as actionable', () => {
     expect(transition(entry(), 'DITOLAK', 'DITOLAK: invalid').status).toBe('DITOLAK');
     expect(transition(entry(), 'KONFLIK', 'versi berbeda').status).toBe('KONFLIK');
+  });
+
+  it('allows a manual retry without changing logical operation identifiers', () => {
+    const delayed = { ...entry(), attempts: 2, error: 'offline', nextAttemptAt: '2026-10-15T01:00:00Z' };
+    expect(retryEntry(delayed)).toMatchObject({ clientId: 'c1', idempotencyKey: 'i1', attempts: 2, error: undefined, nextAttemptAt: undefined });
+  });
+
+  it('recovers an interrupted send using the same idempotency key', () => {
+    const interrupted = { ...entry(), status: 'DIKIRIM' as const, attempts: 1 };
+    expect(recoverInterrupted(interrupted, 1_000)).toMatchObject({ status: 'TERTUNDA', idempotencyKey: 'i1', attempts: 1 });
   });
 
   it('blocks dependencies and preserves FIFO eligibility rules', () => {
