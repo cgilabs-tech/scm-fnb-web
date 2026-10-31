@@ -12,6 +12,8 @@ describe('LoginPage', () => {
 
     expect(screen.getByLabelText('Nama pengguna')).toBeVisible();
     expect(screen.getByLabelText('Kata sandi')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Operasi dimulai dari catatan yang tepat.' })).toBeVisible();
+    expect(screen.queryByText(/bergizi/i)).not.toBeInTheDocument();
     expect(screen.queryByText('PIN perangkat')).not.toBeInTheDocument();
     expect(screen.queryByText('Pilih pengguna shift')).not.toBeInTheDocument();
   });

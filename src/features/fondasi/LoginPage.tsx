@@ -34,7 +34,7 @@ export function LoginPage() {
   }
 
   return <main className="login-page">
-    <section className="login-brand"><div className="brand-seal">SP</div><span className="eyebrow light">Satu dapur, satu alur data</span><h1>Operasi bergizi dimulai dari catatan yang tepat.</h1><p>Penerimaan, produksi, distribusi, dan anggaran tersambung dalam satu sistem SCM.</p><div className="login-metrics"><span><b>7</b> peran tetap</span><span><b>6</b> indikator harian</span><span><b>1</b> dapur pilot</span></div></section>
+    <section className="login-brand"><div className="brand-seal">SP</div><span className="eyebrow light">Satu dapur, satu alur data</span><h1>Operasi dimulai dari catatan yang tepat.</h1><p>Penerimaan, produksi, distribusi, dan anggaran tersambung dalam satu sistem SCM.</p><div className="login-metrics"><span><b>7</b> peran tetap</span><span><b>6</b> indikator harian</span><span><b>1</b> dapur pilot</span></div></section>
     <section className="login-panel">
       <div className="login-card">
         <div><span className="eyebrow">Akses aman</span><h2>Masuk ke SCM</h2><p>Gunakan nama pengguna dan kata sandi Anda.</p></div>
