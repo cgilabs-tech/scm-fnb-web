@@ -8,6 +8,7 @@ export function formatCell(value: unknown, format?: ColumnSpec['format'], field?
   if (format === 'timestamp') return formatTimestamp(value);
   if (format === 'status') return <StatusChip value={value} />;
   if (format === 'decimal') return value === null || value === undefined || value === '' ? 'Belum ada data' : String(value);
+  if (format === 'ingredientCategory') return value === 'MENTAH' ? 'Bahan Mentah' : value === 'SIAP_SAJI' ? 'Siap Saji' : humanize(value);
   if (format === 'portionAllocations') {
     if (!Array.isArray(value) || value.length === 0) return 'Belum ada data';
     return value.map((item) => {

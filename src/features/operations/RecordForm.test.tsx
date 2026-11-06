@@ -13,7 +13,7 @@ vi.mock('../../lib/api', async (importOriginal) => {
     ...original,
     resourceApi: {
       ...original.resourceApi,
-      list: (endpoint: string) => apiRequest(endpoint),
+      list: (endpoint: string, params?: URLSearchParams) => apiRequest(endpoint, undefined, params?.toString()),
       create: (endpoint: string, body: unknown) => apiRequest(endpoint, body),
       patch: (endpoint:string,id:string,version:number,body:unknown)=>apiRequest(`${endpoint}/${id}`,body,version),
       version: (endpoint:string,id:string,body:unknown)=>apiRequest(`${endpoint}/${id}/versi`,body),
@@ -25,8 +25,8 @@ const recipeScreen: ScreenConfig = {
   key: 'resep-test', group: 'Perencanaan', title: 'Resep', description: 'Test', path: '/resep-test', endpoint: '/perencanaan/resep', permission: 'recipe', columns: [],
   fields: [{ key: 'nama', label: 'Nama resep', required: true }],
   repeaters: [{ key: 'ingredients', label: 'Bahan dan gramasi', addLabel: 'Tambah bahan', fields: [
-    { key: 'bahanId', label: 'Bahan', type: 'lookup', required: true, lookup: { endpoint: '/master/bahan', labelKey: 'nama', secondaryKey: 'kodeInternal' } },
-    { key: 'jenis', label: 'Jenis', type: 'select', required: true, options: ['BAHAN', 'BUMBU'] },
+    { key: 'bahanId', label: 'Bahan', type: 'lookup', required: true, lookup: { endpoint: '/master/bahan', labelKey: 'nama', secondaryKey: 'kodeInternal', searchable: true } },
+    { key: 'jenis', label: 'Jenis', type: 'select', required: true, options: ['BAHAN', 'BUMBU'], optionLabels: { BAHAN: 'Bahan Pokok', BUMBU: 'Bumbu' } },
     { key: 'gramBersihKecil', label: 'Kecil', type: 'decimal', required: true },
     { key: 'gramBersihBesar', label: 'Besar', type: 'decimal', required: true },
   ] }],
@@ -65,6 +65,114 @@ describe('RecordForm structured fields', () => {
     expect(apiRequest).toHaveBeenCalledWith('/perencanaan/resep', {
       nama: 'Nasi', ingredients: [{ bahanId: 'bahan-1', jenis: 'BAHAN', gramBersihKecil: '50', gramBersihBesar: '75' }],
     });
+  });
+
+  it('menyediakan pencarian bahan dan hanya menampilkan jenis Bahan Pokok atau Bumbu', async () => {
+    apiRequest.mockResolvedValue({ items: [{ id: 'bahan-1', nama: 'Beras', kodeInternal: 'BRS' }], total: 1, limit: 50, offset: 0 });
+    render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={recipeScreen} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
+    const user = userEvent.setup();
+    expect(await screen.findByRole('option', { name: 'Beras - BRS' })).toBeVisible();
+    expect(screen.getByRole('option', { name: 'Bahan Pokok' })).toHaveValue('BAHAN');
+    expect(screen.getByRole('option', { name: 'Bumbu' })).toHaveValue('BUMBU');
+    expect(screen.queryByRole('option', { name: /Penyedap/i })).not.toBeInTheDocument();
+    await user.type(screen.getByRole('searchbox', { name: 'Cari Bahan' }), 'beras');
+    await waitFor(() => expect(apiRequest).toHaveBeenLastCalledWith('/master/bahan', undefined, 'limit=50&offset=0&q=beras'));
+  });
+
+  it('memilih beberapa resep aktif yang disetujui saat membuat menu', async () => {
+    const config = screens.find((item) => item.key === 'menu')!;
+    apiRequest.mockImplementation((endpoint: string, body?: unknown) => {
+      if (endpoint === '/perencanaan/resep' && body === undefined) return Promise.resolve({ items: [
+        { id: 'resep-1', nama: 'Nasi', versi: 1, status: 'DISETUJUI' },
+        { id: 'resep-2', nama: 'Ayam', versi: 2, status: 'DISETUJUI' },
+        { id: 'resep-3', nama: 'Tempe', versi: 1, status: 'DRAFT' },
+      ], total: 3, limit: 50, offset: 0 });
+      if (endpoint === '/perencanaan/menu') return Promise.resolve(body);
+      return Promise.reject(new Error('Unexpected endpoint'));
+    });
+    const onSaved = vi.fn();
+    render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} onSaved={onSaved} onCancel={() => undefined} /></QueryClientProvider>);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Nama menu *'), 'Menu Selasa');
+    const recipes = await screen.findByLabelText('Resep aktif dan disetujui *');
+    expect(screen.queryByRole('option', { name: /Tempe/ })).not.toBeInTheDocument();
+    await user.selectOptions(recipes, ['resep-1', 'resep-2']);
+    await user.click(screen.getByRole('button', { name: 'Simpan' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(apiRequest).toHaveBeenCalledWith('/perencanaan/menu', { nama: 'Menu Selasa', resepIds: ['resep-1', 'resep-2'] });
+  });
+
+  it('melengkapi kandungan gizi sebagai versi baru bahan existing', async () => {
+    const config = screens.find((item) => item.key === 'gizi')!;
+    apiRequest.mockImplementation((endpoint: string, body?: unknown) => {
+      if (endpoint === '/master/bahan' && body === undefined) return Promise.resolve({ items: [{ id: 'bahan-1', kodeInternal: 'BRS', nama: 'Beras', kategori: 'MENTAH', bddPersen: '100', sumberGizi: 'MANUAL' }], total: 1, limit: 50, offset: 0 });
+      if (endpoint === '/master/bahan/bahan-1/versi') return Promise.resolve(body);
+      return Promise.reject(new Error('Unexpected endpoint'));
+    });
+    const onSaved = vi.fn();
+    render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} onSaved={onSaved} onCancel={() => undefined} /></QueryClientProvider>);
+    const user = userEvent.setup();
+    await screen.findByRole('option', { name: 'Beras - BRS' });
+    await user.selectOptions(screen.getByLabelText('Bahan pokok existing *'), 'bahan-1');
+    expect(screen.getByRole('option', { name: 'Bahan Mentah' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Siap Saji' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'OLAHAN' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'MASAKAN' })).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Sumber kandungan gizi *'), 'MANUAL');
+    await user.type(screen.getByLabelText('Referensi sumber'), 'Laboratorium contoh');
+    await user.type(screen.getByLabelText('Energi per 100 g (kkal)'), '360');
+    await user.type(screen.getByLabelText('Protein per 100 g (g)'), '6.8');
+    await user.click(screen.getByRole('button', { name: 'Simpan' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(apiRequest).toHaveBeenCalledWith('/master/bahan/bahan-1/versi', {
+      kodeInternal: 'BRS', nama: 'Beras', kategori: 'MENTAH', bddPersen: '100', sumberGizi: 'MANUAL',
+      referensiSumber: 'Laboratorium contoh', energiKkal: '360', proteinG: '6.8',
+    });
+  });
+
+  it('membuat siklus sebagai urutan hari dan menu yang disetujui', async () => {
+    const config = screens.find((item) => item.key === 'siklus-menu')!;
+    apiRequest.mockImplementation((endpoint: string, body?: unknown) => {
+      if (endpoint === '/perencanaan/menu' && body === undefined) return Promise.resolve({ items: [{ id: 'menu-1', nama: 'Menu A', version: 2, status: 'DISETUJUI' }], total: 1, limit: 50, offset: 0 });
+      if (endpoint === '/perencanaan/siklus-menu') return Promise.resolve(body);
+      return Promise.reject(new Error('Unexpected endpoint'));
+    });
+    render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Nama siklus *'), 'Siklus A');
+    await user.type(screen.getByLabelText('Hari ke- *'), '1');
+    await user.selectOptions(await screen.findByLabelText('Menu disetujui *'), 'menu-1');
+    await user.click(screen.getByRole('button', { name: 'Simpan' }));
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/perencanaan/siklus-menu', { nama: 'Siklus A', items: [{ hariKe: 1, menuId: 'menu-1' }] }));
+  });
+
+  it('mengisi item jadwal dari siklus lalu mengirim tanggal layanan eksplisit', async () => {
+    const config = screens.find((item) => item.key === 'jadwal-menu')!;
+    apiRequest.mockImplementation((endpoint: string, body?: unknown) => {
+      if (endpoint === '/perencanaan/siklus-menu' && body === undefined) return Promise.resolve({ items: [{ id: 'cycle-1', nama: 'Siklus A', version: 3, status: 'DISETUJUI', items: [{ hariKe: 1, menuId: 'menu-1' }] }], total: 1, limit: 50, offset: 0 });
+      if (endpoint === '/perencanaan/menu' && body === undefined) return Promise.resolve({ items: [{ id: 'menu-1', nama: 'Menu A', version: 2, status: 'DISETUJUI' }], total: 1, limit: 50, offset: 0 });
+      if (endpoint === '/perencanaan/jadwal-menu') return Promise.resolve(body);
+      return Promise.reject(new Error('Unexpected endpoint'));
+    });
+    render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Nama jadwal *'), 'Jadwal A');
+    await user.selectOptions(await screen.findByLabelText('Siklus menu disetujui *'), 'cycle-1');
+    await waitFor(() => expect(screen.getByLabelText('Hari ke- *')).toHaveValue(1));
+    await user.type(screen.getByLabelText('Tanggal layanan *'), '2026-07-14');
+    await user.click(screen.getByRole('button', { name: 'Simpan' }));
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/perencanaan/jadwal-menu', { nama: 'Jadwal A', siklusMenuId: 'cycle-1', items: [{ hariKe: 1, menuId: 'menu-1', tanggalLayanan: '2026-07-14' }] }));
+  });
+
+  it('mempertahankan sumber bahan saat membuka pembaruan gizi dari baris existing', async () => {
+    const config = screens.find((item) => item.key === 'gizi')!;
+    apiRequest.mockImplementation((endpoint: string, body?: unknown) => endpoint === '/master/bahan' && body === undefined
+      ? Promise.resolve({ items: [{ id: 'bahan-1', kodeInternal: 'BRS', nama: 'Beras', kategori: 'MENTAH', bddPersen: '100', sumberGizi: 'TKPI', kodeTkpi: 'TKPI-1' }], total: 1, limit: 50, offset: 0 })
+      : Promise.resolve(body));
+    render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} record={{ id: 'bahan-1', version: 2, kodeInternal: 'BRS', nama: 'Beras', kategori: 'MENTAH', bddPersen: '100', sumberGizi: 'TKPI', kodeTkpi: 'TKPI-1' }} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
+    expect(screen.getByLabelText('Bahan pokok existing *')).toHaveValue('bahan-1');
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/master/bahan/bahan-1/versi', expect.objectContaining({ kodeInternal: 'BRS', nama: 'Beras' })));
   });
 
   it('autofills hidden references and item rows from a parent lookup', async () => {

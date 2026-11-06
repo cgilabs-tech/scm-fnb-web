@@ -9,7 +9,7 @@ import { displayKey, displayValue, isDomainRecord, visibleEntries } from './refe
 
 function label(key: string) {
   const known: Record<string, string> = {
-    po: 'Purchase order', receipt: 'Penerimaan sumber', items: 'Item klaim', replacements: 'Penerimaan pengganti', payments: 'Riwayat pembayaran',
+    po: 'Purchase order', receipt: 'Penerimaan sumber', items: 'Item', replacements: 'Penerimaan pengganti', payments: 'Riwayat pembayaran',
     replacementQc: 'QC pengganti', creditNotes: 'Nota kredit', adjustments: 'Penyesuaian komersial', audit: 'Jejak audit',
     sourceCreditNote: 'Nota kredit sumber', nominalRupiah: 'Nominal', totalRupiahSebelum: 'Nilai PO sebelum',
     totalRupiahSesudah: 'Nilai PO setelah', totalKreditRupiah: 'Total nota kredit', totalDibayarRupiah: 'Total dibayar', kewajibanBersihRupiah: 'Kewajiban bersih',
@@ -71,7 +71,7 @@ function Fields({ item, fields }: { item: DomainRecord; fields: string[] }) {
 
 export function RecordDetail({ screen, record, onClose }: { screen: ScreenConfig; record: DomainRecord; onClose: () => void }) {
   const detail = useQuery({ queryKey: ['detail', screen.key, record.id], queryFn: ({ signal }) => resourceApi.detail(screen.endpoint, record.id, signal), enabled: screen.fetchDetail === true, placeholderData: record });
-  const supportsHistory = ['bahan', 'penerima', 'het', 'sp-kelompok', 'menu', 'resep', 'po'].includes(screen.key);
+  const supportsHistory = ['bahan', 'gizi', 'penerima', 'het', 'sp-kelompok', 'menu', 'siklus-menu', 'jadwal-menu', 'resep', 'po'].includes(screen.key);
   const history = useQuery({ queryKey: ['history', screen.key, record.id], queryFn: ({ signal }) => resourceApi.history(screen.endpoint, record.id, signal), enabled: supportsHistory });
   const poProgress = useQuery({ queryKey: ['po-progress', record.id], queryFn: ({ signal }) => resourceApi.poReceiptProgress(record.id, signal), enabled: screen.key === 'po' });
   const supportsTimeline = ['po', 'penerimaan'].includes(screen.key);

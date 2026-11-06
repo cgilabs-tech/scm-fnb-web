@@ -51,6 +51,45 @@ it('shows reference names without exposing their database ids', async () => {
   expect(screen.queryByText(ingredientId)).not.toBeInTheDocument();
 });
 
+it.each(['menu', 'siklus-menu', 'jadwal-menu'])('menampilkan riwayat versi untuk objek planning %s', async (key) => {
+  const record = {
+    id: `record-${key}`,
+    nama: `Demo ${key}`,
+    status: 'DISETUJUI',
+    version: 2,
+  };
+  vi.spyOn(resourceApi, 'detail').mockResolvedValue(record);
+  const history = vi.spyOn(resourceApi, 'history').mockResolvedValue([
+    { ...record, id: `history-${key}`, status: 'NONAKTIF', version: 1 },
+    record,
+  ]);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const config = screens.find((item) => item.key === key)!;
+
+  render(<QueryClientProvider client={client}><RecordDetail screen={config} record={record} onClose={() => undefined} /></QueryClientProvider>);
+
+  expect(await screen.findByRole('heading', { name: 'Riwayat versi' })).toBeInTheDocument();
+  expect(await screen.findByText('Versi 1')).toBeInTheDocument();
+  expect(history).toHaveBeenCalledWith(config.endpoint, record.id, expect.any(AbortSignal));
+});
+
+it('menampilkan histori bahan dari layar Kandungan Gizi', async () => {
+  const record = { id: 'ingredient-1', nama: 'Beras', status: 'AKTIF', version: 2, energiKkal: '360' };
+  vi.spyOn(resourceApi, 'detail').mockResolvedValue(record);
+  const history = vi.spyOn(resourceApi, 'history').mockResolvedValue([
+    { ...record, id: 'ingredient-history-1', status: 'NONAKTIF', version: 1 },
+    record,
+  ]);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const config = screens.find((item) => item.key === 'gizi')!;
+
+  render(<QueryClientProvider client={client}><RecordDetail screen={config} record={record} onClose={() => undefined} /></QueryClientProvider>);
+
+  expect(await screen.findByRole('heading', { name: 'Riwayat versi' })).toBeInTheDocument();
+  expect(await screen.findByText('Versi 1')).toBeInTheDocument();
+  expect(history).toHaveBeenCalledWith('/master/bahan', record.id, expect.any(AbortSignal));
+});
+
 it('menampilkan sumber transaksi mutasi yang jelas tanpa memanggil endpoint detail yang tidak tersedia', async () => {
   const detail = vi.spyOn(resourceApi, 'detail');
   const mutation = {
