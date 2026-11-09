@@ -5237,7 +5237,6 @@ export interface components {
             unitPriceRupiah: number;
         };
         CreatePurchaseOrderDto: {
-            nomor: string;
             /** @example 2026-07-20 */
             tanggal: string;
             /** @example 2026-07-27 */
@@ -5257,7 +5256,6 @@ export interface components {
             items: components["schemas"]["PurchaseOrderItemDto"][];
         };
         UpdatePurchaseOrderDto: {
-            nomor?: string;
             /** @example 2026-07-20 */
             tanggal?: string;
             /** @example 2026-07-27 */

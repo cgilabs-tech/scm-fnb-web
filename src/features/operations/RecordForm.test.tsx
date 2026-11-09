@@ -125,7 +125,7 @@ describe('RecordForm structured fields', () => {
     await user.click(screen.getByRole('button', { name: 'Simpan' }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     expect(apiRequest).toHaveBeenCalledWith('/master/bahan/bahan-1/versi', {
-      kodeInternal: 'BRS', nama: 'Beras', kategori: 'MENTAH', bddPersen: '100', sumberGizi: 'MANUAL',
+      nama: 'Beras', kategori: 'MENTAH', bddPersen: '100', sumberGizi: 'MANUAL',
       referensiSumber: 'Laboratorium contoh', energiKkal: '360', proteinG: '6.8',
     });
   });
@@ -172,7 +172,8 @@ describe('RecordForm structured fields', () => {
     render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} record={{ id: 'bahan-1', version: 2, kodeInternal: 'BRS', nama: 'Beras', kategori: 'MENTAH', bddPersen: '100', sumberGizi: 'TKPI', kodeTkpi: 'TKPI-1' }} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
     expect(screen.getByLabelText('Bahan pokok existing *')).toHaveValue('bahan-1');
     await userEvent.click(screen.getByRole('button', { name: 'Simpan' }));
-    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/master/bahan/bahan-1/versi', expect.objectContaining({ kodeInternal: 'BRS', nama: 'Beras' })));
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/master/bahan/bahan-1/versi', expect.objectContaining({ nama: 'Beras' })));
+    expect(apiRequest).not.toHaveBeenCalledWith('/master/bahan/bahan-1/versi', expect.objectContaining({ kodeInternal: expect.anything() }));
   });
 
   it('autofills hidden references and item rows from a parent lookup', async () => {
