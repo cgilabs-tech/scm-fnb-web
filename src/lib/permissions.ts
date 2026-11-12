@@ -6,7 +6,8 @@ export type PermissionModule =
   | 'thresholds' | 'dashboard' | 'users' | 'audit' | 'employee' | 'preparationQc' | 'sample'
   | 'expenseCategory' | 'expenseCategoryDecision' | 'roundingRule' | 'roundingRuleDecision'
   | 'protectedIdentity' | 'identityReveal' | 'financialProfile' | 'financialProfileReveal' | 'stockOpname'
-  | 'financePeriod' | 'financeFundComponent' | 'financeCashSource' | 'financeOpeningBalance' | 'financeTopUp' | 'financePayment' | 'financeEvidenceType' | 'financeEvidence' | 'payroll';
+  | 'financePeriod' | 'financeFundComponent' | 'financeCashSource' | 'financeOpeningBalance' | 'financeTopUp' | 'financePayment' | 'financeEvidenceType' | 'financeEvidence' | 'payroll'
+  | 'mappingHet' | 'foodCost' | 'foodCostReview' | 'attendance';
 
 export const roleLabels: Record<string, string> = {
   KS: 'Kepala SCM', PG: 'Pengawas Gizi', PK: 'Pengawas Keuangan', GD: 'Staf Gudang',
@@ -43,6 +44,10 @@ export const permissionResources: Record<PermissionModule, RbacResource> = {
   financeEvidenceType: 'jenisBuktiFinance',
   financeEvidence: 'lampiranFinance',
   payroll: 'payroll',
+  mappingHet: 'mappingHet',
+  foodCost: 'foodCost',
+  foodCostReview: 'foodCostReview',
+  attendance: 'absensi',
 };
 
 export const financeFoundationPermissions: PermissionModule[] = ['financeFundComponent', 'financeCashSource', 'financePeriod', 'financeOpeningBalance', 'financeEvidenceType'];

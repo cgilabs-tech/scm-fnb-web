@@ -63,7 +63,7 @@ export function PayrollFinancialProfileDialog({ employee, onClose }: Props) {
     finally { if (epoch === sessionEpoch.current && useSession.getState().user?.id === userId) setBusy(false); }
   }
 
-  const name = String(employee.nama ?? employee.name ?? employee.id);
+  const name = String(employee.nama ?? employee.name ?? 'pegawai terpilih');
   return <div className="dialog-backdrop"><section className="dialog identity-dialog" role="dialog" aria-modal="true" aria-labelledby="financial-profile-title">
     <div className="dialog-header"><div><span className="eyebrow">Data keuangan terlindungi</span><h2 id="financial-profile-title">Rekening payroll {name}</h2></div><button type="button" className="icon-button" aria-label="Tutup profil rekening" onClick={onClose}>×</button></div>
     <p className="sensitive-notice">Nomor rekening penuh tidak disimpan di browser. Pindah tab langsung menyembunyikan reveal dan mengosongkan input sensitif.</p>

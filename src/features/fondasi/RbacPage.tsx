@@ -19,13 +19,14 @@ const resourceLabels: Record<RbacResource, string> = {
   audit: 'Audit log', pegawai: 'Data pegawai', kategoriPengeluaran: 'Kategori pengeluaran', kategoriPengeluaranKeputusan: 'Keputusan kategori pengeluaran',
   aturanPembulatan: 'Aturan pembulatan Finance', aturanPembulatanKeputusan: 'Keputusan aturan pembulatan', aturanKalkulasiFinance: 'Aturan kalkulasi Pajak/BPJS',
   identitasTerlindungi: 'Identitas terlindungi', identitasReveal: 'Reveal identitas', dokumenIdentitas: 'Dokumen beridentitas', identitasRetensi: 'Retensi identitas', identitasKunci: 'Rotasi kunci identitas',
-  periodeFinance: 'Periode Finance', komponenDanaFinance: 'Komponen dana Finance', sumberKasFinance: 'Sumber kas Finance', saldoAwalFinance: 'Saldo awal Finance',
+  periodeFinance: 'Periode Finance', komponenDanaFinance: 'Peruntukan dana Finance', sumberKasFinance: 'Tempat penyimpanan dana Finance', saldoAwalFinance: 'Saldo awal Finance',
   transaksiFinance: 'Transaksi Finance', paymentFinance: 'Payment Finance', topUpFinance: 'Top-up Finance', transferFinance: 'Transfer Finance',
-  jenisBuktiFinance: 'Jenis bukti Finance', lampiranFinance: 'Lampiran Finance', rekonsiliasiFinance: 'Rekonsiliasi Finance', hariOperasional: 'Hari operasional',
+  jenisBuktiFinance: 'Jenis dokumen bukti Finance', lampiranFinance: 'Lampiran Finance', rekonsiliasiFinance: 'Rekonsiliasi Finance', hariOperasional: 'Hari operasional',
   administrasiWorkflowFinance: 'Administrasi workflow Finance',
   payroll: 'Payroll',
   profilKeuanganPayroll: 'Profil rekening payroll', profilKeuanganReveal: 'Reveal rekening payroll',
   profilKeuanganRetensi: 'Retensi rekening payroll', profilKeuanganKunci: 'Rotasi kunci rekening payroll',
+  mappingHet: 'Mapping Bahan–HET', foodCost: 'Usulan food cost Ahli Gizi', foodCostReview: 'Review food cost Finance', absensi: 'Absensi harian',
 };
 
 function copyMatrix(matrix: RbacMatrix): RbacMatrix {

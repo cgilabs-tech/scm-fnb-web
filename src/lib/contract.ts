@@ -7,7 +7,7 @@ export type Role = string;
 export type PermissionCode = 'V' | 'I' | 'K' | 'A' | 'U';
 export type PermissionSet = PermissionCode[];
 export type Action = 'view' | 'input' | 'verify' | 'approve' | 'configure';
-export type RbacResource = 'master' | 'resep' | 'menu' | 'pembelian' | 'langsung' | 'penerimaan' | 'gudang' | 'stokOpname' | 'produksi' | 'persiapanQc' | 'sampel' | 'distribusi' | 'sisaPangan' | 'keuangan' | 'rab' | 'dashboard' | 'pembinaan' | 'setting' | 'pengguna' | 'audit' | 'pegawai' | 'kategoriPengeluaran' | 'kategoriPengeluaranKeputusan' | 'aturanPembulatan' | 'aturanPembulatanKeputusan' | 'aturanKalkulasiFinance' | 'identitasTerlindungi' | 'identitasReveal' | 'dokumenIdentitas' | 'identitasRetensi' | 'identitasKunci' | 'periodeFinance' | 'komponenDanaFinance' | 'sumberKasFinance' | 'saldoAwalFinance' | 'transaksiFinance' | 'paymentFinance' | 'topUpFinance' | 'transferFinance' | 'jenisBuktiFinance' | 'lampiranFinance' | 'rekonsiliasiFinance' | 'hariOperasional' | 'administrasiWorkflowFinance' | 'payroll' | 'profilKeuanganPayroll' | 'profilKeuanganReveal' | 'profilKeuanganRetensi' | 'profilKeuanganKunci';
+export type RbacResource = 'master' | 'resep' | 'menu' | 'pembelian' | 'langsung' | 'penerimaan' | 'gudang' | 'stokOpname' | 'produksi' | 'persiapanQc' | 'sampel' | 'distribusi' | 'sisaPangan' | 'keuangan' | 'rab' | 'dashboard' | 'pembinaan' | 'setting' | 'pengguna' | 'audit' | 'pegawai' | 'kategoriPengeluaran' | 'kategoriPengeluaranKeputusan' | 'aturanPembulatan' | 'aturanPembulatanKeputusan' | 'aturanKalkulasiFinance' | 'identitasTerlindungi' | 'identitasReveal' | 'dokumenIdentitas' | 'identitasRetensi' | 'identitasKunci' | 'periodeFinance' | 'komponenDanaFinance' | 'sumberKasFinance' | 'saldoAwalFinance' | 'transaksiFinance' | 'paymentFinance' | 'topUpFinance' | 'transferFinance' | 'jenisBuktiFinance' | 'lampiranFinance' | 'rekonsiliasiFinance' | 'hariOperasional' | 'administrasiWorkflowFinance' | 'payroll' | 'profilKeuanganPayroll' | 'profilKeuanganReveal' | 'profilKeuanganRetensi' | 'profilKeuanganKunci' | 'mappingHet' | 'foodCost' | 'foodCostReview' | 'absensi';
 export type RolePermissions = Partial<Record<RbacResource, PermissionSet>>;
 export type RbacMatrix = Record<RbacResource, Record<Role, PermissionSet>>;
 
@@ -24,6 +24,7 @@ export interface ManagedUser {
   name: string;
   role: Role;
   peran: Role;
+  employeeId?: string;
   status: 'AKTIF' | 'NONAKTIF';
   aktif: boolean;
   wajibGantiPin: boolean;
@@ -134,6 +135,9 @@ export type PayrollSlipTemplate = GeneratedComponents['schemas']['PayrollSlipTem
 export type CreatePayrollSlipTemplateInput = GeneratedComponents['schemas']['CreatePayrollSlipTemplateDto'];
 export type PayrollSlipReadiness = GeneratedComponents['schemas']['PayrollSlipReadinessResponseDto'];
 export type PayrollSlip = GeneratedComponents['schemas']['PayrollSlipResponseDto'];
+export type DailyAttendance = GeneratedComponents['schemas']['AttendanceResponseDto'];
+export type AttendanceSummary = GeneratedComponents['schemas']['AttendanceSummaryResponseDto'];
+export type AttendanceRecordInput = GeneratedComponents['schemas']['AttendanceRecordDto'];
 export type FinanceEvidenceType = GeneratedComponents['schemas']['FinanceEvidenceTypeResponseDto'];
 export type FinanceEvidenceLink = GeneratedComponents['schemas']['FinanceEvidenceLinkResponseDto'];
 export type FinanceExternalEvidence = GeneratedComponents['schemas']['FinanceExternalEvidenceResponseDto'];
@@ -209,6 +213,151 @@ export interface DomainRecord {
   version?: number;
   status?: string;
   [key: string]: unknown;
+}
+
+export interface MenuCalculationAllocation {
+  profilPorsiId?: string;
+  profilPorsiVersi?: number;
+  kode: string;
+  nama: string;
+  jumlahPorsi: number;
+  sumber: string;
+  paguStatus?: string;
+  paguRupiahPerPorsi?: string | null;
+  paguTotalRupiah?: string | null;
+  targetGiziStatus?: string;
+  targetGizi?: Record<string, { min?: string; max?: string; unit: string }> | null;
+}
+
+export interface MenuCalculationCost {
+  status: string;
+  kekurangan?: string[];
+  hetId?: string;
+  hetVersi?: number;
+  hetBerlakuDari?: string;
+  hetSumber?: string;
+  hargaRupiahPerSatuan?: string;
+  satuanHarga?: string;
+  gramPerSatuan?: string;
+  biayaDasarExactRupiah: string | null;
+  biayaBufferExactRupiah: string | null;
+  biayaTotalExactRupiah: string | null;
+  biayaDibulatkanRupiah: number | null;
+  statusPembulatan: string;
+}
+
+export interface MenuCalculationItem {
+  bahanId: string;
+  bahanNama: string;
+  bahanVersi: number;
+  kebutuhanBersihGram: string;
+  kebutuhanKotorGram: string;
+  kebutuhanBufferGram: string;
+  kebutuhanDenganBufferGram: string;
+  kebutuhanPoGram: string;
+  bufferPersen: string;
+  bufferSumber: string;
+  bufferAlasan?: string | null;
+  estimasiBiaya?: MenuCalculationCost;
+}
+
+export interface MenuCalculation extends DomainRecord {
+  jadwalMenuId: string;
+  jadwalMenuVersi: number;
+  tanggalLayanan: string[];
+  jumlahPorsiTotal: number;
+  alokasiPorsi: MenuCalculationAllocation[];
+  labelHarga: string;
+  items: MenuCalculationItem[];
+  rencanaBelanja?: Array<MenuCalculationItem & { status: string; pemasokId: null; purchaseOrderId: null; mengubahStok: false }>;
+  kandunganGizi: Record<string, { value: string | null; unit: string; complete: boolean }>;
+  rabAwal?: {
+    status: string;
+    label: string;
+    biayaDasarExactRupiah: string | null;
+    biayaBufferExactRupiah: string | null;
+    biayaTotalExactRupiah: string | null;
+    biayaDibulatkanRupiah: number | null;
+    selisihPembulatanRupiah: number | null;
+    statusPembulatan: string;
+  };
+  perbandinganPagu?: { status: string; paguTotalRupiah: string | null; estimasiBiayaExactRupiah: string | null; selisihExactRupiah: string | null };
+  snapshotReferensi?: {
+    jadwal?: { id: string; versi: number; data: Record<string, unknown> };
+    menu?: Array<{ id: string; versi: number; data: Record<string, unknown> }>;
+    resep?: Array<{ id: string; versi: number; data: Record<string, unknown> }>;
+    bahan?: Array<{ id: string; versi: number; data: Record<string, unknown> }>;
+    profilPorsi?: Array<{ id: string; versi: number; kode: string; nama: string; berlakuDari: string }>;
+    penerima?: DomainRecord[];
+    sumberPenerima?: string;
+    harga?: Array<{ id: string; versi: number; berlakuDari: string; sumber: string; referensiSumber?: string; catatan?: string; tanggalAcuan?: string; hargaRupiahPerSatuan: string; satuan: string }>;
+    konversi?: Array<{ id: string; versi: number; berlakuDari: string; bahanId: string; satuanBeli: string; gramPerSatuan: string; urt?: Record<string, unknown> }>;
+    pagu?: Array<{ id: string; versi: number; berlakuDari: string; profilPorsiId: string; paguRupiah: string; sumber: string; referensiSumber: string }>;
+    targetGizi?: Array<{ id: string; versi: number; berlakuDari: string; profilPorsiId: string; nama: string; target: Record<string, unknown>; sumber: string; referensiSumber: string }>;
+    buffer?: Array<{ bahanId: string; persen: string; sumber: string; alasan?: string | null; settingId?: string | null; settingVersi?: number | null; berlakuDari?: string | null }>;
+  };
+  snapshotStatus?: string;
+  snapshotVersion?: number;
+  dihitungPada?: string;
+  dibuatPada?: string;
+}
+
+export type FoodCostDecision = 'DISETUJUI_SESUAI_USULAN' | 'DISETUJUI_BERDASARKAN_HET' | 'DISETUJUI_DENGAN_KOREKSI' | 'DISETUJUI_NON_HET' | 'DITOLAK_PERLU_REVISI' | 'PERLU_MAPPING_HET' | 'PERLU_KONVERSI';
+export interface FoodCostProposalItem {
+  id?: string; bahanId: string; bahanVersi: number; bahanNama: string; kebutuhanKotorGram: string; kebutuhanBufferGram: string;
+  kebutuhanDenganBufferGram: string; hargaUsulanRupiah: string; satuanHarga: string; gramPerSatuan: string; sumberHarga: string;
+  referensiSumber?: string; catatan?: string; biayaUsulanExactRupiah: string;
+}
+export interface FoodCostReviewItem {
+  id: string; bahanId: string; bahanNama: string; keputusan: FoodCostDecision; hargaUsulanRupiah: string; satuanUsulan: string;
+  biayaUsulanExactRupiah: string; dasarBiaya?: string; hargaDisetujuiRupiah?: string; satuanDisetujui?: string;
+  sumberHargaDisetujui?: string; biayaDisetujuiExactRupiah?: string; selisihHargaRupiah?: string; selisihHargaPersen?: string;
+  selisihBiayaExactRupiah?: string; alasan?: string; mapping?: DomainRecord; het?: DomainRecord;
+}
+export interface FoodCostReview extends DomainRecord {
+  proposalId: string; status: 'DISETUJUI_FINANCE' | 'PERLU_REVISI_AG'; totalUsulanExactRupiah: string;
+  totalDisetujuiExactRupiah?: string; selisihTotalExactRupiah?: string; paguTotalRupiah?: string; statusPagu?: string;
+  catatan?: string; direviewOleh: string; direviewOlehNama?: string; direviewPada: string; items: FoodCostReviewItem[];
+  proyeksiFinal?: {
+    status: 'DISETUJUI_FINANCE' | 'BELUM_LENGKAP'; sumber: 'REVIEW_FOOD_COST_FINANCE'; reviewId: string; proposalId: string;
+    rabFinal: { status: string; label: string; biayaDasarExactRupiah: string | null; biayaBufferExactRupiah: string | null;
+      biayaTotalExactRupiah: string | null; biayaDibulatkanRupiah: string | null; selisihPembulatanRupiah: string | null; statusPembulatan: string };
+    perbandinganPaguFinal: { status: string; paguTotalRupiah: string | null; biayaFinalExactRupiah: string | null; selisihExactRupiah: string | null };
+  };
+}
+export interface FoodCostProposal extends DomainRecord {
+  snapshotKalkulasiId: string; snapshotKalkulasiVersi: number; jadwalMenuId: string; jadwalMenuVersi: number; tanggalLayanan: string;
+  totalUsulanExactRupiah: string; statusProposal: 'DRAFT_AG' | 'DIAJUKAN_KE_FINANCE'; statusReview: string;
+  parentId?: string; aktif: boolean; dibuatOleh: string; dibuatOlehNama?: string; dibuatPada: string; diajukanPada?: string;
+  items: FoodCostProposalItem[]; reviewTerbaru?: FoodCostReview | null; riwayatProposal?: DomainRecord[];
+}
+export interface FoodCostPublication {
+  id: string; reviewId: string; proposalId: string; tanggalLayanan: string; awalMinggu: string; sourceFingerprint: string;
+  publishedBy: string; publishedAt: string; procurement: { status: 'DIPUBLIKASIKAN'; jumlahBahan: number };
+  rabFinal: { id?: string; status: 'FINAL' | 'DIBLOKIR_PEMBULATAN'; exactTotalRupiah: string; realRupiah: string | null;
+    roundedRupiah: string | null; roundingDifferenceRupiah: string | null; roundingRuleId: string | null; roundingRuleVersion: string | null;
+    fingerprint?: string; createdAt?: string };
+}
+export interface HetMapping extends DomainRecord {
+  bahanId: string; bahanVersi: number; bahanNama: string; hetRootId: string; komoditasHet: string; satuanHet: string;
+  wilayahHet: string; sumberHet: string; gramPerSatuan: string; berlakuDari: string; alasan: string; aktif: boolean; dibuatOlehNama?: string;
+}
+export interface HetMappingCandidates {
+  tanggalLayanan: string;
+  bahan: Array<{ id: string; nama: string; versi: number; sudahDipetakan: boolean; mappingId?: string | null }>;
+  het: Array<{ id: string; rootId: string; versi: number; komoditas: string; satuan: string; wilayah: string; sumber: string; hargaRupiah: string; berlakuDari: string }>;
+}
+
+export interface MenuCostCorrection extends DomainRecord {
+  snapshotKalkulasiId: string;
+  snapshotKalkulasiVersi: number;
+  estimasiAwalExactRupiah: string;
+  koreksiBiayaExactRupiah: string;
+  selisihExactRupiah: string;
+  alasan: string;
+  dikoreksiOleh: string;
+  dikoreksiPada: string;
+  bukti: Array<{ id: string; namaFile: string; mimeType: string; ukuranByte: number; sha256: string }>;
 }
 
 export interface DashboardIndicator {

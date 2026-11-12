@@ -21,6 +21,7 @@ import { ClaimReplacementDialog } from './ClaimReplacementDialog';
 import { displayValue } from './reference-display';
 import { ProtectedIdentityDialog } from '../fondasi/ProtectedIdentityDialog';
 import { PayrollFinancialProfileDialog } from '../keuangan/PayrollFinancialProfileDialog';
+import { settingLabel, settingValueLabel } from '../fondasi/setting-catalog';
 
 const queryFiltersByScreen: Record<string, readonly string[]> = {
   po: ['status', 'statusPenerimaan', 'statusPembayaran', 'pemasokId'],
@@ -36,6 +37,7 @@ export function OperationalPage({ screen }: { screen: ScreenConfig }) {
   const deferredQuery = useDeferredValue(query);
   const [limit, setLimit] = useState(10);
   const [offset, setOffset] = useState(0);
+  const [period, setPeriod] = useState<'SEMUA' | 'AKTIF' | 'AKAN_DATANG' | 'RIWAYAT'>('SEMUA');
   const [showForm, setShowForm] = useState(false);
   const [editRecord,setEditRecord]=useState<DomainRecord|null>(null);
   const [selected, setSelected] = useState<DomainRecord | null>(null);
@@ -50,6 +52,7 @@ export function OperationalPage({ screen }: { screen: ScreenConfig }) {
   const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
   if (deferredQuery) params.set('q', deferredQuery);
   if (screen.sort) params.set('sort', screen.sort);
+  if (screen.periodFilter && period !== 'SEMUA') params.set('periode', period);
   const allowedQueryFilters = queryFiltersByScreen[screen.key] ?? [];
   for (const key of allowedQueryFilters) {
     const value = searchParams.get(key);
@@ -60,7 +63,7 @@ export function OperationalPage({ screen }: { screen: ScreenConfig }) {
     return value ? [[key, value]] : [];
   }));
   const queryState = useQuery({
-    queryKey: queryKeys.screen(screen.key, { limit, offset, q: deferredQuery, sort: screen.sort, ...activeFilters }),
+    queryKey: queryKeys.screen(screen.key, { limit, offset, q: deferredQuery, sort: screen.sort, periode: screen.periodFilter ? period : undefined, ...activeFilters }),
     queryFn: ({ signal }) => resourceApi.list(screen.endpoint, params, signal),
     placeholderData: keepPreviousData,
   });
@@ -131,9 +134,10 @@ export function OperationalPage({ screen }: { screen: ScreenConfig }) {
   }
 
   const permissions = useSession((state) => state.user?.permissions);
-  const canCreate = !screen.readOnlyReason && !!screen.fields && (can(screen.permission, 'input', permissions) || can(screen.permission, 'configure', permissions));
+  const settingValueScreen = screen.key === 'setting' || screen.key === 'stock-minimum';
+  const canCreate = !settingValueScreen && !screen.readOnlyReason && !!screen.fields && (can(screen.permission, 'input', permissions) || can(screen.permission, 'configure', permissions));
   const mutationAction = screen.recordMutation === 'PATCH' ? 'configure' : 'input';
-  const canMutateRecord = Boolean(!screen.readOnlyReason && screen.recordMutation && can(screen.permission, mutationAction, permissions));
+  const canMutateRecord = Boolean(!screen.readOnlyReason && (screen.recordMutation || settingValueScreen) && can(screen.permission, settingValueScreen ? 'configure' : mutationAction, permissions));
   const canManageIdentity = screen.key === 'pegawai' && Boolean(
     can('protectedIdentity', 'view', permissions) || can('protectedIdentity', 'input', permissions) ||
     can('protectedIdentity', 'configure', permissions) || can('protectedIdentity', 'verify', permissions) || can('identityReveal', 'view', permissions),
@@ -142,24 +146,26 @@ export function OperationalPage({ screen }: { screen: ScreenConfig }) {
     can('financialProfile', 'view', permissions) || can('financialProfile', 'input', permissions) ||
     can('financialProfile', 'configure', permissions) || can('financialProfile', 'verify', permissions) || can('financialProfileReveal', 'view', permissions),
   );
-  const actionsFor = (record: DomainRecord) => screen.readOnlyReason ? [] : screen.actions?.filter((action) =>
+  const recordIsReadOnly = (record: DomainRecord) => Boolean(screen.recordReadOnlyWhen?.values.includes(String(record[screen.recordReadOnlyWhen.field])));
+  const actionsFor = (record: DomainRecord) => screen.readOnlyReason || recordIsReadOnly(record) ? [] : screen.actions?.filter((action) =>
     (!action.recordStatuses || action.recordStatuses.includes(String(record.recordStatus ?? record.status))) &&
     (!action.visibleWhen || action.visibleWhen.values.includes(String(record[action.visibleWhen.field]))) &&
     (can(screen.permission, action.permission, permissions) || action.alternativePermissions?.some((permission) => can(screen.permission, permission, permissions)))) ?? [];
-  const recordLabel = (record: DomainRecord) => String(record.nama ?? record.nomor ?? record.judul ?? record.kelompok ?? record.id);
+  const recordLabel = (record: DomainRecord) => String(record.nama ?? record.bahanNama ?? record.nomor ?? record.judul ?? record.kelompok ?? 'catatan terpilih');
   return <div className="page-stack">
     <div className="page-heading"><div><span className="eyebrow">{screen.group}</span><h1>{screen.title}</h1><p>{screen.description}</p></div><div className="heading-actions">{queryState.isFetching && !queryState.isLoading && <span className="refreshing"><span className="spinner small" /> Memperbarui</span>}{screen.syncHet && <button type="button" className="button" disabled={hetSyncMutation.isPending} onClick={() => { setFeedback(''); hetSyncMutation.mutate(makeIdempotencyKey()); }}>{hetSyncMutation.isPending ? <><span className="spinner small" /> Menyinkronkan...</> : <><span aria-hidden="true">↻</span> Sync HET</>}</button>}{canCreate && <button className="button primary" onClick={() => setShowForm(true)}>+ {screen.createLabel ?? 'Data baru'}</button>}</div></div>
     <section className={`panel ${openActionMenuId ? 'action-menu-open' : ''}`}>
-      <div className="list-toolbar"><label className="search-box"><span aria-hidden="true">⌕</span><input aria-label={`Cari ${screen.title}`} placeholder={`Cari ${screen.title.toLowerCase()}...`} value={query} onChange={(event) => { setQuery(event.target.value); setOffset(0); }} /></label><button className="button compact" onClick={() => void queryState.refetch()}>Muat ulang</button></div>
+      <div className="list-toolbar"><label className="search-box"><span aria-hidden="true">⌕</span><input aria-label={`Cari ${screen.title}`} placeholder={`Cari ${screen.title.toLowerCase()}...`} value={query} onChange={(event) => { setQuery(event.target.value); setOffset(0); }} /></label>{screen.periodFilter && <label className="compact-filter"><span>Periode</span><select aria-label="Filter periode jadwal" value={period} onChange={(event) => { setPeriod(event.target.value as typeof period); setOffset(0); }}><option value="SEMUA">Semua periode</option><option value="AKTIF">Sedang aktif</option><option value="AKAN_DATANG">Akan datang</option><option value="RIWAYAT">Riwayat</option></select></label>}<button className="button compact" onClick={() => void queryState.refetch()}>Muat ulang</button></div>
       {queryState.isLoading ? <LoadingState /> : queryState.error ? <ErrorState error={queryState.error} onRetry={() => void queryState.refetch()} /> : !queryState.data?.items.length ? <EmptyState detail="Ubah filter atau tambahkan data pertama sesuai kewenangan Anda." /> : <>
         <div className="table-wrap"><table className="data-table"><thead><tr>{visibleColumns.map((column) => <th key={column.key}>{column.label}</th>)}<th className="action-column"><span className="sr-only">Aksi</span></th></tr></thead><tbody>{queryState.data.items.map((record) => {
           const availableActions = actionsFor(record);
           const menuOpen = openActionMenuId === record.id;
-          return <tr key={record.id} className={menuOpen ? 'actions-open' : ''}>{visibleColumns.map((column) => <td key={column.key} data-label={column.label}>{formatCell(displayValue(record, column.key), column.format, column.key)}</td>)}<td className="action-cell" data-label="Aksi"><div className="row-actions">
+          return <tr key={record.id} className={menuOpen ? 'actions-open' : ''}>{visibleColumns.map((column) => <td key={column.key} data-label={column.label}>{column.format === 'settingName' ? String(record.nama ?? settingLabel(record.key)) : column.format === 'settingValue' ? settingValueLabel(record.value ?? record.nilai, record.key ?? record.nama) : formatCell(displayValue(record, column.key), column.format, column.key)}</td>)}<td className="action-cell" data-label="Aksi"><div className="row-actions">
             <button type="button" className="row-actions-trigger" aria-label={`Buka aksi untuk ${recordLabel(record)}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setOpenActionMenuId(menuOpen ? null : record.id)}><span aria-hidden="true">⋮</span></button>
             {menuOpen && <div className="row-actions-menu" role="menu" aria-label={`Aksi untuk ${recordLabel(record)}`}>
               <button type="button" role="menuitem" onClick={() => { setOpenActionMenuId(null); setSelected(record); setShowDetail(true); }}>Lihat detail</button>
-              {canMutateRecord && <button type="button" role="menuitem" onClick={() => { setOpenActionMenuId(null); setEditRecord(record); }}>{screen.updateLabel ?? (screen.recordMutation === 'VERSION' ? 'Versi baru' : 'Ubah data')}</button>}
+               {canMutateRecord && !recordIsReadOnly(record) && <button type="button" role="menuitem" onClick={() => { setOpenActionMenuId(null); setEditRecord(record); }}>{screen.updateLabel ?? (screen.recordMutation === 'VERSION' && String(record.recordStatus ?? record.status) !== 'DRAFT' ? 'Versi baru' : 'Ubah data')}</button>}
+              {recordIsReadOnly(record) && <span className="row-action-note">{screen.recordReadOnlyWhen?.reason}</span>}
               {screen.key === 'pegawai' && canEditSalary(role) && <button type="button" role="menuitem" onClick={() => void editSalary(record)}>Ubah gaji</button>}
               {canManageIdentity && <button type="button" role="menuitem" onClick={() => { setOpenActionMenuId(null); setIdentitySubject(record); }}>Kelola NIK/NIP</button>}
               {canManageFinancialProfile && <button type="button" role="menuitem" onClick={() => { setOpenActionMenuId(null); setFinancialProfileEmployee(record); }}>Kelola rekening payroll</button>}
@@ -173,7 +179,7 @@ export function OperationalPage({ screen }: { screen: ScreenConfig }) {
     {(screen.readOnlyReason || screen.note) && <aside className="context-note"><strong>{screen.readOnlyReason ? 'Fitur belum diaktifkan' : 'Catatan operasional'}</strong><span>{screen.readOnlyReason ?? screen.note}</span></aside>}
     {feedback && <div className={`toast ${actionMutation.error instanceof ApiError || hetSyncMutation.error instanceof ApiError ? 'bad' : ''}`} role="status"><span>{feedback}</span><button aria-label="Tutup pesan" onClick={() => setFeedback('')}>×</button></div>}
     {showForm && <RecordForm screen={screen} onCancel={() => setShowForm(false)} onSaved={() => { setShowForm(false); setFeedback('Data berhasil disimpan.'); void queryClient.invalidateQueries({ queryKey: ['screen', screen.key] }); }} />}
-    {editRecord&&<RecordForm screen={screen} record={editRecord} onCancel={()=>setEditRecord(null)} onSaved={()=>{setEditRecord(null);setSelected(null);setFeedback(screen.updateLabel?`${screen.updateLabel} berhasil disimpan sebagai versi baru.`:screen.recordMutation==='VERSION'?'Versi baru berhasil disimpan.':'Data berhasil diperbarui.');void queryClient.invalidateQueries({queryKey:['screen',screen.key]});}}/>}
+    {editRecord&&<RecordForm screen={screen.recordMutation === 'VERSION' && String(editRecord.recordStatus ?? editRecord.status) === 'DRAFT' ? { ...screen, recordMutation: 'PATCH', updateLabel: 'Ubah draft' } : screen} record={editRecord} onCancel={()=>setEditRecord(null)} onSaved={()=>{setEditRecord(null);setSelected(null);setFeedback(screen.updateLabel?`${screen.updateLabel} berhasil disimpan sebagai versi baru.`:screen.recordMutation==='VERSION'&&String(editRecord.recordStatus??editRecord.status)!=='DRAFT'?'Versi baru berhasil disimpan.':'Data berhasil diperbarui.');void queryClient.invalidateQueries({queryKey:['screen',screen.key]});}}/>}
     {selected && pendingAction && (pendingAction.receiptCorrection ? <ReceiptCorrectionDialog record={selected} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} /> : pendingAction.receiptQc ? <ReceiptQcDialog record={selected} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} /> : pendingAction.supplierClaim ? <SupplierClaimDialog record={selected} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} /> : pendingAction.claimReplacement ? <ClaimReplacementDialog claim={selected} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} /> : pendingAction.qcCorrection ? <QcCorrectionDialog record={selected} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} /> : <ActionDialog record={selected} action={pendingAction} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} />)}
     {conflict && <div className="dialog-backdrop"><section className="dialog" role="alertdialog"><div className="dialog-header"><div><span className="eyebrow">Konflik versi</span><h2>Data server sudah berubah</h2></div></div><p>Versi terbaru: {conflict.version}. Status: {String(conflict.status ?? conflict.recordStatus)}.</p><p>Muat ulang progres, sesuaikan jumlah, lalu kirim ulang sebagai operasi baru.</p><div className="dialog-actions"><button className="button primary" onClick={() => { setConflict(null); setPendingAction(null); void queryState.refetch(); }}>Muat progres terbaru</button></div></section></div>}
     {selected && showDetail && <RecordDetail screen={screen} record={selected} onClose={() => setShowDetail(false)} />}

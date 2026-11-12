@@ -1,6 +1,7 @@
-import type { ApiErrorBody, AuditEntry, AuditExport, AuthResponse, CreateFinanceCashSourceComponentInput, CreateFinanceCashSourceInput, CreateFinanceEvidenceTypeInput, CreateFinanceExternalEvidenceInput, CreateFinanceFundComponentInput, CreateFinanceOpeningBalanceInput, CreateFinancePaymentInput, CreateFinancePaymentReversalInput, CreateFinanceTopUpInput, CreateFinanceTopUpReversalInput, CreatePayrollBatchInput, CreatePayrollCorrectionInput, CreatePayrollPjAssignmentInput, CreatePayrollSettingInput, CreatePayrollSlipTemplateInput, DomainRecord, ExpenditureCategory, ExpenditureCategoryDecision, FinanceCashSource, FinanceCashSourceComponent, FinanceEvidenceLink, FinanceEvidenceParentKind, FinanceEvidenceSourceKind, FinanceEvidenceSourceOption, FinanceEvidenceType, FinanceExternalEvidence, FinanceFundComponent, FinanceOpeningBalance, FinancePayment, FinancePaymentReversal, FinancePeriod, FinancePeriodReopening, FinanceTopUp, FinanceTopUpReversal, ManagedUser, Page, PayrollBatch, PayrollCorrection, PayrollFinancialProfileMasked, PayrollImportPreview, PayrollPjAssignment, PayrollSetting, PayrollSlip, PayrollSlipReadiness, PayrollSlipTemplate, PayrollWorkflowEvent, ProtectedIdentityMasked, ProtectedIdentityType, RbacMatrix, RbacResource, Role, RoleDefinition, PermissionSet, StockOpname, SupplierInvoice, UpdateFinanceCashSourceInput, UpdateFinanceEvidenceTypeInput, UpdateFinanceFundComponentInput, UpdateFinanceOpeningBalanceInput, UserProfile } from './contract';
+import type { ApiErrorBody, AttendanceRecordInput, AttendanceSummary, AuditEntry, AuditExport, AuthResponse, CreateFinanceCashSourceComponentInput, CreateFinanceCashSourceInput, CreateFinanceEvidenceTypeInput, CreateFinanceExternalEvidenceInput, CreateFinanceFundComponentInput, CreateFinanceOpeningBalanceInput, CreateFinancePaymentInput, CreateFinancePaymentReversalInput, CreateFinanceTopUpInput, CreateFinanceTopUpReversalInput, CreatePayrollBatchInput, CreatePayrollCorrectionInput, CreatePayrollPjAssignmentInput, CreatePayrollSettingInput, CreatePayrollSlipTemplateInput, DailyAttendance, DomainRecord, ExpenditureCategory, ExpenditureCategoryDecision, FinanceCashSource, FinanceCashSourceComponent, FinanceEvidenceLink, FinanceEvidenceParentKind, FinanceEvidenceSourceKind, FinanceEvidenceSourceOption, FinanceEvidenceType, FinanceExternalEvidence, FinanceFundComponent, FinanceOpeningBalance, FinancePayment, FinancePaymentReversal, FinancePeriod, FinancePeriodReopening, FinanceTopUp, FinanceTopUpReversal, ManagedUser, MenuCalculation, MenuCostCorrection, Page, PayrollBatch, PayrollCorrection, PayrollFinancialProfileMasked, PayrollImportPreview, PayrollPjAssignment, PayrollSetting, PayrollSlip, PayrollSlipReadiness, PayrollSlipTemplate, PayrollWorkflowEvent, ProtectedIdentityMasked, ProtectedIdentityType, RbacMatrix, RbacResource, Role, RoleDefinition, PermissionSet, StockOpname, SupplierInvoice, UpdateFinanceCashSourceInput, UpdateFinanceEvidenceTypeInput, UpdateFinanceFundComponentInput, UpdateFinanceOpeningBalanceInput, UserProfile } from './contract';
 import { queryClient } from './query-client';
 import { useSession } from './session';
+import type { FoodCostDecision, FoodCostProposal, FoodCostPublication, HetMapping, HetMappingCandidates } from './contract';
 
 const API_BASE = `${import.meta.env.VITE_API_ORIGIN ?? ''}/api/v1`;
 
@@ -107,7 +108,7 @@ export async function apiBlobRequest(path: string, retried = false): Promise<Blo
 export function makeIdempotencyKey(): string { return crypto.randomUUID(); }
 
 export const authApi = {
-  login: (username: string, password: string) => apiRequest<AuthResponse>('/auth/login', { method: 'POST', body: { username, password }, skipRefresh: true }),
+  login: (username: string, password: string, rememberMe = false) => apiRequest<AuthResponse>('/auth/login', { method: 'POST', body: { username, password, rememberMe }, skipRefresh: true }),
   pin: (username: string, pin: string) => apiRequest<AuthResponse>('/auth/pin', { method: 'POST', body: { username, pin, deviceId: import.meta.env.VITE_DEVICE_ID ?? 'browser' }, skipRefresh: true }),
   logout: () => apiRequest<void>('/auth/logout', { method: 'POST', skipRefresh: true }),
   refresh: () => apiRequest<AuthResponse>('/auth/refresh', { method: 'POST', skipRefresh: true }),
@@ -126,7 +127,7 @@ export const rbacApi = {
 
 export const userApi = {
   list: (params: URLSearchParams, signal?: AbortSignal) => apiRequest<Page<ManagedUser>>(`/fondasi/pengguna?${params.toString()}`, { signal }),
-  create: (body: { nama: string; username: string; role: Role; password: string; pin?: string }) =>
+  create: (body: { nama: string; username: string; role: Role; password: string; pin?: string; employeeId?: string }) =>
     apiRequest<ManagedUser>('/fondasi/pengguna', { method: 'POST', body }),
   deactivate: (id: string, reason: string) => apiRequest<ManagedUser>(`/fondasi/pengguna/${id}/nonaktifkan`, { method: 'POST', body: { reason } }),
 };
@@ -345,6 +346,69 @@ export const stockOpnameApi = {
   create: (tanggal: string, alasan?: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<StockOpname>('/gudang/stok-opname', { method: 'POST', body: { tanggal, ...(alasan ? { alasan } : {}) }, idempotencyKey }),
   count: (record: StockOpname, items: Array<{ batchId: string; jumlahFisik: string; alasanSelisih?: string }>, idempotencyKey = makeIdempotencyKey()) => apiRequest<StockOpname>(`/gudang/stok-opname/${record.id}/hitung`, { method: 'POST', body: { items }, idempotencyKey, version: record.version }),
   action: (record: StockOpname, action: 'ajukan' | 'verifikasi' | 'setujui' | 'tolak', alasan: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<StockOpname>(`/gudang/stok-opname/${record.id}/${action}`, { method: 'POST', body: { alasan }, idempotencyKey, version: record.version }),
+};
+
+export const attendanceApi = {
+  list: (params: URLSearchParams, signal?: AbortSignal) => apiRequest<Page<DailyAttendance>>(`/keuangan/absensi?${params.toString()}`, { signal, cache: 'no-store' }),
+  summary: (periodStart: string, periodEnd: string, signal?: AbortSignal) => apiRequest<AttendanceSummary>(`/keuangan/absensi/rekap?periodStart=${periodStart}&periodEnd=${periodEnd}`, { signal, cache: 'no-store' }),
+  create: (body: AttendanceRecordInput, idempotencyKey = makeIdempotencyKey()) => apiRequest<DailyAttendance>('/keuangan/absensi', { method: 'POST', body, idempotencyKey, cache: 'no-store' }),
+  update: (record: DailyAttendance, body: AttendanceRecordInput) => apiRequest<DailyAttendance>(`/keuangan/absensi/${record.id}`, { method: 'PATCH', body, version: record.revision, cache: 'no-store' }),
+  action: (record: DailyAttendance, action: 'ajukan' | 'verifikasi' | 'tolak' | 'batalkan', reason: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<DailyAttendance>(`/keuangan/absensi/${record.id}/${action}`, { method: 'POST', body: { reason }, idempotencyKey, version: record.revision, cache: 'no-store' }),
+  export: (periodStart: string, periodEnd: string) => apiBlobRequest(`/keuangan/absensi/ekspor-xlsx?periodStart=${periodStart}&periodEnd=${periodEnd}`),
+};
+
+export interface MenuCalculationInput {
+  jadwalMenuId: string;
+  tanggalLayanan: string;
+  alokasiPorsi?: Array<{ profilPorsiId: string; jumlahPorsi: number }>;
+  items?: Array<{ bahanId: string; bufferPercent?: string; bufferReason?: string; stock?: string; packageSize?: string }>;
+}
+
+export const menuCalculationApi = {
+  calculate: (data: MenuCalculationInput, signal?: AbortSignal) => apiRequest<MenuCalculation>('/pengadaan/kebutuhan/hitung', { method: 'POST', body: { data }, signal }),
+  save: (data: MenuCalculationInput, idempotencyKey = makeIdempotencyKey()) => apiRequest<MenuCalculation>('/pengadaan/kalkulasi-menu/snapshot', { method: 'POST', body: { data }, idempotencyKey }),
+  list: (signal?: AbortSignal) => apiRequest<Page<MenuCalculation>>('/pengadaan/kalkulasi-menu?limit=50&offset=0&sort=createdAt:desc', { signal }),
+  detail: (id: string, signal?: AbortSignal) => apiRequest<MenuCalculation>(`/pengadaan/kalkulasi-menu/${id}`, { signal }),
+  history: (id: string, signal?: AbortSignal) => apiRequest<MenuCalculation[]>(`/pengadaan/kalkulasi-menu/${id}/riwayat`, { signal }),
+  corrections: (id: string, signal?: AbortSignal) => apiRequest<Page<MenuCostCorrection>>(`/keuangan/kalkulasi-menu/${id}/koreksi?limit=50&offset=0`, { signal }),
+  uploadEvidence: async (file: File, idempotencyKey = makeIdempotencyKey()) => { const form = new FormData(); form.append('file', file); return apiRequest<{ id: string }>('/lampiran/finance', { method: 'POST', body: form, idempotencyKey }); },
+  correct: (id: string, body: { koreksiBiayaExactRupiah: string; alasan: string; buktiIds: string[] }, idempotencyKey = makeIdempotencyKey()) =>
+    apiRequest<MenuCostCorrection>(`/keuangan/kalkulasi-menu/${id}/koreksi`, { method: 'POST', body, idempotencyKey }),
+};
+
+export const foodCostApi = {
+  list: (signal?: AbortSignal) => apiRequest<Page<FoodCostProposal>>('/perencanaan/food-cost?limit=50&offset=0', { signal }),
+  bySnapshot: (snapshotKalkulasiId: string, signal?: AbortSignal) => apiRequest<Page<FoodCostProposal>>(`/perencanaan/food-cost?limit=1&offset=0&snapshotKalkulasiId=${encodeURIComponent(snapshotKalkulasiId)}`, { signal }),
+  detail: (id: string, signal?: AbortSignal) => apiRequest<FoodCostProposal>(`/perencanaan/food-cost/${id}`, { signal }),
+  create: (body: { snapshotKalkulasiId: string; items: Array<{ bahanId: string; hargaUsulanRupiah: string; satuanHarga: string; gramPerSatuan: string; sumberHarga: string; referensiSumber?: string; catatan?: string }> }, idempotencyKey = makeIdempotencyKey()) =>
+    apiRequest<FoodCostProposal>('/perencanaan/food-cost', { method: 'POST', body, idempotencyKey }),
+  submit: (id: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FoodCostProposal>(`/perencanaan/food-cost/${id}/ajukan`, { method: 'POST', idempotencyKey }),
+};
+
+export const hetMappingApi = {
+  list: (signal?: AbortSignal) => apiRequest<Page<HetMapping>>('/keuangan/mapping-het?limit=50&offset=0', { signal }),
+  candidates: (tanggalLayanan: string, signal?: AbortSignal) => apiRequest<HetMappingCandidates>(`/keuangan/mapping-het/kandidat?tanggalLayanan=${encodeURIComponent(tanggalLayanan)}`, { signal }),
+  create: (body: { bahanId: string; komoditasHet: string; satuanHet: string; wilayahHet: string; sumberHet: string; gramPerSatuan: string; berlakuDari: string; alasan: string }, idempotencyKey = makeIdempotencyKey()) =>
+    apiRequest<HetMapping>('/keuangan/mapping-het', { method: 'POST', body, idempotencyKey }),
+  version: (id: string, body: { bahanId: string; komoditasHet: string; satuanHet: string; wilayahHet: string; sumberHet: string; gramPerSatuan: string; berlakuDari: string; alasan: string }, idempotencyKey = makeIdempotencyKey()) =>
+    apiRequest<HetMapping>(`/keuangan/mapping-het/${id}/versi`, { method: 'POST', body, idempotencyKey }),
+};
+
+export const foodCostReviewApi = {
+  list: (signal?: AbortSignal) => apiRequest<Page<FoodCostProposal>>('/keuangan/review-food-cost?limit=50&offset=0', { signal }),
+  detail: (id: string, signal?: AbortSignal) => apiRequest<FoodCostProposal>(`/keuangan/review-food-cost/${id}`, { signal }),
+  decide: (id: string, body: { items: Array<{ bahanId: string; keputusan: FoodCostDecision; mappingId?: string; hargaDisetujuiRupiah?: string; satuanHarga?: string; gramPerSatuan?: string; sumberHarga?: string; referensiSumber?: string; alasan?: string }>; catatan?: string }, idempotencyKey = makeIdempotencyKey()) =>
+    apiRequest<{ proposal: FoodCostProposal; review: NonNullable<FoodCostProposal['reviewTerbaru']> }>(`/keuangan/review-food-cost/${id}/putuskan`, { method: 'POST', body, idempotencyKey }),
+};
+
+export const foodCostPublicationApi = {
+  list: (signal?: AbortSignal) => apiRequest<Page<FoodCostPublication>>('/keuangan/food-cost-publikasi?limit=50&offset=0', { signal, cache: 'no-store' }),
+  detail: (id: string, signal?: AbortSignal) => apiRequest<FoodCostPublication>(`/keuangan/food-cost-publikasi/${id}`, { signal, cache: 'no-store' }),
+  publish: (reviewId: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FoodCostPublication>(`/keuangan/food-cost-publikasi/review/${reviewId}/publikasikan`, { method: 'POST', idempotencyKey, cache: 'no-store' }),
+  publishProposal: (proposalId: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FoodCostPublication>(`/keuangan/food-cost-publikasi/proposal/${proposalId}/publikasikan`, { method: 'POST', idempotencyKey, cache: 'no-store' }),
+  buildRab: (publicationId: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FoodCostPublication>(`/keuangan/food-cost-publikasi/${publicationId}/bangun-rab-final`, { method: 'POST', idempotencyKey, cache: 'no-store' }),
+  exportXlsx: (publicationId: string) => apiBlobRequest(`/keuangan/food-cost-publikasi/${publicationId}/ekspor-xlsx`),
+  exportPdf: (publicationId: string) => apiBlobRequest(`/keuangan/food-cost-publikasi/${publicationId}/ekspor-pdf`),
 };
 
 function recordEnvelope(body: Record<string, unknown>) {

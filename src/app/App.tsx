@@ -19,7 +19,11 @@ const FinanceFoundationPage = lazy(() => import('../features/keuangan/FinanceFou
 const FinanceTopUpPage = lazy(() => import('../features/keuangan/FinanceTopUpPage').then((module) => ({ default: module.FinanceTopUpPage })));
 const FinancePaymentPage = lazy(() => import('../features/keuangan/FinancePaymentPage').then((module) => ({ default: module.FinancePaymentPage })));
 const PayrollPage = lazy(() => import('../features/keuangan/PayrollPage').then((module) => ({ default: module.PayrollPage })));
+const AttendancePage = lazy(() => import('../features/keuangan/AttendancePage').then((module) => ({ default: module.AttendancePage })));
 const StockOpnamePage = lazy(() => import('../features/gudang/StockOpnamePage').then((module) => ({ default: module.StockOpnamePage })));
+const MenuCalculationPage = lazy(() => import('../features/perencanaan/MenuCalculationPage').then((module) => ({ default: module.MenuCalculationPage })));
+const HetMappingPage = lazy(() => import('../features/keuangan/HetMappingPage').then((module) => ({ default: module.HetMappingPage })));
+const FoodCostReviewPage = lazy(() => import('../features/keuangan/FoodCostReviewPage').then((module) => ({ default: module.FoodCostReviewPage })));
 const FieldHomePage = lazy(() => import('../field/FieldHomePage').then((module) => ({ default: module.FieldHomePage })));
 const FieldLayout = lazy(() => import('../field/FieldLayout').then((module) => ({ default: module.FieldLayout })));
 const FieldTaskPage = lazy(() => import('../field/FieldTaskPage').then((module) => ({ default: module.FieldTaskPage })));
@@ -42,7 +46,11 @@ export default function App() {
       <Route path="keuangan/top-up" element={<ProtectedRoute permission="financeTopUp"><FinanceTopUpPage /></ProtectedRoute>} />
       <Route path="keuangan/payment" element={<ProtectedRoute permission="financePayment"><FinancePaymentPage /></ProtectedRoute>} />
       <Route path="keuangan/payroll" element={<ProtectedRoute permission="payroll"><PayrollPage /></ProtectedRoute>} />
+      <Route path="keuangan/absensi" element={<ProtectedRoute permission="attendance"><AttendancePage /></ProtectedRoute>} />
       <Route path="gudang/stok-opname" element={<ProtectedRoute permission="stockOpname"><StockOpnamePage /></ProtectedRoute>} />
+      <Route path="perencanaan/kalkulasi-menu" element={<ProtectedRoute permission="menu"><MenuCalculationPage /></ProtectedRoute>} />
+      <Route path="keuangan/mapping-het" element={<ProtectedRoute permission="mappingHet"><HetMappingPage /></ProtectedRoute>} />
+      <Route path="keuangan/review-food-cost" element={<ProtectedRoute permission="foodCostReview"><FoodCostReviewPage /></ProtectedRoute>} />
       <Route path="monitoring/kesiapan" element={<ProtectedRoute permission="dashboard"><MonitoringCenterPage mode="readiness" /></ProtectedRoute>} />
       <Route path="monitoring/notifikasi" element={<ProtectedRoute permission="dashboard"><MonitoringCenterPage mode="notifications" /></ProtectedRoute>} />
       <Route path="monitoring/kualitas-data" element={<ProtectedRoute permission="dashboard"><MonitoringCenterPage mode="quality" /></ProtectedRoute>} />

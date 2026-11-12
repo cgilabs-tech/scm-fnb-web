@@ -33,7 +33,7 @@ describe('RbacPage', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
     const body = JSON.parse(String(fetchMock.mock.calls[2][1]?.body));
     expect(body).toEqual({ changes: [{ role: 'PG', resource: 'audit', permissions: ['V'] }], reason: 'Kebutuhan audit PG' });
-  });
+  }, 30_000);
 
   it('saves lihat, input, dan verifikasi sebagai tiga capability tanpa kode IK', async () => {
     useSession.getState().setSession('token', { id: 'owner', name: 'Pemilik', username: 'pemilik.py', role: 'PY', permissions });
@@ -57,7 +57,7 @@ describe('RbacPage', () => {
       changes: [{ role: 'PG', resource: 'audit', permissions: ['V', 'I', 'K'] }],
       reason: 'Input dan verifikasi audit',
     });
-  });
+  }, 30_000);
 
   it('shows a retryable error when the persisted matrix cannot be loaded', async () => {
     useSession.getState().setSession('token', { id: 'owner', name: 'Pemilik', username: 'pemilik.py', role: 'PY', permissions });

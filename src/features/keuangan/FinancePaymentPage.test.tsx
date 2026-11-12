@@ -82,7 +82,7 @@ describe('FinancePaymentPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Buat draft payment' }));
     const dialog = screen.getByRole('dialog', { name: 'Draft payment baru' });
     await within(dialog).findByRole('option', { name: /BANK_SYN/ });
-    fireEvent.change(within(dialog).getByRole('combobox', { name: /Pasangan sumber kas/ }), { target: { value: pairId } });
+    fireEvent.change(within(dialog).getByRole('combobox', { name: /Peruntukan per tempat dana/ }), { target: { value: pairId } });
     fireEvent.change(within(dialog).getByLabelText('Referensi bank *'), { target: { value: 'SYN-BANK-002' } });
     fireEvent.change(within(dialog).getByLabelText('Nominal root (Rp) *'), { target: { value: '1000' } });
     fireEvent.change(within(dialog).getByLabelText('Alasan *'), { target: { value: 'Payment browser sintetis' } });

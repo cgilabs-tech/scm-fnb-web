@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ApiError, apiRequest, errorMessage, makeIdempotencyKey, resourceApi } from '../../lib/api';
 import type { DomainRecord } from '../../lib/contract';
 import { canEditSalary } from '../../lib/permissions';
@@ -7,12 +7,13 @@ import { useSession } from '../../lib/session';
 import { isPositiveDecimal } from '../../shared/decimal';
 import { humanize } from '../../shared/format';
 import type { FieldSpec, LookupSpec, RepeaterSpec, ScreenConfig } from './registry';
+import { SettingForm } from '../fondasi/SettingForm';
 
 type FieldValue = string | boolean | string[];
 type RowValue = Record<string, string | boolean>;
 
 function initialValues(fields: FieldSpec[]) {
-  return Object.fromEntries(fields.filter((field) => field.type !== 'file').map((field) => [field.key, field.type === 'checkbox' ? false : field.type === 'multi-lookup' ? [] : ''])) as Record<string, FieldValue>;
+  return Object.fromEntries(fields.filter((field) => field.type !== 'file').map((field) => [field.key, field.defaultValue ?? (field.type === 'checkbox' ? false : field.type === 'multi-lookup' ? [] : '')])) as Record<string, FieldValue>;
 }
 
 function recordValues(fields: FieldSpec[], record?: DomainRecord) {
@@ -21,7 +22,7 @@ function recordValues(fields: FieldSpec[], record?: DomainRecord) {
     const value = record[field.key];
     if (field.type === 'checkbox') return [field.key, Boolean(value)];
     if (field.type === 'multi-lookup') return [field.key, Array.isArray(value) ? value.map(String) : []];
-    return [field.key, value == null ? '' : String(value)];
+    return [field.key, value == null ? field.defaultValue ?? '' : String(value)];
   })) as Record<string, FieldValue>;
 }
 
@@ -50,46 +51,130 @@ function emptyRow(repeater: RepeaterSpec): RowValue {
 
 function LookupField({ field, value, onChange, onRecord, multiple = false }: { field: FieldSpec; value: string | string[]; onChange: (value: string | string[]) => void; onRecord?: (record: DomainRecord) => void; multiple?: boolean }) {
   const lookup = field.lookup as LookupSpec;
+  const [search, setSearch] = useState('');
+  const [open, setOpen] = useState(false);
+  const [knownLabels, setKnownLabels] = useState<Record<string, string>>({});
+  const optionsId = useId();
+  const comboboxRef = useRef<HTMLInputElement>(null);
   const params = new URLSearchParams({ limit: '50', offset: '0' });
+  if (lookup.searchable && search.trim()) params.set('q', search.trim());
   const query = useQuery({
-    queryKey: ['lookup', lookup.endpoint, lookup.status],
+    queryKey: ['lookup', lookup.endpoint, lookup.status, lookup.searchable ? search.trim() : ''],
     queryFn: ({ signal }) => resourceApi.list(lookup.endpoint, params, signal),
     staleTime: 60_000,
   });
   const records = (query.data?.items ?? []).filter((record) => !lookup.status || record.status === lookup.status || record.recordStatus === lookup.status);
-  return <>
+  useEffect(() => {
+    const loaded = query.data?.items ?? [];
+    if (!loaded.length) return;
+    setKnownLabels((current) => ({ ...current, ...Object.fromEntries(loaded.map((record) => [record.id, lookupLabel(record, lookup)])) }));
+  }, [query.data?.items, lookup.labelKey, lookup.secondaryKey]);
+  const selectedValues = Array.isArray(value) ? value : value ? [value] : [];
+  const visibleIds = new Set(records.map((record) => record.id));
+  useEffect(() => {
+    if (!lookup.inlineSearch || multiple) return;
+    comboboxRef.current?.setCustomValidity(field.required && !value ? `Pilih ${field.label.toLowerCase()} dari hasil pencarian.` : '');
+  }, [field.label, field.required, lookup.inlineSearch, multiple, value]);
+  if (lookup.inlineSearch && !multiple) {
+    const selectedLabel = typeof value === 'string' && value ? knownLabels[value] : undefined;
+    const displayed = open || !selectedLabel ? search : selectedLabel;
+    return <div className="lookup-field searchable-combobox">
+      <span className="lookup-combobox-icon" aria-hidden="true">⌕</span>
+      <input
+        ref={comboboxRef}
+        type="search"
+        role="combobox"
+        aria-label={`${field.label}${field.required ? ' *' : ''}`}
+        aria-controls={optionsId}
+        aria-expanded={open && records.length > 0}
+        aria-autocomplete="list"
+        required={field.required}
+        placeholder={query.isLoading ? 'Memuat pilihan...' : `Cari dan pilih ${field.label.toLowerCase()}...`}
+        value={displayed}
+        onChange={(event) => {
+          const nextSearch = event.target.value;
+          setSearch(nextSearch);
+          setOpen(true);
+          if (value) onChange('');
+        }}
+        onFocus={() => { setSearch(selectedLabel ?? search); setOpen(true); }}
+        aria-describedby={query.error ? `${field.key}-lookup-error` : undefined}
+      />
+      {open && records.length > 0 && <div id={optionsId} className="lookup-combobox-options" role="listbox" aria-label={`Hasil ${field.label}`}>
+        {records.map((record) => <button type="button" role="option" aria-selected={record.id === value} key={record.id} onClick={() => {
+          const label = lookupLabel(record, lookup);
+          onChange(record.id);
+          onRecord?.(record);
+          setKnownLabels((current) => ({ ...current, [record.id]: label }));
+          setSearch(label);
+          setOpen(false);
+        }}>{lookupLabel(record, lookup)}</button>)}
+      </div>}
+      {query.error && <small id={`${field.key}-lookup-error`} className="field-error">Pilihan gagal dimuat. Tutup form dan coba lagi.</small>}
+    </div>;
+  }
+  return <div className="lookup-field">
+    {lookup.searchable && <div className="lookup-search"><span aria-hidden="true">⌕</span><input type="search" aria-label={`Cari ${field.label}`} placeholder={`Ketik untuk mencari ${field.label.toLowerCase()}...`} value={search} onChange={(event) => setSearch(event.target.value)} /></div>}
     <select
+      aria-label={`${field.label}${field.required ? ' *' : ''}`}
       required={field.required}
       multiple={multiple}
       value={value}
       onChange={(event) => {
-        const next = multiple ? Array.from(event.currentTarget.selectedOptions, (option) => option.value) : event.currentTarget.value;
+        const visibleSelection = Array.from(event.currentTarget.selectedOptions, (option) => option.value);
+        const next = multiple ? [...new Set([...selectedValues.filter((id) => !visibleIds.has(id)), ...visibleSelection])] : event.currentTarget.value;
         onChange(next);
         if (!multiple) { const selected = records.find((record) => record.id === next); if (selected) onRecord?.(selected); }
       }}
       aria-describedby={query.error ? `${field.key}-lookup-error` : undefined}
     >
       {!multiple && <option value="">{query.isLoading ? 'Memuat pilihan...' : 'Pilih...'}</option>}
-      {records.map((record) => <option key={record.id} value={record.id}>{String(record[lookup.labelKey] ?? record.id)}{lookup.secondaryKey && record[lookup.secondaryKey] != null ? ` - ${String(record[lookup.secondaryKey])}` : ''}</option>)}
+      {selectedValues.filter((id) => !visibleIds.has(id)).map((id) => <option key={`selected-${id}`} value={id}>{knownLabels[id] ?? 'Pilihan saat ini'}</option>)}
+      {records.map((record) => <option key={record.id} value={record.id}>{lookupLabel(record, lookup)}</option>)}
     </select>
-    {multiple && <small className="field-help">Tahan Ctrl atau Cmd untuk memilih lebih dari satu.</small>}
+    {multiple && <small className="field-help">Pilih satu atau beberapa opsi. Tahan Ctrl atau Cmd untuk memilih beberapa sekaligus.</small>}
+    {multiple && selectedValues.length > 0 && <div className="lookup-selections" aria-label={`${field.label} terpilih`}>{selectedValues.map((id) => { const selectedLabel = knownLabels[id] ?? 'Pilihan tersimpan'; return <span key={id}>{selectedLabel}<button type="button" aria-label={`Hapus ${selectedLabel}`} onClick={() => onChange(selectedValues.filter((selected) => selected !== id))}>×</button></span>; })}</div>}
     {query.error && <small id={`${field.key}-lookup-error`} className="field-error">Pilihan gagal dimuat. Tutup form dan coba lagi.</small>}
-  </>;
+  </div>;
+}
+
+function lookupLabel(record: DomainRecord, lookup: LookupSpec): string {
+  return `${String(record[lookup.labelKey] ?? 'Nama belum tersedia')}${lookup.secondaryKey && record[lookup.secondaryKey] != null ? ` - ${String(record[lookup.secondaryKey])}` : ''}`;
 }
 
 function FieldControl({ field, value, onChange, onRecord, files, setFiles }: { field: FieldSpec; value: FieldValue; onChange: (value: FieldValue) => void; onRecord?: (record: DomainRecord) => void; files?: Record<string, File | undefined>; setFiles?: (files: Record<string, File | undefined>) => void }) {
   if (field.type === 'lookup' || field.type === 'multi-lookup') return <LookupField field={field} value={value as string | string[]} onChange={onChange} onRecord={onRecord} multiple={field.type === 'multi-lookup'} />;
+  if (field.readOnly) return <input readOnly aria-readonly="true" required={field.required} value={field.optionLabels?.[String(value)] ?? String(value)} placeholder="Mengikuti kelompok bahan yang dipilih" />;
   if (field.type === 'textarea') return <textarea required={field.required} placeholder={field.placeholder} value={String(value)} onChange={(event) => onChange(event.target.value)} />;
   if (field.type === 'file') return <input type="file" required={field.required} accept="image/*,.pdf" onChange={(event) => setFiles?.({ ...(files ?? {}), [field.key]: event.target.files?.[0] })} />;
   if (field.type === 'checkbox') return <span className="check-field"><input type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} /><span>Ya</span></span>;
-  if (field.options) return <select required={field.required} value={String(value)} onChange={(event) => onChange(event.target.value)}><option value="">Pilih...</option>{field.options.map((option) => <option key={option}>{option}</option>)}</select>;
+  if (field.options) return <select required={field.required} value={String(value)} onChange={(event) => onChange(event.target.value)}><option value="">Pilih...</option>{field.options.map((option) => <option key={option} value={option}>{field.optionLabels?.[option] ?? option}</option>)}</select>;
   const numeric=['number','integer','money','decimal'].includes(field.type??'');
   return <input required={field.required} type={numeric?'number':field.type ?? 'text'} step={field.type === 'decimal'||field.type==='number' ? 'any' : numeric?'1':undefined} placeholder={field.placeholder} value={String(value)} onChange={(event) => onChange(event.target.value)} />;
 }
 
+function FieldLabel({ field }: { field: FieldSpec }) {
+  return <span>{field.label}{field.required && <> <span className="required-marker" title="Wajib diisi">*</span></>}</span>;
+}
+
 function RepeaterEditor({ repeater, rows, onChange }: { repeater: RepeaterSpec; rows: RowValue[]; onChange: (rows: RowValue[]) => void }) {
-  function update(index: number, key: string, value: FieldValue) {
-    onChange(rows.map((row, rowIndex) => rowIndex === index ? { ...row, [key]: Array.isArray(value) ? value.join(',') : value } : row));
+  function applyLookup(index: number, field: FieldSpec, record: DomainRecord) {
+    const mapped = field.lookup?.mapFields;
+    if (!mapped) return;
+    onChange(rows.map((row, rowIndex) => rowIndex === index ? {
+      ...row,
+      [field.key]: record.id,
+      ...Object.fromEntries(Object.entries(mapped).map(([target, source]) => [target, String(record[source] ?? '')])),
+    } : row));
+  }
+  function updateField(index: number, field: FieldSpec, value: FieldValue) {
+    const normalized = Array.isArray(value) ? value.join(',') : value;
+    const mappedTargets = !normalized && field.lookup?.mapFields ? Object.keys(field.lookup.mapFields) : [];
+    onChange(rows.map((row, rowIndex) => rowIndex === index ? {
+      ...row,
+      [field.key]: normalized,
+      ...Object.fromEntries(mappedTargets.map((target) => [target, ''])),
+    } : row));
   }
   return <fieldset className="repeater full">
     <legend>{repeater.label}</legend>
@@ -97,7 +182,12 @@ function RepeaterEditor({ repeater, rows, onChange }: { repeater: RepeaterSpec; 
       {rows.map((row, index) => <section className="repeater-row" key={`${repeater.key}-${index}`}>
         <div className="repeater-heading"><strong>{repeater.fixedOptions ? `Porsi ${humanize(row[repeater.fixedOptions.field])}` : `Item ${index + 1}`}</strong>{!repeater.fixedOptions && rows.length > 1 && <button type="button" className="text-button danger" onClick={() => onChange(rows.filter((_, rowIndex) => rowIndex !== index))}>Hapus</button>}</div>
         <div className="form-grid">
-          {repeater.fields.filter((field) => field.key !== repeater.fixedOptions?.field).map((field) => <label className="field" key={field.key}><span>{field.label}{field.required && ' *'}</span><FieldControl field={field} value={row[field.key] ?? ''} onChange={(value) => update(index, field.key, value)} /></label>)}
+          {repeater.fields.filter((field) => field.key !== repeater.fixedOptions?.field).map((field) => {
+            const content = <><FieldLabel field={field} /><FieldControl field={field} value={row[field.key] ?? ''} onChange={(value) => updateField(index, field, value)} onRecord={(record) => applyLookup(index, field, record)} /></>;
+            return field.type === 'lookup' || field.type === 'multi-lookup'
+              ? <div className="field" key={field.key}>{content}</div>
+              : <label className="field" key={field.key}>{content}</label>;
+          })}
         </div>
       </section>)}
     </div>
@@ -117,15 +207,33 @@ function serializeRow(repeater: RepeaterSpec, row: RowValue): Record<string, unk
   return Object.fromEntries(repeater.fields.map((field) => [field.key, serializeField(field, row[field.key] ?? '')]).filter(([, value]) => value !== undefined));
 }
 
-export function RecordForm({ screen, record, onSaved, onCancel }: { screen: ScreenConfig; record?: DomainRecord; onSaved: () => void; onCancel: () => void }) {
+export function RecordForm(props: { screen: ScreenConfig; record?: DomainRecord; onSaved: () => void; onCancel: () => void }) {
+  if (props.screen.key === 'setting' || props.screen.key === 'stock-minimum') return <SettingForm {...props} />;
+  return <GenericRecordForm {...props} />;
+}
+
+function GenericRecordForm({ screen, record, onSaved, onCancel }: { screen: ScreenConfig; record?: DomainRecord; onSaved: () => void; onCancel: () => void }) {
   const role = useSession((state) => state.user?.role);
   const fields = (screen.fields ?? []).filter((field) => field.sensitive !== 'salary' || canEditSalary(role));
-  const [values, setValues] = useState<Record<string, FieldValue>>(recordValues(fields,record));
+  const canChooseNewVersionSource = Boolean(screen.versionSourceField && screen.newVersionSourceOption && !record);
+  const [versionSourceMode, setVersionSourceMode] = useState<'EXISTING' | 'NEW'>('EXISTING');
+  const [values, setValues] = useState<Record<string, FieldValue>>(() => {
+    const initial = recordValues(fields, record);
+    if (record && screen.versionSourceField) initial[screen.versionSourceField] = record.id;
+    return initial;
+  });
   const [repeaters, setRepeaters] = useState<Record<string, RowValue[]>>(recordRows(screen.repeaters??[],record));
   const [files, setFiles] = useState<Record<string, File | undefined>>({});
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  function changeVersionSourceMode(mode: 'EXISTING' | 'NEW') {
+    setVersionSourceMode(mode);
+    setValues(initialValues(fields));
+    setFieldErrors({});
+    setError('');
+  }
 
   function applyLookup(field: FieldSpec, record: DomainRecord) {
     const lookup = field.lookup;
@@ -153,8 +261,11 @@ export function RecordForm({ screen, record, onSaved, onCancel }: { screen: Scre
         body[`${key}LampiranId`] = uploaded.id;
       }
       const directContract = ['/pengadaan/po', '/gudang/penerimaan', '/keuangan/invoice', '/keuangan/nota-kredit', '/fondasi/pengguna'].includes(screen.endpoint);
-      if(record&&screen.recordMutation==='PATCH')await resourceApi.patch(screen.endpoint,record.id,record.version??1,body,directContract);
-      else if(record&&screen.recordMutation==='VERSION')await resourceApi.version(screen.endpoint,record.id,body);
+       const versionSourceId = screen.versionSourceField ? String(body[screen.versionSourceField] ?? '') : '';
+       if (screen.versionSourceField) delete body[screen.versionSourceField];
+       if(record&&screen.recordMutation==='PATCH')await resourceApi.patch(screen.endpoint,record.id,record.version??1,body,directContract);
+       else if(record&&screen.recordMutation==='VERSION')await resourceApi.version(screen.endpoint,record.id,body);
+       else if(versionSourceId)await resourceApi.version(screen.endpoint,versionSourceId,body);
       else if (screen.mutationMethod === 'PATCH') await resourceApi.updateSingleton(screen.endpoint, body);
       else await resourceApi.create(screen.endpoint, body, undefined, directContract);
       onSaved();
@@ -168,17 +279,29 @@ export function RecordForm({ screen, record, onSaved, onCancel }: { screen: Scre
     <section className="dialog wide" role="dialog" aria-modal="true" aria-labelledby="form-title">
       <div className="dialog-header"><div><span className="eyebrow">{record?(screen.updateLabel ?? (screen.recordMutation==='VERSION'?'Versi baru':'Perbarui data')):'Entri baru'}</span><h2 id="form-title">{record?screen.title:screen.createLabel ?? screen.title}</h2></div><button className="icon-button" aria-label="Tutup formulir" onClick={onCancel}>×</button></div>
       <form onSubmit={submit}>
+        <p className="required-fields-note">- Inputan bertanda <span className="required-marker" aria-hidden="true">*</span> wajib diisi.</p>
+        {screen.key === 'jadwal-menu' && <aside className="context-note"><strong>Mengikuti Hari layanan</strong><span>Setiap tanggal akan diperiksa terhadap versi pengaturan Hari layanan yang berlaku pada tanggal tersebut. Tanggal di luar hari aktif atau tanpa pengaturan efektif akan ditolak.</span></aside>}
         {record && screen.recordMutation === 'VERSION' && <aside className="context-note"><strong>Riwayat tetap tersimpan</strong><span>Perubahan ini disimpan sebagai versi baru dan tidak menimpa data sebelumnya.</span></aside>}
+        {canChooseNewVersionSource && <>
+          <div className="segmented source-mode" role="group" aria-label="Cara melengkapi bahan pokok">
+            <button type="button" className={versionSourceMode === 'EXISTING' ? 'active' : ''} aria-pressed={versionSourceMode === 'EXISTING'} onClick={() => changeVersionSourceMode('EXISTING')}>{screen.newVersionSourceOption!.existingLabel}</button>
+            <button type="button" className={versionSourceMode === 'NEW' ? 'active' : ''} aria-pressed={versionSourceMode === 'NEW'} onClick={() => changeVersionSourceMode('NEW')}>{screen.newVersionSourceOption!.newLabel}</button>
+          </div>
+          {versionSourceMode === 'NEW' && <aside className="context-note source-mode-note"><strong>Bahan pokok baru</strong><span>{screen.newVersionSourceOption!.newDescription}</span></aside>}
+        </>}
         <div className="form-grid">
-          {fields.map((field) => <label className={field.type === 'textarea' || field.type === 'file' || field.type === 'multi-lookup' ? 'field full' : 'field'} key={field.key}>
-            <span>{field.label}{field.required && ' *'}</span>
-            <FieldControl field={field} value={values[field.key]} onChange={(value) => setValues((current) => ({ ...current, [field.key]: value }))} onRecord={(record) => applyLookup(field, record)} files={files} setFiles={setFiles} />
-            {fieldErrors[field.key] && <small className="field-error" role="alert">{fieldErrors[field.key]}</small>}
-          </label>)}
+          {fields.filter((field) => versionSourceMode !== 'NEW' || field.key !== screen.versionSourceField).map((field) => {
+            const className = field.type === 'textarea' || field.type === 'file' || field.type === 'multi-lookup' ? 'field full' : 'field';
+            const content = <><FieldLabel field={field} /><FieldControl field={field} value={values[field.key]} onChange={(value) => setValues((current) => ({ ...current, [field.key]: value }))} onRecord={(record) => applyLookup(field, record)} files={files} setFiles={setFiles} />{fieldErrors[field.key] && <small className="field-error" role="alert">{fieldErrors[field.key]}</small>}</>;
+            const fieldElement = field.type === 'lookup' || field.type === 'multi-lookup'
+              ? <div className={className} key={field.key}>{content}</div>
+              : <label className={className} key={field.key}>{content}</label>;
+            return <Fragment key={field.key}>{field.sectionTitle && <div className="form-section-heading full"><strong>{field.sectionTitle}</strong>{field.sectionDescription && <span>{field.sectionDescription}</span>}</div>}{fieldElement}</Fragment>;
+          })}
           {(screen.repeaters ?? []).map((repeater) => <RepeaterEditor key={repeater.key} repeater={repeater} rows={repeaters[repeater.key]} onChange={(rows) => setRepeaters({ ...repeaters, [repeater.key]: rows })} />)}
         </div>
         {error && <div className="inline-alert" role="alert">{error}</div>}
-        <div className="dialog-actions"><button type="button" className="button" onClick={onCancel}>Batal</button><button className="button primary" disabled={pending}>{pending ? 'Menyimpan...' : 'Simpan'}</button></div>
+        <div className="dialog-actions"><button type="button" className="button" onClick={onCancel}>Batal</button><button className="button primary" disabled={pending}>{pending ? 'Menyimpan...' : versionSourceMode === 'NEW' ? 'Simpan bahan dan gizi' : 'Simpan'}</button></div>
       </form>
     </section>
   </div>;
