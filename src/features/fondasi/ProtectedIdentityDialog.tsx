@@ -90,7 +90,7 @@ export function ProtectedIdentityDialog({ subject, onClose }: Props) {
     finally { if (epoch === sessionEpoch.current && useSession.getState().user?.id === userId) setBusy(false); }
   }
 
-  const name = String(subject.nama ?? subject.name ?? subject.id);
+  const name = String(subject.nama ?? subject.name ?? 'pegawai terpilih');
   return <div className="dialog-backdrop"><section className="dialog identity-dialog" role="dialog" aria-modal="true" aria-labelledby="identity-title">
     <div className="dialog-header"><div><span className="eyebrow">Data pribadi terlindungi</span><h2 id="identity-title">Identitas {name}</h2></div><button type="button" className="icon-button" aria-label="Tutup identitas" onClick={onClose}>×</button></div>
     <p className="sensitive-notice">Nilai penuh tidak disimpan di browser. Pindah tab akan langsung menyembunyikan nilai dan mengosongkan input sensitif.</p>

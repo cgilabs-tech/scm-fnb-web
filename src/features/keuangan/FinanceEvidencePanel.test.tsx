@@ -31,7 +31,7 @@ function baseFetch(source: (url: string) => Promise<Response> | Response) {
 }
 async function selectSourceKind(kind: 'SUPPLIER' | 'CASH_SOURCE') {
   const dialog = await screen.findByRole('dialog', { name: /Bukti Finance/ });
-  fireEvent.change(await within(dialog).findByLabelText('Jenis bukti *'), { target: { value: typeId } });
+  fireEvent.change(await within(dialog).findByLabelText('Jenis dokumen bukti *'), { target: { value: typeId } });
   fireEvent.change(within(dialog).getByLabelText('Jenis sumber authoritative *'), { target: { value: kind } });
   return dialog;
 }

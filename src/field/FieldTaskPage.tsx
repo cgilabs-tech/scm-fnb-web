@@ -21,7 +21,7 @@ const definitions: Record<string, FieldDefinition> = {
 export function FieldTaskPage() {
   const { kind = '' } = useParams();
   const definition = definitions[kind];
-  const user = useSession((state) => state.user)!;
+  const user = useSession((state) => state.user);
   const navigate = useNavigate();
   const [values, setValues] = useState<Record<string, string>>({});
   const [photo, setPhoto] = useState<File>();
@@ -29,16 +29,18 @@ export function FieldTaskPage() {
   const [message, setMessage] = useState('');
   const [purchaseOrders,setPurchaseOrders]=useState<CachedPurchaseOrder[]>([]);
   const [ingredients,setIngredients]=useState<CachedIngredient[]>([]);
-  useEffect(()=>{if(kind!=='penerimaan')return;void listOperationalPurchaseOrders(user.id).then(setPurchaseOrders);},[kind,user.id]);
+  useEffect(()=>{if(kind!=='penerimaan'||!user)return;void listOperationalPurchaseOrders(user.id).then(setPurchaseOrders);},[kind,user]);
   useEffect(()=>{if(kind!=='langsung')return;void listMaster('bahan').then((records)=>setIngredients(records.map((record)=>record.value).filter((value): value is CachedIngredient=>Boolean(value&&typeof value==='object'&&'id' in value&&'nama' in value))));},[kind]);
+  if (!user) return <div className="field-page"><h1>Sesi telah berakhir</h1><p>Masuk kembali untuk melanjutkan tugas lapangan.</p><button className="button primary large" onClick={() => navigate('/login')}>Masuk kembali</button></div>;
   if (!definition) return <div className="field-page"><h1>Tugas tersedia di desktop</h1><p>Buka modul terkait melalui navigasi utama untuk melanjutkan.</p><button className="button primary large" onClick={() => navigate('/')}>Buka desktop</button></div>;
   if (!can(definition.permission, 'input', user.permissions)) return <div className="field-page"><h1>Akses tidak tersedia</h1><p>Hak akses aktif tidak mengizinkan pengisian tugas lapangan ini.</p><button className="button primary large" onClick={() => navigate('/field')}>Kembali ke beranda</button></div>;
+  const activeUser = user;
 
   async function submit(event: FormEvent) {
     event.preventDefault(); setPending(true); setMessage('');
     const photoIds: string[] = [];
     try {
-      if (photo) photoIds.push(await savePhoto(await compressPhoto(photo), user.id));
+      if (photo) photoIds.push(await savePhoto(await compressPhoto(photo), activeUser.id));
       let payload:Record<string,unknown>=values;
       let parentVersion:number|undefined;
       let parentId:string|undefined;
@@ -56,17 +58,17 @@ export function FieldTaskPage() {
           bahanNama:ingredients.find((item)=>item.id===values.bahanId)?.nama,quantity:values.jumlah,
           unitPriceRupiah:Number(values.hargaSatuanRupiah)}]};
       }
-      const entry = createOutboxEntry({ kind: definition.kind, endpoint: definition.endpoint, method: 'POST', payload, ownerId: user.id, photoIds,parentId,parentVersion,parentKind:parentId?'po':undefined });
+      const entry = createOutboxEntry({ kind: definition.kind, endpoint: definition.endpoint, method: 'POST', payload, ownerId: activeUser.id, photoIds,parentId,parentVersion,parentKind:parentId?'po':undefined });
       await saveOutbox(entry);
       const registration = await navigator.serviceWorker?.ready;
       const syncManager = (registration as ServiceWorkerRegistration & { sync?: { register(tag: string): Promise<void> } } | undefined)?.sync;
       await syncManager?.register('scm-outbox').catch(() => undefined);
-      if (navigator.onLine) await syncOutbox(user.id);
+      if (navigator.onLine) await syncOutbox(activeUser.id);
       setMessage(navigator.onLine ? 'Data disimpan dan proses kirim dimulai.' : 'Data tersimpan di perangkat. Akan dikirim saat sinyal kembali.');
       setValues({}); setPhoto(undefined);
-    } catch (error) { await Promise.all(photoIds.map((id) => removePhoto(id, user.id))); setMessage(fieldStorageErrorMessage(error)); }
+    } catch (error) { await Promise.all(photoIds.map((id) => removePhoto(id, activeUser.id))); setMessage(fieldStorageErrorMessage(error)); }
     finally { setPending(false); }
   }
 
-   return <div className="field-page"><button className="field-back" onClick={() => navigate(-1)}>‹ Kembali</button><div className="field-form-heading"><span className="eyebrow">{definition.eyebrow}</span><h1>{definition.title}</h1><p>{definition.hint}</p></div><form className="field-form" onSubmit={submit}>{definition.fields.map((field) => <label className="field" key={field.key}><span>{field.label}{field.required && ' *'}</span>{field.key==='sumberId'&&definition.kind==='penerimaan'?<select required value={values.sumberId??''} onChange={(event)=>{const po=purchaseOrders.find((item)=>item.id===event.target.value);setValues({...values,sumberId:event.target.value,bahanId:String(po?.receiptProgress[0]?.bahanId??'')});}}><option value="">Pilih PO...</option>{purchaseOrders.map((po)=><option key={po.id} value={po.id}>{po.nomor} · {po.pemasokNama??'Pemasok'}</option>)}</select>:field.key==='bahanId'&&definition.kind==='penerimaan'?<select required value={values.bahanId??''} onChange={(event)=>setValues({...values,bahanId:event.target.value})}><option value="">Pilih bahan...</option>{(purchaseOrders.find((item)=>item.id===values.sumberId)?.receiptProgress??[]).map((item)=><option key={String(item.bahanId)} value={String(item.bahanId)}>{String(item.bahanNama??item.bahanId)}</option>)}</select>:field.key==='bahanId'&&definition.kind==='pengadaan-langsung'?<select required value={values.bahanId??''} onChange={(event)=>setValues({...values,bahanId:event.target.value})}><option value="">Pilih bahan...</option>{ingredients.map((item)=><option key={item.id} value={item.id}>{item.nama}{item.kodeInternal?` · ${item.kodeInternal}`:''}</option>)}</select>:field.options ? <div className="field-segments">{field.options.map((option) => <button type="button" className={values[field.key] === option ? 'active' : ''} onClick={() => setValues({ ...values, [field.key]: option })} key={option}>{option.replaceAll('_', ' ')}</button>)}</div> : <input type={field.type ?? 'text'} required={field.required} placeholder={field.placeholder} value={values[field.key] ?? ''} onChange={(event) => setValues({ ...values, [field.key]: event.target.value })} />}</label>)}{definition.photo && <label className="camera-input"><input type="file" accept="image/*" capture="environment" required onChange={(event) => setPhoto(event.target.files?.[0])} /><span className="camera-icon">□</span><strong>{photo ? photo.name : 'Ambil foto'}</strong><small>Maksimal 900 KB setelah dikompresi</small></label>}{message && <div className="field-message" role="status">{message}</div>}<button className="button primary large sticky-submit" disabled={pending}>{pending ? 'Menyimpan...' : 'Simpan ke antrean'}</button></form></div>;
+   return <div className="field-page"><button className="field-back" onClick={() => navigate(-1)}>‹ Kembali</button><div className="field-form-heading"><span className="eyebrow">{definition.eyebrow}</span><h1>{definition.title}</h1><p>{definition.hint}</p></div><form className="field-form" onSubmit={submit}>{definition.fields.map((field) => <label className="field" key={field.key}><span>{field.label}{field.required && ' *'}</span>{field.key==='sumberId'&&definition.kind==='penerimaan'?<select required value={values.sumberId??''} onChange={(event)=>{const po=purchaseOrders.find((item)=>item.id===event.target.value);setValues({...values,sumberId:event.target.value,bahanId:String(po?.receiptProgress[0]?.bahanId??'')});}}><option value="">Pilih PO...</option>{purchaseOrders.map((po)=><option key={po.id} value={po.id}>{po.nomor} · {po.pemasokNama??'Pemasok'}</option>)}</select>:field.key==='bahanId'&&definition.kind==='penerimaan'?<select required value={values.bahanId??''} onChange={(event)=>setValues({...values,bahanId:event.target.value})}><option value="">Pilih bahan...</option>{(purchaseOrders.find((item)=>item.id===values.sumberId)?.receiptProgress??[]).map((item)=><option key={String(item.bahanId)} value={String(item.bahanId)}>{String(item.bahanNama??'Nama bahan belum tersedia')}</option>)}</select>:field.key==='bahanId'&&definition.kind==='pengadaan-langsung'?<select required value={values.bahanId??''} onChange={(event)=>setValues({...values,bahanId:event.target.value})}><option value="">Pilih bahan...</option>{ingredients.map((item)=><option key={item.id} value={item.id}>{item.nama}{item.kodeInternal?` · ${item.kodeInternal}`:''}</option>)}</select>:field.options ? <div className="field-segments">{field.options.map((option) => <button type="button" className={values[field.key] === option ? 'active' : ''} onClick={() => setValues({ ...values, [field.key]: option })} key={option}>{option.replaceAll('_', ' ')}</button>)}</div> : <input type={field.type ?? 'text'} required={field.required} placeholder={field.placeholder} value={values[field.key] ?? ''} onChange={(event) => setValues({ ...values, [field.key]: event.target.value })} />}</label>)}{definition.photo && <label className="camera-input"><input type="file" accept="image/*" capture="environment" required onChange={(event) => setPhoto(event.target.files?.[0])} /><span className="camera-icon">□</span><strong>{photo ? photo.name : 'Ambil foto'}</strong><small>Maksimal 900 KB setelah dikompresi</small></label>}{message && <div className="field-message" role="status">{message}</div>}<button className="button primary large sticky-submit" disabled={pending}>{pending ? 'Menyimpan...' : 'Simpan ke antrean'}</button></form></div>;
 }

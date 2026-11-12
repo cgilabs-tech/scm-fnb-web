@@ -42,11 +42,11 @@ describe('FinanceTopUpPage', () => {
     render(<QueryClientProvider client={client()}><FinanceTopUpPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Buat draft top-up' }));
     const dialog = screen.getByRole('dialog', { name: 'Draft top-up baru' });
-    fireEvent.change(within(dialog).getByLabelText('Sumber kas tujuan *'), { target: { value: sourceId } });
+    fireEvent.change(within(dialog).getByLabelText('Tempat penyimpanan dana tujuan *'), { target: { value: sourceId } });
     fireEvent.change(within(dialog).getByLabelText('Referensi eksternal *'), { target: { value: 'TOPUP-SYN-002' } });
     fireEvent.change(within(dialog).getByLabelText('Nominal root (Rp) *'), { target: { value: '2500' } });
     fireEvent.change(within(dialog).getByLabelText('Alasan *'), { target: { value: 'Top-up sintetis browser' } });
-    fireEvent.change(within(dialog).getByLabelText('Pasangan sumber–komponen *'), { target: { value: pairId } });
+    fireEvent.change(within(dialog).getByLabelText('Peruntukan per tempat dana *'), { target: { value: pairId } });
     fireEvent.change(within(dialog).getByLabelText('Nominal alokasi (Rp) *'), { target: { value: '2500' } });
     expect(within(dialog).getByText(/Browser tidak menghitung subtotal Finance/)).toBeVisible();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan draft' }));

@@ -1,0 +1,47 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { FoodCostProposal, FoodCostPublication } from '../../lib/contract';
+import { useSession } from '../../lib/session';
+import { FoodCostReviewPage } from './FoodCostReviewPage';
+
+const reviewId = '10000000-0000-4000-8000-000000000001';
+const proposal: FoodCostProposal = {
+  id: '20000000-0000-4000-8000-000000000001', version: 2, status: 'DISETUJUI_FINANCE', snapshotKalkulasiId: '30000000-0000-4000-8000-000000000001', snapshotKalkulasiVersi: 1,
+  jadwalMenuId: '40000000-0000-4000-8000-000000000001', jadwalMenuVersi: 1, tanggalLayanan: '2099-08-03', totalUsulanExactRupiah: '1000.000000',
+  statusProposal: 'DIAJUKAN_KE_FINANCE', statusReview: 'DISETUJUI_FINANCE', aktif: true, dibuatOleh: 'pg', dibuatOlehNama: 'Ahli Gizi Sintetis', dibuatPada: '2099-08-01T00:00:00Z',
+  items: [{ bahanId: '50000000-0000-4000-8000-000000000001', bahanVersi: 1, bahanNama: 'Beras sintetis', kebutuhanKotorGram: '50.000', kebutuhanBufferGram: '0.000', kebutuhanDenganBufferGram: '50.000', hargaUsulanRupiah: '20000', satuanHarga: 'kg', gramPerSatuan: '1000', sumberHarga: 'Pemasok sintetis', biayaUsulanExactRupiah: '1000.000000' }],
+  reviewTerbaru: { id: reviewId, version: 1, status: 'DISETUJUI_FINANCE', proposalId: '20000000-0000-4000-8000-000000000001', totalUsulanExactRupiah: '1000.000000', totalDisetujuiExactRupiah: '1000.000000', selisihTotalExactRupiah: '0.000000', direviewOleh: 'pk', direviewOlehNama: 'Finance Sintetis', direviewPada: '2099-08-02T00:00:00Z', items: [] },
+};
+const publication: FoodCostPublication = {
+  id: '60000000-0000-4000-8000-000000000001', reviewId, proposalId: proposal.id, tanggalLayanan: proposal.tanggalLayanan, awalMinggu: proposal.tanggalLayanan,
+  sourceFingerprint: 'a'.repeat(64), publishedBy: 'pk', publishedAt: '2099-08-02T00:00:00Z', procurement: { status: 'DIPUBLIKASIKAN', jumlahBahan: 1 },
+  rabFinal: { status: 'DIBLOKIR_PEMBULATAN', exactTotalRupiah: '1000.000000', realRupiah: null, roundedRupiah: null, roundingDifferenceRupiah: null, roundingRuleId: null, roundingRuleVersion: null },
+};
+function response(body: unknown, status = 200) { return Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })); }
+function client() { return new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } }); }
+
+describe('FoodCostReviewPage publication', () => {
+  afterEach(() => { vi.restoreAllMocks(); useSession.getState().clear(); });
+
+  it('menampilkan publikasi Procurement dan status RAB fail-closed dari backend', async () => {
+    useSession.getState().setSession('token', { id: 'pk', name: 'Finance', username: 'pk', role: 'PK', permissions: { foodCostReview: ['V', 'K'], rab: ['V', 'K'] } });
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const url = String(input);
+      if (url.includes('/keuangan/review-food-cost?')) return response({ items: [proposal], total: 1, limit: 50, offset: 0 });
+      if (url.endsWith(`/keuangan/review-food-cost/${proposal.id}`)) return response(proposal);
+      if (url.includes('/keuangan/mapping-het?')) return response({ items: [], total: 0, limit: 50, offset: 0 });
+      if (url.includes('/keuangan/food-cost-publikasi?')) return response({ items: [publication], total: 1, limit: 50, offset: 0 });
+      if (url.endsWith(`/keuangan/food-cost-publikasi/${publication.id}/bangun-rab-final`) && init?.method === 'POST') return response({ statusCode: 422, code: 'ATURAN_BISNIS', message: 'DITOLAK: aturan pembulatan belum tersedia' }, 422);
+      throw new Error(`Request test tidak dikenali: ${init?.method ?? 'GET'} ${url}`);
+    });
+    render(<QueryClientProvider client={client()}><FoodCostReviewPage /></QueryClientProvider>);
+
+    expect(await screen.findByText(/Kebutuhan Procurement: DIPUBLIKASIKAN \(1 bahan\)/)).toBeVisible();
+    expect(screen.getByText(/RAB: DIBLOKIR PEMBULATAN/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Unduh PDF' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Bangun RAB final' }));
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) => String(url).endsWith('/bangun-rab-final') && init?.method === 'POST')).toBe(true));
+    expect(await screen.findByText('DITOLAK: aturan pembulatan belum tersedia')).toBeVisible();
+  });
+});

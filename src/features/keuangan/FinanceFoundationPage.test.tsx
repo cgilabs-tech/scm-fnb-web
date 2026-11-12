@@ -25,7 +25,7 @@ describe('FinanceFoundationPage', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ items: [component], total: 1, limit: 50, offset: 0 }), { status: 200 }));
     render(<QueryClientProvider client={client()}><FinanceFoundationPage /></QueryClientProvider>);
     expect(await screen.findByText('BAHAN_BAKU')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Tambah komponen' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Tambah peruntukan' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Aktifkan' })).not.toBeInTheDocument();
   });
 
@@ -35,26 +35,26 @@ describe('FinanceFoundationPage', () => {
     render(<QueryClientProvider client={client()}><FinanceFoundationPage /></QueryClientProvider>);
     expect(await screen.findByRole('button', { name: 'Aktifkan' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Tolak' })).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Tambah komponen' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tambah peruntukan' })).not.toBeInTheDocument();
   });
 
   it('menampilkan empty state domain dan tab yang diizinkan', async () => {
     useSession.getState().setSession('token', { id: 'py', name: 'PY', username: 'py', role: 'PY', permissions: permissions(['V']) });
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ items: [], total: 0, limit: 50, offset: 0 }), { status: 200 })));
     render(<QueryClientProvider client={client()}><FinanceFoundationPage /></QueryClientProvider>);
-    expect(await screen.findByText('Belum ada komponen dana')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Sumber & pasangan' }));
-    expect(await screen.findByText('Belum ada sumber kas')).toBeVisible();
+    expect(await screen.findByText('Belum ada peruntukan dana')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Tempat Dana & Peruntukan' }));
+    expect(await screen.findByText('Belum ada tempat penyimpanan dana')).toBeVisible();
   });
 
   it('tidak memanggil master komponen tanpa capability V pada tab sumber', async () => {
     useSession.getState().setSession('token', { id: 'pk', name: 'PK', username: 'pk', role: 'PK', permissions: selectedPermissions({ sumberKasFinance: ['V', 'I'] }) });
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ items: [], total: 0, limit: 50, offset: 0 }), { status: 200 })));
     render(<QueryClientProvider client={client()}><FinanceFoundationPage /></QueryClientProvider>);
-    expect(await screen.findByText('Belum ada sumber kas')).toBeVisible();
-    expect(screen.getByText('Pembuatan pasangan tidak tersedia')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Tambah sumber' })).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Tambah pasangan' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Belum ada tempat penyimpanan dana')).toBeVisible();
+    expect(screen.getByText('Pengaturan peruntukan tidak tersedia')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Tambah Tempat Dana' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Atur Peruntukan Dana' })).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/komponen-dana'))).toBe(false);
   });
@@ -176,7 +176,7 @@ describe('FinanceFoundationPage', () => {
     render(<QueryClientProvider client={client()}><FinanceFoundationPage /></QueryClientProvider>);
     expect(await screen.findByText('MUTASI_BANK')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Aktifkan' })).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Tambah jenis bukti' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tambah jenis dokumen' })).not.toBeInTheDocument();
   });
 
   it('membuat draft baseline dahulu tanpa upload blob legacy', async () => {
@@ -195,11 +195,11 @@ describe('FinanceFoundationPage', () => {
       return Promise.resolve(new Response(empty, { status: 200 }));
     });
     render(<QueryClientProvider client={client()}><FinanceFoundationPage /></QueryClientProvider>);
-    fireEvent.click(screen.getByRole('button', { name: 'Saldo awal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Saldo Awal' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Tambah baseline manual' }));
     const dialog = screen.getByRole('dialog', { name: 'Baseline manual saldo awal' });
     fireEvent.change(within(dialog).getByLabelText('Periode terbuka *'), { target: { value: period.id } });
-    fireEvent.change(within(dialog).getByLabelText('Pasangan sumber–komponen *'), { target: { value: pair.id } });
+    fireEvent.change(within(dialog).getByLabelText('Peruntukan per tempat dana *'), { target: { value: pair.id } });
     fireEvent.change(within(dialog).getByLabelText('Baseline manual (Rp) *'), { target: { value: '1000' } });
     fireEvent.change(within(dialog).getByLabelText('Alasan *'), { target: { value: 'Baseline sintetis' } });
     expect(within(dialog).queryByLabelText(/Bukti Finance/)).not.toBeInTheDocument();

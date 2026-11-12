@@ -81,6 +81,7 @@ describe('PayrollPage', () => {
     fireEvent.change(within(dialog).getByLabelText('Alasan / referensi *'), { target: { value: 'Payroll browser sintetis' } });
     fireEvent.change(within(dialog).getByLabelText('Pegawai *'), { target: { value: employeeId } });
     fireEvent.change(within(dialog).getByLabelText('Gaji harian (Rp) *'), { target: { value: '100000' } });
+    fireEvent.change(within(dialog).getByLabelText('Sumber absensi *'), { target: { value: 'MANUAL' } });
     fireEvent.change(within(dialog).getByLabelText('Jumlah hadir *'), { target: { value: '20' } });
     fireEvent.change(within(dialog).getByLabelText('Tunjangan PJ (Rp) *'), { target: { value: '200000' } });
     await within(dialog).findByRole('option', { name: /2026-10-01/ });
@@ -93,7 +94,7 @@ describe('PayrollPage', () => {
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true));
     const request = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')?.[1];
     expect(new Headers(request?.headers).get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/);
-    expect(JSON.parse(String(request?.body)).items[0]).toEqual(expect.objectContaining({ employeeId, dailyWageRupiah: 100000, attendanceDays: 20, pjAllowanceRupiah: 200000, pph21DeductionRupiah: 100000, bpjsHealthDeductionRupiah: 50000, bpjsEmploymentDeductionRupiah: 25000 }));
+    expect(JSON.parse(String(request?.body)).items[0]).toEqual(expect.objectContaining({ employeeId, dailyWageRupiah: 100000, attendanceDays: 20, attendanceSource: 'MANUAL', pjAllowanceRupiah: 200000, pph21DeductionRupiah: 100000, bpjsHealthDeductionRupiah: 50000, bpjsEmploymentDeductionRupiah: 25000 }));
   });
 
   it('mengimpor pratinjau Excel lalu memakai hanya baris siap sebagai input draft', async () => {

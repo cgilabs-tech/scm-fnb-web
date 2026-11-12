@@ -1,6 +1,7 @@
 import { StatusChip } from '../../shared/StatusChip';
 import { formatDate, formatMoney, formatTimestamp, humanize } from '../../shared/format';
 import type { ColumnSpec } from './registry';
+import { settingLabel, settingValueLabel } from '../fondasi/setting-catalog';
 
 export function formatCell(value: unknown, format?: ColumnSpec['format'], field?: string) {
   if (format === 'money') return formatMoney(value);
@@ -9,6 +10,9 @@ export function formatCell(value: unknown, format?: ColumnSpec['format'], field?
   if (format === 'status') return <StatusChip value={value} />;
   if (format === 'decimal') return value === null || value === undefined || value === '' ? 'Belum ada data' : String(value);
   if (format === 'ingredientCategory') return value === 'MENTAH' ? 'Bahan Mentah' : value === 'SIAP_SAJI' ? 'Siap Saji' : humanize(value);
+  if (format === 'ingredientGroup') return value === 'BAHAN' ? 'Bahan Pokok' : value === 'BUMBU' ? 'Bumbu' : humanize(value);
+  if (format === 'settingName') return settingLabel(value);
+  if (format === 'settingValue') return settingValueLabel(value);
   if (format === 'portionAllocations') {
     if (!Array.isArray(value) || value.length === 0) return 'Belum ada data';
     return value.map((item) => {

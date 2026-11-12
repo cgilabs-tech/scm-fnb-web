@@ -46,6 +46,24 @@ describe('OperationalPage row actions', () => {
     expect(screen.createLabel).toBe('Tambah kelompok penerima');
     expect(screen.updateLabel).toBe('Perbarui data penerima');
   });
+  it('menghilangkan Siklus Menu dan menjadikan jadwal lampau baca-saja', async () => {
+    expect(screens.some((candidate) => candidate.key === 'siklus-menu')).toBe(false);
+    const schedule = screens.find((candidate) => candidate.key === 'jadwal-menu')!;
+    const elevated: RolePermissions = { ...permissions, menu: ['V', 'I', 'A'] };
+    useSession.setState({ accessToken: 'token', user: { id: 'pg', name: 'PG', username: 'pg', role: 'PG', permissions: elevated } });
+    list.mockResolvedValue({ items: [{ id: 'schedule-1', nama: 'Jadwal lama', status: 'DISETUJUI', recordStatus: 'DISETUJUI', statusPeriode: 'RIWAYAT', tanggalMulai: '2026-01-01', tanggalSelesai: '2026-01-31', version: 2 }], total: 1, limit: 10, offset: 0 });
+    renderPage(schedule);
+    await userEvent.selectOptions(screen.getByLabelText('Filter periode jadwal'), 'RIWAYAT');
+    await waitFor(() => {
+      const [, params] = list.mock.calls.at(-1) as [string, URLSearchParams];
+      expect(params.get('periode')).toBe('RIWAYAT');
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Buka aksi untuk Jadwal lama' }));
+    expect(screen.getByRole('menuitem', { name: 'Lihat detail' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Perbarui jadwal' })).not.toBeInTheDocument();
+    expect(screen.getByText('Periode telah selesai. Jadwal tersimpan sebagai riwayat baca-saja.')).toBeInTheDocument();
+  });
   it('memetakan verifikasi PG dan penutupan KS ke capability serta status yang benar', () => {
     const waste = screens.find((candidate) => candidate.key === 'sisa-pangan')!;
     const findings = screens.find((candidate) => candidate.key === 'pembinaan')!;
@@ -70,6 +88,18 @@ describe('OperationalPage row actions', () => {
     expect(screen.queryByRole('menuitem', { name: 'Verifikasi' })).not.toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Koreksi' })).not.toBeInTheDocument();
   });
+  it('tidak meminta ID kegiatan produksi saat relasi authoritative belum tersedia', async () => {
+    const mutationScreen = screens.find((candidate) => candidate.key === 'mutasi')!;
+    const elevated: RolePermissions = { ...permissions, gudang: ['V', 'I'] };
+    useSession.setState({ accessToken: 'token', user: { id: 'gd', name: 'Gudang', username: 'gd', role: 'GD', permissions: elevated } });
+    list.mockResolvedValueOnce({ items: [{ id: 'mutation-1', waktu: '2026-11-10T01:00:00Z', bahanNama: 'Beras', batch: 'BATCH-001', jenis: 'KELUAR_PRODUKSI', jumlah: '1.000', sumberTransaksi: 'Kegiatan produksi' }], total: 1, limit: 10, offset: 0 });
+
+    renderPage(mutationScreen);
+
+    expect(await screen.findByText(/Pencatatan keluar produksi manual belum tersedia/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Keluar produksi/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/ID kegiatan produksi/i)).not.toBeInTheDocument();
+  });
   it('menampilkan label perbarui yang ramah pengguna untuk data penerima', async () => {
     const recipientScreen = screens.find((candidate) => candidate.key === 'penerima')!;
     list.mockResolvedValueOnce({ items: [{ id: 'recipient-1', kelompok: 'SMP', status: 'AKTIF', version: 1 }], total: 1, limit: 10, offset: 0 });
@@ -77,6 +107,34 @@ describe('OperationalPage row actions', () => {
     renderPage(recipientScreen);
     await user.click(await screen.findByRole('button', { name: 'Buka aksi untuk SMP' }, { timeout: 5000 }));
     expect(screen.getByRole('menuitem', { name: 'Perbarui data penerima' })).toBeInTheDocument();
+  });
+  it('menampilkan setting sebagai baris tetap dan hanya menyediakan aksi atur nilai', async () => {
+    const settingScreen = screens.find((candidate) => candidate.key === 'setting')!;
+    const elevated: RolePermissions = { ...permissions, setting: ['V', 'U'] };
+    useSession.setState({ accessToken: 'token', user: { id: 'ks', name: 'KS', username: 'ks', role: 'KS', permissions: elevated } });
+    list.mockResolvedValueOnce({ items: [{ id: 'setting-service-days', key: 'serviceDays', nama: 'Hari layanan', kegunaan: 'Menentukan hari layanan dapur.', value: undefined, version: 0, status: 'BELUM_DITETAPKAN' }], total: 1, limit: 10, offset: 0 });
+    const user = userEvent.setup();
+    renderPage(settingScreen);
+
+    expect(await screen.findByText('Menentukan hari layanan dapur.')).toBeInTheDocument();
+    expect(screen.getByText('Belum ditetapkan')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Perubahan setting/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Buka aksi untuk Hari layanan' }));
+    expect(screen.getByRole('menuitem', { name: 'Atur nilai' })).toBeInTheDocument();
+  });
+  it('menempatkan stok minimum per bahan pada pengelolaan Gudang', async () => {
+    const stockScreen = screens.find((candidate) => candidate.key === 'stock-minimum')!;
+    const elevated: RolePermissions = { ...permissions, setting: ['V', 'U'] };
+    useSession.setState({ accessToken: 'token', user: { id: 'ks', name: 'KS', username: 'ks', role: 'KS', permissions: elevated } });
+    list.mockResolvedValueOnce({ items: [{ id: 'stock-minimum-bahan-1', key: 'stockMinimum:00000000-0000-4000-8000-000000000001', kodeInternal: 'BHN-001', bahanNama: 'Beras', value: undefined, version: 0, status: 'BELUM_DITETAPKAN' }], total: 1, limit: 10, offset: 0 });
+    const user = userEvent.setup();
+    renderPage(stockScreen);
+
+    expect(stockScreen.group).toBe('Gudang');
+    expect(await screen.findByText('Beras')).toBeInTheDocument();
+    expect(screen.getByText('Belum ditetapkan')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Buka aksi untuk Beras' }));
+    expect(screen.getByRole('menuitem', { name: 'Atur stok minimum' })).toBeInTheDocument();
   });
   it('membuka daftar aksi langsung dari ikon tiga titik tanpa selection bar', async () => {
     renderPage(config, '/recipient?status=AKTIF');

@@ -69,9 +69,22 @@ describe('ExpenditureCategoryPage', () => {
     render(<QueryClientProvider client={client()}><ExpenditureCategoryPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Ubah' }));
     expect(await screen.findByRole('option', { name: 'BAHAN_BAKU — Bahan Baku · v1' })).toBeVisible();
-    expect(screen.getByRole('combobox', { name: /Komponen dana aktif/ })).toHaveValue(record.fundComponentVersionId);
+    expect(screen.getByRole('combobox', { name: /Peruntukan dana aktif/ })).toHaveValue(record.fundComponentVersionId);
     expect(screen.queryByPlaceholderText(/UUID/i)).not.toBeInTheDocument();
     expect(fetchMock.mock.calls[1][0]).toContain('/keuangan/komponen-dana?limit=50&offset=0&status=AKTIF');
+  });
+
+  it('tidak menampilkan UUID komponen dana pada tabel dan detail', async () => {
+    useSession.getState().setSession('token', { id: 'pk', name: 'Pengawas Keuangan', username: 'pk', role: 'PK', permissions: allResources });
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => String(input).includes('/riwayat') || String(input).includes('/keputusan')
+      ? new Response(JSON.stringify([]), { status: 200 })
+      : new Response(JSON.stringify({ items: [record], total: 1, limit: 10, offset: 0 }), { status: 200 }));
+    render(<QueryClientProvider client={client()}><ExpenditureCategoryPage /></QueryClientProvider>);
+    await screen.findByText('BAHAN_PANGAN');
+    expect(screen.queryByText(record.fundComponentVersionId!)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Detail' }));
+    expect(await screen.findByText('Sudah terpetakan')).toBeVisible();
+    expect(screen.queryByText(record.fundComponentVersionId!)).not.toBeInTheDocument();
   });
 
   it('menautkan bukti typed parent-scoped sebelum mengajukan BIAYA_LAINNYA', async () => {
@@ -81,8 +94,8 @@ describe('ExpenditureCategoryPage', () => {
     render(<QueryClientProvider client={client()}><ExpenditureCategoryPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Bukti' }));
     const evidenceDialog = await screen.findByRole('dialog', { name: /Bukti Finance/ });
-    fireEvent.change(await within(evidenceDialog).findByLabelText('Jenis bukti *'), { target: { value: evidenceType.id } });
-    fireEvent.change(await within(evidenceDialog).findByLabelText('Sumber kas authoritative *'), { target: { value: cashSource.id } });
+    fireEvent.change(await within(evidenceDialog).findByLabelText('Jenis dokumen bukti *'), { target: { value: evidenceType.id } });
+    fireEvent.change(await within(evidenceDialog).findByLabelText('Tempat penyimpanan dana authoritative *'), { target: { value: cashSource.id } });
     fireEvent.change(within(evidenceDialog).getByLabelText('Nomor eksternal *'), { target: { value: 'TRF-0001' } });
     const file = new File([new TextEncoder().encode('%PDF-1.4\n%%EOF\n')], 'bukti.pdf', { type: 'application/pdf' });
     fireEvent.change(within(evidenceDialog).getByLabelText(/File bukti/), { target: { files: [file] } });
@@ -106,8 +119,8 @@ describe('ExpenditureCategoryPage', () => {
     render(<QueryClientProvider client={client()}><ExpenditureCategoryPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Bukti' }));
     const evidenceDialog = await screen.findByRole('dialog', { name: /Bukti Finance/ });
-    fireEvent.change(await within(evidenceDialog).findByLabelText('Jenis bukti *'), { target: { value: evidenceType.id } });
-    fireEvent.change(await within(evidenceDialog).findByLabelText('Sumber kas authoritative *'), { target: { value: cashSource.id } });
+    fireEvent.change(await within(evidenceDialog).findByLabelText('Jenis dokumen bukti *'), { target: { value: evidenceType.id } });
+    fireEvent.change(await within(evidenceDialog).findByLabelText('Tempat penyimpanan dana authoritative *'), { target: { value: cashSource.id } });
     fireEvent.change(within(evidenceDialog).getByLabelText('Nomor eksternal *'), { target: { value: 'TRF-BESAR' } });
     const file = new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'terlalu-besar.pdf', { type: 'application/pdf' });
     fireEvent.change(within(evidenceDialog).getByLabelText(/File bukti/), { target: { files: [file] } });

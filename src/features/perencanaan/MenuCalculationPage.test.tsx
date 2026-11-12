@@ -1,0 +1,186 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MenuCalculation, RolePermissions } from '../../lib/contract';
+import { useSession } from '../../lib/session';
+import { MenuCalculationPage } from './MenuCalculationPage';
+
+const scheduleId = '10000000-0000-4000-8000-000000000001';
+const snapshotId = '20000000-0000-4000-8000-000000000001';
+const schedule = { id: scheduleId, nama: 'Jadwal sintetis', version: 3, recordStatus: 'DISETUJUI', items: [{ tanggalLayanan: '2099-08-03' }] };
+const calculation: MenuCalculation = {
+  id: snapshotId, version: 2, status: 'TERCATAT', snapshotStatus: 'TERSIMPAN', jadwalMenuId: scheduleId, jadwalMenuVersi: 3,
+  tanggalLayanan: ['2099-08-03'], jumlahPorsiTotal: 3, labelHarga: 'Estimasi—belum direview Keuangan',
+  alokasiPorsi: [{ profilPorsiId: '30000000-0000-4000-8000-000000000001', kode: 'KECIL', nama: 'Porsi kecil', jumlahPorsi: 3, sumber: 'MASTER_PENERIMA', paguStatus: 'LENGKAP', paguRupiahPerPorsi: '15000', paguTotalRupiah: '45000', targetGiziStatus: 'BELUM_LENGKAP' }],
+  items: [{ bahanId: '40000000-0000-4000-8000-000000000001', bahanNama: 'Beras sintetis', bahanVersi: 1, kebutuhanBersihGram: '120.000', kebutuhanKotorGram: '150.000', kebutuhanBufferGram: '3.000', kebutuhanDenganBufferGram: '153.000', kebutuhanPoGram: '153.000', bufferPersen: '2', bufferSumber: 'SETTING_AKTIF', estimasiBiaya: { status: 'LENGKAP', hargaRupiahPerSatuan: '14800', satuanHarga: 'kg', gramPerSatuan: '1000', biayaDasarExactRupiah: '2220.000000', biayaBufferExactRupiah: '44.400000', biayaTotalExactRupiah: '2264.400000', biayaDibulatkanRupiah: null, statusPembulatan: 'BELUM_DITETAPKAN' } }],
+  rencanaBelanja: [], kandunganGizi: { energiKkal: { value: '420.000', unit: 'KKAL', complete: true }, proteinG: { value: null, unit: 'G', complete: false } },
+  rabAwal: { status: 'LENGKAP', label: 'Estimasi—belum direview Keuangan', biayaDasarExactRupiah: '2220.000000', biayaBufferExactRupiah: '44.400000', biayaTotalExactRupiah: '2264.400000', biayaDibulatkanRupiah: null, selisihPembulatanRupiah: null, statusPembulatan: 'BELUM_DITETAPKAN' },
+  perbandinganPagu: { status: 'DALAM_PAGU', paguTotalRupiah: '45000', estimasiBiayaExactRupiah: '2264.400000', selisihExactRupiah: '42735.600000' },
+  snapshotReferensi: { jadwal: { id: scheduleId, versi: 3, data: schedule }, menu: [], resep: [], bahan: [], profilPorsi: [], penerima: [], sumberPenerima: 'MASTER_PENERIMA' },
+};
+
+function response(body: unknown, status = 200) { return Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })); }
+function setup(permissions: RolePermissions, options: { saved?: MenuCalculation; approvedFoodCost?: boolean; scheduleDate?: string; scheduleError?: boolean; calculateStatus?: number; delayed?: boolean; noSchedules?: boolean } = {}) {
+  const activeSchedule = { ...schedule, items: [{ tanggalLayanan: options.scheduleDate ?? '2099-08-03' }] };
+  const saved = options.saved ? { ...options.saved, tanggalLayanan: [options.scheduleDate ?? options.saved.tanggalLayanan[0]] } : undefined;
+  useSession.getState().setSession('token', { id: 'user', name: 'Pengguna sintetis', username: 'synthetic', role: 'PG', permissions });
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+    const url = String(input);
+    if (options.delayed) return new Promise(() => undefined);
+    if (url.includes('/perencanaan/jadwal-menu?')) return options.scheduleError
+      ? response({ statusCode: 403, code: 'TIDAK_DIIZINKAN', message: 'Ditolak', details: [], traceId: 'trace-synthetic' }, 403)
+      : response({ items: options.noSchedules ? [] : [activeSchedule], total: options.noSchedules ? 0 : 1, limit: 50, offset: 0 });
+    if (url.includes('/pengadaan/kalkulasi-menu?')) return response({ items: saved ? [saved] : [], total: saved ? 1 : 0, limit: 50, offset: 0 });
+    if (url.includes(`/pengadaan/kalkulasi-menu/${snapshotId}`)) return response(saved ?? calculation);
+    if (url.includes('/perencanaan/food-cost?')) return response({
+      items: options.approvedFoodCost ? [{
+        id: '50000000-0000-4000-8000-000000000001', snapshotKalkulasiId: snapshotId,
+        reviewTerbaru: { proyeksiFinal: {
+          status: 'DISETUJUI_FINANCE', sumber: 'REVIEW_FOOD_COST_FINANCE', reviewId: '60000000-0000-4000-8000-000000000001', proposalId: '50000000-0000-4000-8000-000000000001',
+          rabFinal: { status: 'LENGKAP', label: 'Food cost final—disetujui Finance', biayaDasarExactRupiah: '2950.000000', biayaBufferExactRupiah: '50.000000', biayaTotalExactRupiah: '3000.000000', biayaDibulatkanRupiah: null, selisihPembulatanRupiah: null, statusPembulatan: 'BELUM_DITETAPKAN' },
+          perbandinganPaguFinal: { status: 'DALAM_PAGU', paguTotalRupiah: '45000', biayaFinalExactRupiah: '3000.000000', selisihExactRupiah: '42000.000000' },
+        } },
+      }] : [], total: options.approvedFoodCost ? 1 : 0, limit: 1, offset: 0,
+    });
+    if (url.includes('/pengadaan/kebutuhan/hitung')) return options.calculateStatus
+      ? response({ statusCode: options.calculateStatus, code: 'TIDAK_DIIZINKAN', message: 'Ditolak', details: [], traceId: 'trace-calculate' }, options.calculateStatus)
+      : response({ ...calculation, id: '', snapshotStatus: undefined });
+    if (url.includes('/pengadaan/kalkulasi-menu/snapshot')) return response(calculation, 201);
+    return response({ items: [], total: 0, limit: 50, offset: 0 });
+  });
+  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><MenuCalculationPage /></QueryClientProvider>);
+}
+
+describe('MenuCalculationPage', () => {
+  beforeEach(() => { vi.restoreAllMocks(); useSession.getState().clear(); });
+
+  it('menghitung otomatis setelah jadwal dan tanggal tersedia', async () => {
+    setup({ menu: ['V', 'I'], rab: ['V'] });
+    await waitFor(() => expect(screen.getByLabelText(/Tanggal layanan/)).toHaveValue('2099-08-03'));
+    expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
+    expect(screen.getByText('Belum ditetapkan')).toBeVisible();
+    expect(screen.getByText('Estimasi—belum direview Keuangan')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Simpan snapshot' })).toBeEnabled();
+    const call = vi.mocked(globalThis.fetch).mock.calls.find(([url]) => String(url).endsWith('/pengadaan/kebutuhan/hitung'));
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ data: { jadwalMenuId: scheduleId, tanggalLayanan: '2099-08-03', items: [] } });
+  });
+
+  it('tetap dapat meminta hitung ulang secara manual', async () => {
+    setup({ menu: ['V', 'I'], rab: ['V'] });
+    expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
+    const callsBefore = vi.mocked(globalThis.fetch).mock.calls.filter(([url]) => String(url).endsWith('/pengadaan/kebutuhan/hitung')).length;
+    fireEvent.click(screen.getByRole('button', { name: 'Hitung ulang' }));
+    expect(await screen.findByText('Kalkulasi server berhasil diperbarui. Hasil ini belum tersimpan sebagai versi.')).toBeVisible();
+    const callsAfter = vi.mocked(globalThis.fetch).mock.calls.filter(([url]) => String(url).endsWith('/pengadaan/kebutuhan/hitung')).length;
+    expect(callsAfter).toBe(callsBefore + 1);
+  });
+
+  it('menerapkan buffer per bahan beserta alasan melalui kalkulasi backend', async () => {
+    setup({ menu: ['V', 'I'], rab: ['V'] });
+    expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: 'Resep & bahan' }));
+    fireEvent.change(screen.getByLabelText('Buffer baru Beras sintetis'), { target: { value: '5.5' } });
+    expect(screen.getByLabelText('Keterangan buffer Beras sintetis')).not.toBeRequired();
+    fireEvent.change(screen.getByLabelText('Keterangan buffer Beras sintetis'), { target: { value: 'Susut saat pencucian' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Terapkan buffer' }));
+
+    await waitFor(() => {
+      const calls = vi.mocked(globalThis.fetch).mock.calls.filter(([url]) => String(url).endsWith('/pengadaan/kebutuhan/hitung'));
+      expect(JSON.parse(String(calls.at(-1)?.[1]?.body))).toEqual({ data: { jadwalMenuId: scheduleId, tanggalLayanan: '2099-08-03', items: [{ bahanId: '40000000-0000-4000-8000-000000000001', bufferPercent: '5.5', bufferReason: 'Susut saat pencucian' }] } });
+    });
+    expect(await screen.findByText('Buffer diterapkan dan hasil kalkulasi telah diperbarui.')).toBeVisible();
+    expect(screen.queryByText('Buffer per bahan diterapkan dan kalkulasi sedang diperbarui oleh server.')).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Simpan snapshot' }));
+    await waitFor(() => {
+      const saveCall = vi.mocked(globalThis.fetch).mock.calls.find(([url]) => String(url).endsWith('/pengadaan/kalkulasi-menu/snapshot'));
+      expect(JSON.parse(String(saveCall?.[1]?.body))).toEqual({ data: { jadwalMenuId: scheduleId, tanggalLayanan: '2099-08-03', items: [{ bahanId: '40000000-0000-4000-8000-000000000001', bufferPercent: '5.5', bufferReason: 'Susut saat pencucian' }] } });
+    });
+  });
+
+  it('menerima override buffer tanpa keterangan', async () => {
+    setup({ menu: ['V', 'I'], rab: ['V'] });
+    expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: 'Resep & bahan' }));
+    fireEvent.change(screen.getByLabelText('Buffer baru Beras sintetis'), { target: { value: '4' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Terapkan buffer' }));
+    await waitFor(() => {
+      const calls = vi.mocked(globalThis.fetch).mock.calls.filter(([url]) => String(url).endsWith('/pengadaan/kebutuhan/hitung'));
+      expect(JSON.parse(String(calls.at(-1)?.[1]?.body))).toEqual({ data: { jadwalMenuId: scheduleId, tanggalLayanan: '2099-08-03', items: [{ bahanId: '40000000-0000-4000-8000-000000000001', bufferPercent: '4' }] } });
+    });
+  });
+
+  it('membuka snapshot historis sebagai baca-saja', async () => {
+    const historical = { ...calculation, tanggalLayanan: ['2000-01-01'], operationalDate: '2000-01-01' };
+    setup({ menu: ['V', 'I'], rab: ['V'] }, { saved: historical, scheduleDate: '2000-01-01' });
+    expect(await screen.findByText('Snapshot tersimpan · Versi 2')).toBeVisible();
+    expect(screen.queryByLabelText('Snapshot tersimpan')).not.toBeInTheDocument();
+    expect(await screen.findByText(/Periode lampau bersifat baca-saja/)).toBeVisible();
+    expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Simpan snapshot' })).toBeDisabled();
+    expect(screen.getByText('3', { selector: '.calculation-kpis strong' })).toBeVisible();
+  });
+
+  it('memakai food cost final Finance untuk KPI snapshot yang telah disetujui', async () => {
+    setup({ menu: ['V'], rab: ['V'], foodCost: ['V'] }, { saved: calculation, approvedFoodCost: true });
+    expect(await screen.findByText('Snapshot tersimpan · Versi 2')).toBeVisible();
+    expect(await screen.findByText('Food cost final Finance')).toBeVisible();
+    expect(screen.getByText('Rp 3.000')).toBeVisible();
+    expect(screen.getByText('DISETUJUI FINANCE')).toBeVisible();
+    expect(screen.queryByText('Rp 2.264,4')).not.toBeInTheDocument();
+    await waitFor(() => expect(vi.mocked(globalThis.fetch).mock.calls.some(([url]) => String(url).includes(`snapshotKalkulasiId=${snapshotId}`))).toBe(true));
+  });
+
+  it('menampilkan koreksi hanya untuk capability verifikasi RAB pada snapshot tersimpan', async () => {
+    setup({ menu: ['V'], rab: ['V', 'K'], lampiranFinance: ['I'] }, { saved: calculation });
+    expect(await screen.findByText('Snapshot tersimpan · Versi 2')).toBeVisible();
+    expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Food cost' }));
+    fireEvent.click(await screen.findByRole('button', { name: '+ Koreksi Finance' }));
+    expect(screen.getByRole('heading', { name: 'Koreksi estimasi food cost' })).toBeVisible();
+    expect(screen.getByText('Koreksi disimpan append-only dan tidak mengubah Resep maupun gramasi.')).toBeVisible();
+    expect(screen.getAllByText('- Inputan bertanda', { exact: false })).toHaveLength(2);
+    await waitFor(() => expect(vi.mocked(globalThis.fetch).mock.calls.some(([url]) => String(url).includes(`/keuangan/kalkulasi-menu/${snapshotId}/koreksi`))).toBe(true));
+  });
+
+  it('menampilkan loading workspace dengan aria-live', () => {
+    setup({ menu: ['V'], rab: ['V'] }, { delayed: true });
+    expect(screen.getByRole('status')).toHaveTextContent('Memuat workspace kalkulasi...');
+  });
+
+  it('membedakan empty state dari nilai nol', async () => {
+    setup({ menu: ['V'], rab: ['V'] }, { noSchedules: true });
+    expect(await screen.findByText('Pilih jadwal dan tanggal layanan')).toBeVisible();
+    expect(screen.getByText(/Kalkulasi akan muncul otomatis/)).toBeVisible();
+  });
+
+  it('menampilkan denied state dan traceId dari backend', async () => {
+    setup({ menu: ['V'], rab: ['V'] }, { scheduleError: true });
+    expect(await screen.findByText('Anda tidak memiliki izin untuk tindakan ini.')).toBeVisible();
+    expect(screen.getByText('Referensi dukungan: trace-synthetic')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Coba lagi' })).toBeVisible();
+  });
+
+  it('menampilkan BELUM_LENGKAP dan tidak mengubahnya menjadi nol', async () => {
+    const incomplete = { ...calculation, rabAwal: { ...calculation.rabAwal!, status: 'BELUM_LENGKAP', biayaDasarExactRupiah: null, biayaBufferExactRupiah: null, biayaTotalExactRupiah: null }, perbandinganPagu: { status: 'BELUM_LENGKAP', paguTotalRupiah: null, estimasiBiayaExactRupiah: null, selisihExactRupiah: null } };
+    setup({ menu: ['V'], rab: ['V'] }, { saved: incomplete });
+    expect(await screen.findByText('Snapshot tersimpan · Versi 2')).toBeVisible();
+    expect(await screen.findAllByText('Belum tersedia')).toHaveLength(2);
+    expect(screen.getAllByText('BELUM LENGKAP').length).toBeGreaterThan(0);
+  });
+
+  it('menyimpan snapshot melalui backend dan menampilkan versi hasil server', async () => {
+    setup({ menu: ['V', 'I'], rab: ['V'] });
+    await screen.findByText('Rp 2.264,4');
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan snapshot' }));
+    expect(await screen.findByText('Snapshot versi 2 berhasil disimpan.')).toBeVisible();
+    const call = vi.mocked(globalThis.fetch).mock.calls.find(([url]) => String(url).endsWith('/pengadaan/kalkulasi-menu/snapshot'));
+    expect(call?.[1]?.method).toBe('POST');
+    expect(new Headers(call?.[1]?.headers).get('idempotency-key')).toBeTruthy();
+  });
+
+  it('menangani backend denial saat kalkulasi tanpa menampilkan hasil palsu', async () => {
+    setup({ menu: ['V'], rab: ['V'] }, { calculateStatus: 403 });
+    expect(await screen.findByText('Anda tidak memiliki izin untuk tindakan ini.')).toBeVisible();
+    expect(screen.getByText('Pilih jadwal dan tanggal layanan')).toBeVisible();
+  });
+});

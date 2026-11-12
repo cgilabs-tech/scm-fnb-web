@@ -51,7 +51,7 @@ it('shows reference names without exposing their database ids', async () => {
   expect(screen.queryByText(ingredientId)).not.toBeInTheDocument();
 });
 
-it.each(['menu', 'siklus-menu', 'jadwal-menu'])('menampilkan riwayat versi untuk objek planning %s', async (key) => {
+it.each(['menu', 'jadwal-menu'])('menampilkan riwayat versi untuk objek planning %s', async (key) => {
   const record = {
     id: `record-${key}`,
     nama: `Demo ${key}`,
@@ -71,6 +71,49 @@ it.each(['menu', 'siklus-menu', 'jadwal-menu'])('menampilkan riwayat versi untuk
   expect(await screen.findByRole('heading', { name: 'Riwayat versi' })).toBeInTheDocument();
   expect(await screen.findByText('Versi 1')).toBeInTheDocument();
   expect(history).toHaveBeenCalledWith(config.endpoint, record.id, expect.any(AbortSignal));
+});
+
+it('menampilkan detail Menu yang ringkas tanpa ID teknis dan tanggal metadata', async () => {
+  const recipeId = '4da65f41-2222-4444-8888-a16082351111';
+  const menu = {
+    id: 'menu-1', nama: 'Menu Ayam Pisang', status: 'DISETUJUI', version: 2,
+    dibuatPada: '2026-11-09T12:17:26.682Z', diperbaruiPada: '2026-11-09T12:17:26.700Z',
+    hidangan: [{ resepId: recipeId, resepNama: 'Nasi Putih', resepVersi: 2 }],
+  };
+  vi.spyOn(resourceApi, 'detail').mockResolvedValue(menu);
+  vi.spyOn(resourceApi, 'history').mockResolvedValue([]);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const config = screens.find((item) => item.key === 'menu')!;
+
+  render(<QueryClientProvider client={client}><RecordDetail screen={config} record={menu} onClose={() => undefined} /></QueryClientProvider>);
+
+  expect(await screen.findByText('Resep dalam menu')).toBeInTheDocument();
+  expect(screen.getByText('Nasi Putih')).toBeInTheDocument();
+  expect(screen.getAllByText('Versi 2')).toHaveLength(2);
+  expect(screen.getByText('Nasi Putih').closest('ul')).toHaveClass('menu-recipe-list');
+  expect(screen.getByText('Nasi Putih').closest('.detail-array-item')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Nasi Putih/ })).toBeInTheDocument();
+  expect(screen.queryByText(recipeId)).not.toBeInTheDocument();
+  expect(screen.queryByText('Dibuat pada')).not.toBeInTheDocument();
+  expect(screen.queryByText('Diperbarui pada')).not.toBeInTheDocument();
+  expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+});
+
+it('membuka detail Resep saat baris resep pada detail Menu diklik', async () => {
+  const menu = { id: 'menu-1', nama: 'Menu Nasi', status: 'DISETUJUI', version: 1, hidangan: [{ resepId: 'recipe-1', resepNama: 'Nasi Putih', resepVersi: 3 }] };
+  const recipe = { id: 'recipe-1', nama: 'Nasi Putih', status: 'DISETUJUI', version: 3, ingredients: [{ bahanNama: 'Beras', gramBersihKecil: '50.000' }] };
+  const detail = vi.spyOn(resourceApi, 'detail').mockImplementation(async (endpoint) => endpoint === '/perencanaan/resep' ? recipe : menu);
+  vi.spyOn(resourceApi, 'history').mockResolvedValue([]);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const config = screens.find((item) => item.key === 'menu')!;
+  const user = userEvent.setup();
+
+  render(<QueryClientProvider client={client}><RecordDetail screen={config} record={menu} onClose={() => undefined} /></QueryClientProvider>);
+  await user.click(await screen.findByRole('button', { name: /Nasi Putih/ }));
+
+  expect(await screen.findByRole('heading', { name: 'Nasi Putih' })).toBeInTheDocument();
+  expect(await screen.findByText('Beras')).toBeInTheDocument();
+  expect(detail).toHaveBeenCalledWith('/perencanaan/resep', 'recipe-1', expect.any(AbortSignal));
 });
 
 it('menampilkan histori bahan dari layar Kandungan Gizi', async () => {
@@ -110,11 +153,12 @@ it('menampilkan sumber transaksi mutasi yang jelas tanpa memanggil endpoint deta
   await user.click(screen.getByRole('tab', { name: 'Sumber transaksi' }));
   expect(screen.getByText('Kegiatan produksi')).toBeInTheDocument();
   expect(screen.getByText('Pengeluaran bahan untuk kegiatan produksi batch MASAK-001.')).toBeInTheDocument();
-  expect(screen.getByText('ID referensi teknis')).toBeInTheDocument();
+  expect(screen.queryByText('ID referensi teknis')).not.toBeInTheDocument();
+  expect(screen.queryByText(mutation.referensiId)).not.toBeInTheDocument();
   expect(detail).not.toHaveBeenCalled();
 });
 
-it('menjelaskan ID relasi teknis pada halaman lain dan mengutamakan keterangan yang tersedia', () => {
+it('menyembunyikan ID relasi teknis pada halaman lain dan mengutamakan keterangan yang tersedia', () => {
   const correction = {
     id: 'correction-1', tanggal: '2026-07-14', titik: 'PENYAJIAN_PANAS', tindakan: 'Pemanasan ulang',
     logSuhuId: 'temperature-1', status: 'DITUTUP',
@@ -126,4 +170,19 @@ it('menjelaskan ID relasi teknis pada halaman lain dan mengutamakan keterangan y
 
   expect(screen.getByText('Penyajian panas')).toBeInTheDocument();
   expect(screen.queryByText('temperature-1')).not.toBeInTheDocument();
+});
+
+it('menampilkan fallback aman untuk relasi terkonfigurasi tanpa label', async () => {
+  const invoiceId = '4da65f41-2222-4444-8888-a16082351111';
+  const creditNote = { id: 'credit-note-1', nomor: 'CN-001', status: 'MENUNGGU_PERSETUJUAN', invoiceId };
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const config = {
+    ...screens.find((item) => item.key === 'nota-kredit')!,
+    detail: { titleKey: 'nomor', tabs: [{ key: 'ringkasan', label: 'Ringkasan', fields: ['invoiceId'] }] },
+  };
+
+  render(<QueryClientProvider client={client}><RecordDetail screen={config} record={creditNote} onClose={() => undefined} /></QueryClientProvider>);
+
+  expect(screen.getByText('Referensi belum tersedia')).toBeInTheDocument();
+  expect(screen.queryByText(invoiceId)).not.toBeInTheDocument();
 });

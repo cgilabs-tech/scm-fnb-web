@@ -48,6 +48,8 @@ export const queryKeys = {
   payrollSlipTemplates: ['keuangan', 'payroll', 'template-slip'] as const,
   payrollSlipReadiness: (id: string) => ['keuangan', 'payroll', id, 'slip', 'readiness'] as const,
   payrollSlips: (id: string) => ['keuangan', 'payroll', id, 'slip'] as const,
+  attendance: (params: object) => ['keuangan', 'absensi', params] as const,
+  attendanceSummary: (periodStart: string, periodEnd: string) => ['keuangan', 'absensi', 'rekap', periodStart, periodEnd] as const,
   financeEvidenceTypes: (status = 'SEMUA') => ['keuangan', 'jenis-bukti', status] as const,
   financeEvidenceLinks: (kind: string, id: string) => ['keuangan', 'lampiran-finance', kind, id] as const,
   financeEvidenceSources: (kind: string, id: string, params: object) => ['keuangan', 'lampiran-finance', kind, id, 'sumber', params] as const,

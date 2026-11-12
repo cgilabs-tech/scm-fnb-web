@@ -27,7 +27,11 @@ const relationDisplayKeys: Record<string, string[]> = {
 
 const systemFields = new Set([
   'id', 'recordStatus', 'aktif', 'operationalDate', 'parentId', 'dibuatPada', 'diperbaruiPada',
+  'createdBy', 'updatedBy', 'deletedBy', 'actorId', 'penggunaId', 'sesiId', 'requestId', 'entitasId',
 ]);
+
+const opaqueReferenceFields = new Set(['referensi', 'reference', 'referensiId']);
+const missingReferenceLabel = 'Referensi belum tersedia';
 
 const sourceKeys = new Map(Object.entries(displayKeys).map(([source, replacement]) => [replacement, source]));
 
@@ -40,6 +44,10 @@ export function displayKey(field: string): string | undefined {
     ?? displayKeys[field]
     ?? (field.endsWith('Id') ? `${field.slice(0, -2)}Nama` : undefined)
     ?? (field.endsWith('_id') ? `${field.slice(0, -3)}_name` : undefined);
+}
+
+export function isTechnicalIdField(field: string): boolean {
+  return field === 'id' || field === 'ids' || /(?:Id|Ids|ID|IDs|_id|_ids)$/.test(field);
 }
 
 function displayCandidates(field: string): string[] {
@@ -57,28 +65,34 @@ export function displayValue(record: Record<string, unknown>, field: string): un
   for (const replacement of displayCandidates(field)) {
     if (available(record[replacement])) return record[replacement];
   }
+  if (field in displayKeys) return available(record[field]) ? missingReferenceLabel : undefined;
+  if (systemFields.has(field) || opaqueReferenceFields.has(field)) return undefined;
+  if (isTechnicalIdField(field)) return available(record[field]) ? missingReferenceLabel : undefined;
   if (available(record[field])) return record[field];
   const source = sourceKey(field);
-  return source ? record[source] : record[field];
+  return source && available(record[source]) ? missingReferenceLabel : record[field];
 }
 
 export function visibleEntries(record: Record<string, unknown>): Array<[string, unknown]> {
-  const entries = Object.entries(record).filter(([field, value]) => {
-    if (systemFields.has(field)) return false;
-    if (field in displayKeys) return !available(record[displayKeys[field]]);
-    if (/(?:Id|Ids|_id|_ids)$/i.test(field)) {
-      return !displayCandidates(field).some((replacement) => available(record[replacement]));
+  return Object.entries(record).flatMap(([field, value]): Array<[string, unknown]> => {
+    if (systemFields.has(field) && !(field in displayKeys)) return [];
+    if (field in displayKeys) {
+      const replacement = displayKeys[field];
+      if (available(record[replacement])) return [];
+      return available(value) ? [[replacement, missingReferenceLabel]] : [];
+    }
+    if (opaqueReferenceFields.has(field)) return [];
+    if (isTechnicalIdField(field)) {
+      if (!available(value) || displayCandidates(field).some((candidate) => available(record[candidate]))) return [];
+      const replacement = displayKey(field);
+      return replacement ? [[replacement, missingReferenceLabel]] : [];
     }
     const source = sourceKey(field);
-    if (source && !available(value) && available(record[source])) return false;
-    if (field === 'resepIds' && Array.isArray(record.hidangan)) return false;
-    if (field === 'bahan' && Array.isArray(record.ingredients)) return false;
-    return true;
+    if (source && !available(value) && available(record[source])) return [];
+    if (field === 'resepIds' && Array.isArray(record.hidangan)) return [];
+    if (field === 'bahan' && Array.isArray(record.ingredients)) return [];
+    return [[field, value]];
   });
-  const hasReadableIdentifier = entries.some(([field, value]) => available(value)
-    && /(?:nama|nomor|kode|batch|judul|kelompok|titik|tanggal|referensi)$/i.test(field));
-  if (available(record.id) && !hasReadableIdentifier) return [['id', record.id], ...entries];
-  return entries;
 }
 
 export function actorNameField(field: string): boolean {

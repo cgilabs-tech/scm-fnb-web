@@ -1,0 +1,184 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { ApiError, errorMessage, foodCostApi, menuCalculationApi, resourceApi } from '../../lib/api';
+import type { DomainRecord, MenuCalculation, MenuCalculationItem } from '../../lib/contract';
+import { can } from '../../lib/permissions';
+import { queryClient } from '../../lib/query-client';
+import { useSession } from '../../lib/session';
+import { EmptyState, ErrorState, LoadingState } from '../../shared/AsyncState';
+import { FoodCostProposalPanel } from './FoodCostProposalPanel';
+
+type Tab = 'ringkasan' | 'resep' | 'gizi' | 'biaya' | 'belanja' | 'versi';
+type BufferOption = { bahanId: string; bufferPercent: string; bufferReason?: string };
+const tabs: Array<{ key: Tab; label: string }> = [
+  { key: 'ringkasan', label: 'Ringkasan' }, { key: 'resep', label: 'Resep & bahan' }, { key: 'gizi', label: 'Gizi' },
+  { key: 'biaya', label: 'Food cost' }, { key: 'belanja', label: 'Rencana belanja' }, { key: 'versi', label: 'Versi' },
+];
+const nutrientLabels: Record<string, string> = {
+  energiKkal: 'Energi', proteinG: 'Protein', lemakG: 'Lemak', karbohidratG: 'Karbohidrat', seratG: 'Serat', abuG: 'Abu',
+  kalsiumMg: 'Kalsium', fosforMg: 'Fosfor', besiMg: 'Besi', natriumMg: 'Natrium', kaliumMg: 'Kalium', tembagaMg: 'Tembaga', sengMg: 'Seng',
+  retinolMcg: 'Retinol', betaKarotenMcg: 'Beta karoten', karotenTotalMcg: 'Karoten total', tiaminMg: 'Tiamin', riboflavinMg: 'Riboflavin', niasinMg: 'Niasin', vitaminCMg: 'Vitamin C', airG: 'Air',
+};
+
+function records(value: unknown): DomainRecord[] { return Array.isArray(value) ? value.filter((item): item is DomainRecord => Boolean(item) && typeof item === 'object' && 'id' in item) : []; }
+function objects(value: unknown): Array<Record<string, unknown>> { return Array.isArray(value) ? value.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object' && !Array.isArray(item)) : []; }
+function formatExactMoney(value: string | null | undefined): string {
+  if (value == null) return 'Belum tersedia';
+  const [whole, fraction] = value.split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const usefulFraction = fraction?.replace(/0+$/, '');
+  return `Rp ${grouped}${usefulFraction ? `,${usefulFraction}` : ''}`;
+}
+function formatTimestamp(value?: string): string { return value ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' }).format(new Date(value)) : '—'; }
+function jakartaDate(now = new Date()): string { const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now); const values = Object.fromEntries(parts.map((part) => [part.type, part.value])); return `${values.year}-${values.month}-${values.day}`; }
+function statusTone(status?: string): string { return status === 'LENGKAP' || status === 'DALAM_PAGU' || status === 'TERSIMPAN' || status === 'DISETUJUI_FINANCE' ? 'ok' : status === 'MELEBIHI_PAGU' ? 'bad' : 'warn'; }
+function Status({ value }: { value?: string }) { return <span className={`chip ${statusTone(value)}`}><span className="chip-dot" />{String(value ?? 'BELUM_LENGKAP').replaceAll('_', ' ')}</span>; }
+
+export function MenuCalculationPage() {
+  const permissions = useSession((state) => state.user?.permissions);
+  const [scheduleId, setScheduleId] = useState('');
+  const [serviceDate, setServiceDate] = useState('');
+  const [tab, setTab] = useState<Tab>('ringkasan');
+  const [result, setResult] = useState<MenuCalculation | null>(null);
+  const [feedback, setFeedback] = useState('');
+  const [bufferOptions, setBufferOptions] = useState<Record<string, BufferOption>>({});
+  const [bufferDrafts, setBufferDrafts] = useState<Record<string, { percent: string; reason: string }>>({});
+  const [selectedSnapshotId, setSelectedSnapshotId] = useState('');
+  const [calculateLive, setCalculateLive] = useState(false);
+  const [bufferUpdatePending, setBufferUpdatePending] = useState(false);
+  const [bufferUpdateStarted, setBufferUpdateStarted] = useState(false);
+  const [showCorrection, setShowCorrection] = useState(false);
+  const [correctionAmount, setCorrectionAmount] = useState('');
+  const [correctionReason, setCorrectionReason] = useState('');
+  const [evidence, setEvidence] = useState<File | null>(null);
+  const scheduleQuery = useQuery({ queryKey: ['menu-calculation', 'schedules'], queryFn: ({ signal }) => resourceApi.list('/perencanaan/jadwal-menu', new URLSearchParams({ limit: '50', offset: '0' }), signal) });
+  const snapshotQuery = useQuery({ queryKey: ['menu-calculation', 'snapshots'], queryFn: ({ signal }) => menuCalculationApi.list(signal) });
+  const selectedSchedule = scheduleQuery.data?.items.find((item) => item.id === scheduleId);
+  const scheduleDates = objects(selectedSchedule?.items).map((item) => String(item.tanggalLayanan ?? '')).filter(Boolean);
+  const latestSnapshot = snapshotQuery.data?.items
+    .filter((snapshot) => snapshot.jadwalMenuId === scheduleId && (snapshot.tanggalLayanan?.includes(serviceDate) || snapshot.operationalDate === serviceDate))
+    .sort((left, right) => Number(right.version ?? right.snapshotVersion ?? 0) - Number(left.version ?? left.snapshotVersion ?? 0))[0];
+  const currentDate = jakartaDate();
+  const historical = Boolean(serviceDate && serviceDate < currentDate);
+  const canInputMenu = can('menu', 'input', permissions);
+  const canSave = canInputMenu && !historical;
+  const canEditBuffer = canInputMenu && !historical && !selectedSnapshotId;
+  const canCorrect = can('rab', 'verify', permissions);
+  const calculationItems = Object.values(bufferOptions);
+  const bufferSignature = calculationItems.map((item) => `${item.bahanId}:${item.bufferPercent}:${item.bufferReason ?? ''}`).sort().join('|');
+
+  useEffect(() => {
+    if (!scheduleId && scheduleQuery.data?.items.length) setScheduleId(scheduleQuery.data.items.find((item) => String(item.recordStatus ?? item.status) === 'DISETUJUI')?.id ?? scheduleQuery.data.items[0].id);
+  }, [scheduleId, scheduleQuery.data]);
+  useEffect(() => { if (scheduleId && !scheduleDates.includes(serviceDate)) setServiceDate(scheduleDates[0] ?? ''); }, [scheduleId, scheduleDates.join('|'), serviceDate]);
+  useEffect(() => {
+    if (!scheduleId || !serviceDate || calculateLive || selectedSnapshotId) return;
+    setSelectedSnapshotId(latestSnapshot?.id ?? '');
+  }, [scheduleId, serviceDate, calculateLive, selectedSnapshotId, latestSnapshot?.id]);
+
+  const calculationQuery = useQuery({
+    queryKey: ['menu-calculation', 'calculate', scheduleId, serviceDate, bufferSignature],
+    queryFn: ({ signal }) => menuCalculationApi.calculate({ jadwalMenuId: scheduleId, tanggalLayanan: serviceDate, items: calculationItems }, signal),
+    enabled: Boolean(scheduleId && serviceDate && !selectedSnapshotId && snapshotQuery.isSuccess && (calculateLive || !latestSnapshot)),
+  });
+  const save = useMutation({
+    mutationFn: () => menuCalculationApi.save({ jadwalMenuId: scheduleId, tanggalLayanan: serviceDate, items: calculationItems }),
+    onSuccess: (data) => { setResult(data); setCalculateLive(false); setSelectedSnapshotId(data.id); setFeedback(`Snapshot versi ${data.version ?? 1} berhasil disimpan.`); void queryClient.invalidateQueries({ queryKey: ['menu-calculation', 'snapshots'] }); },
+    onError: (error) => setFeedback(errorMessage(error)),
+  });
+  const detailQuery = useQuery({ queryKey: ['menu-calculation', 'detail', selectedSnapshotId], queryFn: ({ signal }) => menuCalculationApi.detail(selectedSnapshotId, signal), enabled: Boolean(selectedSnapshotId) });
+  const historyQuery = useQuery({ queryKey: ['menu-calculation', 'history', selectedSnapshotId], queryFn: ({ signal }) => menuCalculationApi.history(selectedSnapshotId, signal), enabled: Boolean(selectedSnapshotId) && tab === 'versi' });
+  const correctionQuery = useQuery({ queryKey: ['menu-calculation', 'corrections', selectedSnapshotId], queryFn: ({ signal }) => menuCalculationApi.corrections(selectedSnapshotId, signal), enabled: Boolean(selectedSnapshotId) && tab === 'biaya' });
+  const correction = useMutation({
+    mutationFn: async () => {
+      if (!evidence) throw new Error('Bukti koreksi wajib dipilih.');
+      const uploaded = await menuCalculationApi.uploadEvidence(evidence);
+      return menuCalculationApi.correct(selectedSnapshotId, { koreksiBiayaExactRupiah: correctionAmount, alasan: correctionReason, buktiIds: [uploaded.id] });
+    },
+    onSuccess: () => { setShowCorrection(false); setCorrectionAmount(''); setCorrectionReason(''); setEvidence(null); setFeedback('Koreksi Finance berhasil dicatat tanpa mengubah Resep atau gramasi.'); void correctionQuery.refetch(); },
+    onError: (error) => setFeedback(errorMessage(error)),
+  });
+
+  async function recalculate() {
+    setCalculateLive(true); setSelectedSnapshotId(''); setResult(null); setFeedback('');
+    const refreshed = await calculationQuery.refetch();
+    setFeedback(refreshed.error ? errorMessage(refreshed.error) : 'Kalkulasi server berhasil diperbarui. Hasil ini belum tersimpan sebagai versi.');
+  }
+
+  function applyBuffers(items: MenuCalculationItem[]) {
+    const next = { ...bufferOptions };
+    for (const item of items) {
+      const draft = bufferDrafts[item.bahanId];
+      if (!draft) continue;
+      const percent = draft.percent.trim();
+      const reason = draft.reason.trim();
+      if (!percent) { delete next[item.bahanId]; continue; }
+      if (!/^\d+(?:\.\d+)?$/.test(percent) || Number(percent) > 100) {
+        setFeedback(`Buffer ${item.bahanNama} harus berupa angka 0 sampai 100 persen.`); return;
+      }
+      next[item.bahanId] = { bahanId: item.bahanId, bufferPercent: percent, ...(reason ? { bufferReason: reason } : {}) };
+    }
+    setResult(null); setFeedback(''); setBufferUpdateStarted(false); setBufferUpdatePending(true); setBufferOptions(next); setBufferDrafts({});
+  }
+
+  function clearCalculationSelection() {
+    setCalculateLive(false); setSelectedSnapshotId(''); setResult(null); setBufferOptions({}); setBufferDrafts({}); setBufferUpdatePending(false); setBufferUpdateStarted(false); setFeedback('');
+  }
+
+  useEffect(() => {
+    if (bufferUpdatePending && calculationQuery.isFetching) setBufferUpdateStarted(true);
+  }, [bufferUpdatePending, calculationQuery.isFetching]);
+  useEffect(() => {
+    if (!bufferUpdatePending || !bufferUpdateStarted || calculationQuery.isFetching || calculationQuery.isPending) return;
+    setBufferUpdatePending(false);
+    setBufferUpdateStarted(false);
+    setFeedback(calculationQuery.error ? errorMessage(calculationQuery.error) : 'Buffer diterapkan dan hasil kalkulasi telah diperbarui.');
+  }, [bufferUpdatePending, bufferUpdateStarted, calculationQuery.isFetching, calculationQuery.isPending, calculationQuery.dataUpdatedAt, calculationQuery.error]);
+
+  useEffect(() => { if (detailQuery.data) { setScheduleId(detailQuery.data.jadwalMenuId); setServiceDate(detailQuery.data.tanggalLayanan[0] ?? ''); } }, [detailQuery.data]);
+  const selectedSnapshot = snapshotQuery.data?.items.find((item) => item.id === selectedSnapshotId);
+  const shown = detailQuery.data ?? selectedSnapshot ?? result ?? calculationQuery.data;
+  const shownSnapshotId = shown?.snapshotStatus === 'TERSIMPAN' && shown.id ? shown.id : '';
+  const foodCostQuery = useQuery({
+    queryKey: ['food-cost', 'snapshot', shownSnapshotId],
+    queryFn: ({ signal }) => foodCostApi.bySnapshot(shownSnapshotId, signal),
+    enabled: Boolean(shownSnapshotId),
+  });
+  const approvedFoodCost = foodCostQuery.data?.items[0]?.reviewTerbaru?.proyeksiFinal;
+  const shownRab = approvedFoodCost?.status === 'DISETUJUI_FINANCE' ? approvedFoodCost.rabFinal : shown?.rabAwal;
+  const shownPagu = approvedFoodCost?.status === 'DISETUJUI_FINANCE' ? approvedFoodCost.perbandinganPaguFinal : shown?.perbandinganPagu;
+  const displayedFeedback = feedback || (calculationQuery.error ? errorMessage(calculationQuery.error) : '');
+
+  return <div className="page-stack menu-calculation-page">
+    <div className="page-heading"><div><span className="eyebrow">Perencanaan / Ahli Gizi</span><h1>Kalkulasi Menu</h1><p>Workspace satu tanggal untuk porsi, gizi, estimasi food cost HET, pagu, kebutuhan bahan, dan rencana belanja.</p></div><div className="heading-actions">{shown?.snapshotStatus && <Status value={shown.snapshotStatus} />}{shown && <button className="button" disabled={!canSave || save.isPending} onClick={() => save.mutate()}>{save.isPending ? 'Menyimpan...' : 'Simpan snapshot'}</button>}<button className="button primary" disabled={!scheduleId || !serviceDate || calculationQuery.isFetching} onClick={() => void recalculate()}>{calculationQuery.isFetching ? 'Menghitung...' : 'Hitung ulang'}</button></div></div>
+    <section className="panel calculation-controls"><div className="calculation-control-grid"><label className="field"><span>Jadwal Menu <b className="required-marker">*</b></span><select value={scheduleId} onChange={(event) => { setScheduleId(event.target.value); setServiceDate(''); clearCalculationSelection(); }}><option value="">Pilih jadwal</option>{scheduleQuery.data?.items.map((schedule) => <option key={schedule.id} value={schedule.id}>{String(schedule.nama ?? 'Nama jadwal belum tersedia')} · v{String(schedule.version ?? 1)} · {String(schedule.recordStatus ?? schedule.status ?? '')}</option>)}</select></label><label className="field"><span>Tanggal layanan <b className="required-marker">*</b></span><select value={serviceDate} onChange={(event) => { setServiceDate(event.target.value); clearCalculationSelection(); }} disabled={!scheduleId}><option value="">Pilih tanggal</option>{scheduleDates.map((date) => <option key={date} value={date}>{date}</option>)}</select></label><div className="calculation-source"><span>Hasil kalkulasi</span><strong>{selectedSnapshotId ? `Snapshot tersimpan · Versi ${shown?.version ?? shown?.snapshotVersion ?? latestSnapshot?.version ?? 1}` : 'Pratinjau belum disimpan'}</strong><small>{selectedSnapshotId ? 'Versi sebelumnya tersedia di tab Versi.' : 'Simpan snapshot untuk melanjutkan ke usulan food cost.'}</small></div><div className="calculation-source"><span>Sumber porsi</span><strong>Master penerima efektif</strong><small>Dihitung backend sesuai profil dan versi pada tanggal layanan.</small></div></div><p className="required-fields-note">- Inputan bertanda <b className="required-marker">*</b> wajib diisi.</p>{historical && <div className="inline-alert">Periode lampau bersifat baca-saja. Anda tetap dapat membuka snapshot versi lama, tetapi tidak dapat menyimpan kalkulasi baru.</div>}</section>
+    {displayedFeedback && <div className={`inline-alert ${calculationQuery.error instanceof ApiError || save.error instanceof ApiError || correction.error ? '' : 'success'}`} role="status">{displayedFeedback}</div>}
+    {(scheduleQuery.isLoading || snapshotQuery.isLoading) ? <section className="panel"><LoadingState label="Memuat workspace kalkulasi" /></section> : (scheduleQuery.error || snapshotQuery.error) ? <section className="panel"><ErrorState error={scheduleQuery.error ?? snapshotQuery.error} onRetry={() => { void scheduleQuery.refetch(); void snapshotQuery.refetch(); }} /></section> : <>
+      <section className="calculation-kpis">
+        <article><span>Total porsi</span><strong>{shown?.jumlahPorsiTotal ?? '—'}</strong><small>{shown?.alokasiPorsi?.length ?? 0} profil porsi</small></article>
+        <article><span>{approvedFoodCost?.status === 'DISETUJUI_FINANCE' ? 'Food cost final Finance' : 'Estimasi food cost HET'}</span><strong>{formatExactMoney(shownRab?.biayaTotalExactRupiah)}</strong><Status value={approvedFoodCost?.status === 'DISETUJUI_FINANCE' ? 'DISETUJUI_FINANCE' : shownRab?.status} /></article>
+        <article><span>Pagu</span><strong>{formatExactMoney(shownPagu?.paguTotalRupiah)}</strong><Status value={shownPagu?.status} /></article>
+        <article><span>Pembulatan RAB</span><strong>{shownRab?.biayaDibulatkanRupiah == null ? 'Belum ditetapkan' : formatExactMoney(String(shownRab.biayaDibulatkanRupiah))}</strong><Status value={shownRab?.statusPembulatan} /></article>
+      </section>
+      <section className="panel calculation-workspace"><div className="calculation-tabs" role="tablist">{tabs.map((item) => <button role="tab" aria-selected={tab === item.key} className={tab === item.key ? 'active' : ''} key={item.key} onClick={() => setTab(item.key)}>{item.label}</button>)}</div>
+        {!shown && calculationQuery.isPending && scheduleId && serviceDate ? <LoadingState label="Menghitung menu" /> : !shown ? <EmptyState title="Pilih jadwal dan tanggal layanan" detail="Kalkulasi akan muncul otomatis memakai penerima, profil porsi, Resep, Bahan, HET, buffer, pagu, dan target yang efektif pada tanggal layanan." /> : <div className="calculation-tab-content">
+          {tab === 'ringkasan' && <Summary calculation={shown} />}
+          {tab === 'resep' && <RecipeSnapshot calculation={shown} drafts={bufferDrafts} editable={canEditBuffer} applying={bufferUpdatePending} onDraft={(bahanId, field, value) => setBufferDrafts((current) => ({ ...current, [bahanId]: { percent: current[bahanId]?.percent ?? '', reason: current[bahanId]?.reason ?? '', [field]: value } }))} onApply={() => applyBuffers(shown.items)} />}
+          {tab === 'gizi' && <Nutrition calculation={shown} />}
+          {tab === 'biaya' && <div className="food-cost-stack"><FoodCostProposalPanel calculation={shown} /><details className="legacy-cost-estimate"><summary>Estimasi HET lama dan koreksi total</summary><Cost calculation={shown} corrections={correctionQuery.data?.items ?? []} canCorrect={canCorrect && Boolean(selectedSnapshotId)} onCorrect={() => { setCorrectionAmount(shown.rabAwal?.biayaTotalExactRupiah ?? ''); setShowCorrection(true); }} /></details></div>}
+          {tab === 'belanja' && <Shopping calculation={shown} />}
+          {tab === 'versi' && <Versions snapshots={snapshotQuery.data?.items ?? []} history={historyQuery.data ?? []} currentId={shown.id} onSelect={(id) => { setCalculateLive(false); setSelectedSnapshotId(id); setTab('ringkasan'); }} />}
+        </div>}
+      </section>
+    </>}
+    {showCorrection && <div className="dialog-backdrop"><form className="dialog" onSubmit={(event) => { event.preventDefault(); correction.mutate(); }}><div className="dialog-header"><div><span className="eyebrow">Koreksi Finance</span><h2>Koreksi estimasi food cost</h2></div><button type="button" className="icon-button" aria-label="Tutup" onClick={() => setShowCorrection(false)}>×</button></div><p className="context-note">Koreksi disimpan append-only dan tidak mengubah Resep maupun gramasi.</p><label className="field"><span>Nilai koreksi exact (rupiah) <b className="required-marker">*</b></span><input required inputMode="decimal" pattern="\d+(\.\d{1,6})?" value={correctionAmount} onChange={(event) => setCorrectionAmount(event.target.value)} /></label><label className="field"><span>Alasan <b className="required-marker">*</b></span><textarea required maxLength={500} value={correctionReason} onChange={(event) => setCorrectionReason(event.target.value)} /></label><label className="field"><span>Bukti PDF/JPEG/PNG <b className="required-marker">*</b></span><input required type="file" accept="application/pdf,image/jpeg,image/png" onChange={(event) => setEvidence(event.target.files?.[0] ?? null)} /></label><p className="required-fields-note">- Inputan bertanda <b className="required-marker">*</b> wajib diisi.</p><div className="dialog-actions"><button type="button" className="button" onClick={() => setShowCorrection(false)}>Batal</button><button className="button primary" disabled={correction.isPending}>{correction.isPending ? 'Menyimpan...' : 'Simpan koreksi'}</button></div></form></div>}
+  </div>;
+}
+
+function Summary({ calculation }: { calculation: MenuCalculation }) { return <div className="summary-layout"><section><h2>Alokasi porsi</h2><div className="allocation-list">{calculation.alokasiPorsi.map((item) => <article key={item.profilPorsiId ?? item.kode}><div><strong>{item.nama}</strong><small>{item.kode} · {item.sumber.replaceAll('_', ' ')}</small></div><b>{item.jumlahPorsi} porsi</b><Status value={item.paguStatus} /></article>)}</div></section><section><h2>Kelengkapan referensi</h2><dl className="reference-summary"><div><dt>Jadwal</dt><dd>v{calculation.jadwalMenuVersi}</dd></div><div><dt>Menu</dt><dd>{calculation.snapshotReferensi?.menu?.length ?? 0} versi</dd></div><div><dt>Resep</dt><dd>{calculation.snapshotReferensi?.resep?.length ?? 0} versi</dd></div><div><dt>Bahan</dt><dd>{calculation.items.length} item</dd></div><div><dt>Sumber penerima</dt><dd>{calculation.snapshotReferensi?.sumberPenerima?.replaceAll('_', ' ') ?? '—'}</dd></div><div><dt>Harga</dt><dd>{calculation.labelHarga}</dd></div></dl></section></div>; }
+function RecipeSnapshot({ calculation, drafts, editable, applying, onDraft, onApply }: { calculation: MenuCalculation; drafts: Record<string, { percent: string; reason: string }>; editable: boolean; applying: boolean; onDraft: (bahanId: string, field: 'percent' | 'reason', value: string) => void; onApply: () => void }) { const recipes = calculation.snapshotReferensi?.resep ?? []; return <div><div className="section-heading"><div><h2>Resep dan kebutuhan bahan</h2><p>Gramasi bersih berasal dari snapshot Resep; kebutuhan kotor memakai BDD Bahan. Buffer dapat dioverride per bahan dan selalu dihitung ulang oleh backend.</p></div>{editable && <button className="button" disabled={applying || !Object.keys(drafts).length} onClick={onApply}>{applying ? 'Menghitung ulang...' : 'Terapkan buffer'}</button>}</div><div className="snapshot-recipes">{recipes.map((recipe) => <article key={recipe.id}><strong>{String(recipe.data.nama ?? 'Nama resep belum tersedia')}</strong><span>Versi {recipe.versi}</span><small>{objects(recipe.data.ingredients ?? recipe.data.bahan).length} bahan</small></article>)}</div><ItemTable items={calculation.items} drafts={drafts} editable={editable} onDraft={onDraft} /></div>; }
+function ItemTable({ items, drafts, editable, onDraft }: { items: MenuCalculationItem[]; drafts: Record<string, { percent: string; reason: string }>; editable: boolean; onDraft: (bahanId: string, field: 'percent' | 'reason', value: string) => void }) { return <div className="table-wrap"><table className="data-table calculation-table buffer-table"><thead><tr><th>Bahan</th><th>Bersih</th><th>Kotor</th><th>Buffer</th>{editable && <><th>Buffer baru (%)</th><th>Keterangan</th></>}<th>Kebutuhan PO</th></tr></thead><tbody>{items.map((item) => { const draft = drafts[item.bahanId]; return <tr key={item.bahanId}><td data-label="Bahan"><strong>{item.bahanNama}</strong><small>v{item.bahanVersi}</small></td><td data-label="Bersih">{item.kebutuhanBersihGram} g</td><td data-label="Kotor">{item.kebutuhanKotorGram} g</td><td data-label="Buffer">{item.kebutuhanBufferGram} g <small>{item.bufferPersen}% · {item.bufferSumber.replaceAll('_', ' ')}</small>{item.bufferAlasan && <small>{item.bufferAlasan}</small>}</td>{editable && <><td data-label="Buffer baru (%)"><label className="compact-field"><span className="sr-only">Buffer baru {item.bahanNama}</span><input aria-label={`Buffer baru ${item.bahanNama}`} inputMode="decimal" placeholder={item.bufferPersen} value={draft?.percent ?? ''} onChange={(event) => onDraft(item.bahanId, 'percent', event.target.value)} /><button type="button" className="text-button" onClick={() => onDraft(item.bahanId, 'percent', '')}>Pakai default</button></label></td><td data-label="Keterangan"><label className="compact-field"><span>Keterangan (opsional)</span><input aria-label={`Keterangan buffer ${item.bahanNama}`} maxLength={500} placeholder="Tambahkan keterangan" value={draft?.reason ?? ''} onChange={(event) => onDraft(item.bahanId, 'reason', event.target.value)} /></label></td></>}<td data-label="Kebutuhan PO">{item.kebutuhanPoGram} g</td></tr>; })}</tbody></table></div>; }
+function Nutrition({ calculation }: { calculation: MenuCalculation }) { return <div><div className="section-heading"><div><h2>Kandungan gizi total</h2><p>Nilai dihitung dari berat bersih. Komponen kosong tetap ditampilkan sebagai belum lengkap, bukan nol.</p></div></div><div className="nutrition-grid">{Object.entries(calculation.kandunganGizi).map(([key, value]) => <article key={key} className={!value.complete ? 'incomplete' : ''}><span>{nutrientLabels[key] ?? key}</span><strong>{value.value ?? 'Belum lengkap'}</strong><small>{value.unit}</small><Status value={value.complete ? 'LENGKAP' : 'BELUM_LENGKAP'} /></article>)}</div></div>; }
+function Cost({ calculation, corrections, canCorrect, onCorrect }: { calculation: MenuCalculation; corrections: DomainRecord[]; canCorrect: boolean; onCorrect: () => void }) { return <div><div className="section-heading"><div><h2>{calculation.labelHarga}</h2><p>Harga berasal dari HET versioned. Biaya dasar dan buffer disajikan terpisah.</p></div>{canCorrect && <button className="button" onClick={onCorrect}>+ Koreksi Finance</button>}</div><div className="cost-summary"><article><span>Biaya dasar</span><strong>{formatExactMoney(calculation.rabAwal?.biayaDasarExactRupiah)}</strong></article><article><span>Biaya buffer</span><strong>{formatExactMoney(calculation.rabAwal?.biayaBufferExactRupiah)}</strong></article><article><span>Total exact</span><strong>{formatExactMoney(calculation.rabAwal?.biayaTotalExactRupiah)}</strong></article></div><div className="table-wrap"><table className="data-table"><thead><tr><th>Bahan</th><th>HET</th><th>Dasar</th><th>Buffer</th><th>Total</th><th>Status</th></tr></thead><tbody>{calculation.items.map((item) => <tr key={item.bahanId}><td data-label="Bahan">{item.bahanNama}</td><td data-label="HET">{item.estimasiBiaya?.hargaRupiahPerSatuan ? `${formatExactMoney(item.estimasiBiaya.hargaRupiahPerSatuan)} / ${item.estimasiBiaya.satuanHarga}` : (item.estimasiBiaya?.kekurangan ?? []).join(', ')}</td><td data-label="Dasar">{formatExactMoney(item.estimasiBiaya?.biayaDasarExactRupiah)}</td><td data-label="Buffer">{formatExactMoney(item.estimasiBiaya?.biayaBufferExactRupiah)}</td><td data-label="Total">{formatExactMoney(item.estimasiBiaya?.biayaTotalExactRupiah)}</td><td data-label="Status"><Status value={item.estimasiBiaya?.status} /></td></tr>)}</tbody></table></div>{corrections.length > 0 && <section className="correction-timeline"><h3>Koreksi Finance</h3>{corrections.map((entry) => <article key={entry.id}><div><strong>{formatExactMoney(String(entry.koreksiBiayaExactRupiah))}</strong><small>Selisih {formatExactMoney(String(entry.selisihExactRupiah))}</small></div><p>{String(entry.alasan)}</p><time>{formatTimestamp(String(entry.dikoreksiPada))}</time></article>)}</section>}</div>; }
+function Shopping({ calculation }: { calculation: MenuCalculation }) { const items = calculation.rencanaBelanja ?? []; return <div><div className="context-note"><strong>Hanya rencana</strong><span>Tidak memilih pemasok, membuat PO, melakukan pembelian, atau mengubah stok.</span></div><div className="table-wrap"><table className="data-table"><thead><tr><th>Bahan</th><th>Dasar</th><th>Buffer</th><th>Kebutuhan PO</th><th>Estimasi</th><th>Status</th></tr></thead><tbody>{items.map((item) => <tr key={item.bahanId}><td data-label="Bahan">{item.bahanNama}</td><td data-label="Dasar">{item.kebutuhanKotorGram} g</td><td data-label="Buffer">{item.kebutuhanBufferGram} g</td><td data-label="Kebutuhan PO">{item.kebutuhanPoGram} g</td><td data-label="Estimasi">{formatExactMoney(item.estimasiBiaya?.biayaTotalExactRupiah)}</td><td data-label="Status"><Status value={item.status} /></td></tr>)}</tbody></table></div></div>; }
+function Versions({ snapshots, history, currentId, onSelect }: { snapshots: MenuCalculation[]; history: MenuCalculation[]; currentId: string; onSelect: (id: string) => void }) { const list = history.length ? history : snapshots; return <div><div className="section-heading"><div><h2>Snapshot dan riwayat versi</h2><p>Setiap versi mempertahankan Jadwal, Menu, Resep, Bahan, porsi, penerima, gizi, harga, buffer, pagu, URT, dan konversi.</p></div></div>{!list.length ? <EmptyState /> : <div className="version-list">{list.map((item) => <button className={item.id === currentId ? 'active' : ''} key={item.id} onClick={() => onSelect(item.id)}><div><strong>Versi {item.version ?? item.snapshotVersion ?? 1}</strong><span>{item.tanggalLayanan?.[0] ?? String(item.operationalDate ?? '—')}</span></div><div><Status value={item.snapshotStatus ?? item.status} /><small>{formatTimestamp(item.dihitungPada ?? item.dibuatPada)}</small></div></button>)}</div>}</div>; }
