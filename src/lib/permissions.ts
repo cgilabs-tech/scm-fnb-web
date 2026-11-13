@@ -3,7 +3,7 @@ import type { Action, PermissionCode, RbacResource, Role, RolePermissions } from
 export type PermissionModule =
   | 'master' | 'recipe' | 'menu' | 'po' | 'directPurchase' | 'receipt' | 'warehouse'
   | 'production' | 'distribution' | 'waste' | 'finance' | 'rab' | 'findings'
-  | 'thresholds' | 'dashboard' | 'users' | 'audit' | 'employee' | 'preparationQc' | 'sample'
+  | 'kitchenSettings' | 'dashboard' | 'users' | 'audit' | 'employee' | 'preparationQc' | 'sample'
   | 'expenseCategory' | 'expenseCategoryDecision' | 'roundingRule' | 'roundingRuleDecision'
   | 'protectedIdentity' | 'identityReveal' | 'financialProfile' | 'financialProfileReveal' | 'stockOpname'
   | 'financePeriod' | 'financeFundComponent' | 'financeCashSource' | 'financeOpeningBalance' | 'financeTopUp' | 'financePayment' | 'financeEvidenceType' | 'financeEvidence' | 'payroll'
@@ -21,7 +21,7 @@ export function roleLabel(role: Role): string {
 export const permissionResources: Record<PermissionModule, RbacResource> = {
   master: 'master', recipe: 'resep', menu: 'menu', po: 'pembelian', directPurchase: 'langsung',
   receipt: 'penerimaan', warehouse: 'gudang', production: 'produksi', distribution: 'distribusi',
-  waste: 'sisaPangan', finance: 'keuangan', rab: 'rab', findings: 'pembinaan', thresholds: 'setting',
+  waste: 'sisaPangan', finance: 'keuangan', rab: 'rab', findings: 'pembinaan', kitchenSettings: 'setting',
   dashboard: 'dashboard', users: 'pengguna', audit: 'audit',
   employee: 'pegawai',
   preparationQc: 'persiapanQc',
