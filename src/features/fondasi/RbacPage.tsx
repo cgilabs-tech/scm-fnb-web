@@ -15,7 +15,7 @@ const resourceLabels: Record<RbacResource, string> = {
   master: 'Master data', resep: 'Resep', menu: 'Menu & gizi', pembelian: 'Pembelian & PO', langsung: 'Pengadaan langsung',
   penerimaan: 'Penerimaan barang', gudang: 'Stok & gudang', stokOpname: 'Stok opname', produksi: 'Produksi & suhu', persiapanQc: 'QC persiapan', sampel: 'Sampel makanan',
   distribusi: 'Distribusi & ompreng', sisaPangan: 'Sisa pangan', keuangan: 'Keuangan & Banper', rab: 'RAB & realisasi',
-  dashboard: 'Dashboard', pembinaan: 'Temuan pembinaan', setting: 'Ambang internal', pengguna: 'Pengguna & akses',
+  dashboard: 'Dashboard', pembinaan: 'Temuan pembinaan', setting: 'Pengaturan dapur', pengguna: 'Pengguna & akses',
   audit: 'Audit log', pegawai: 'Data pegawai', kategoriPengeluaran: 'Kategori pengeluaran', kategoriPengeluaranKeputusan: 'Keputusan kategori pengeluaran',
   aturanPembulatan: 'Aturan pembulatan Finance', aturanPembulatanKeputusan: 'Keputusan aturan pembulatan', aturanKalkulasiFinance: 'Aturan kalkulasi Pajak/BPJS',
   identitasTerlindungi: 'Identitas terlindungi', identitasReveal: 'Reveal identitas', dokumenIdentitas: 'Dokumen beridentitas', identitasRetensi: 'Retensi identitas', identitasKunci: 'Rotasi kunci identitas',
@@ -28,6 +28,26 @@ const resourceLabels: Record<RbacResource, string> = {
   profilKeuanganRetensi: 'Retensi rekening payroll', profilKeuanganKunci: 'Rotasi kunci rekening payroll',
   mappingHet: 'Mapping Bahan–HET', foodCost: 'Usulan food cost Ahli Gizi', foodCostReview: 'Review food cost Finance', absensi: 'Absensi harian',
 };
+
+interface ResourceGroup {
+  label: string;
+  description: string;
+  resources: RbacResource[];
+}
+
+const resourceGroups: ResourceGroup[] = [
+  { label: 'Dashboard', description: 'Ringkasan dan pemantauan utama', resources: ['dashboard'] },
+  { label: 'Master data', description: 'Referensi dasar, pegawai, dan identitas terlindungi', resources: ['master', 'pegawai', 'identitasTerlindungi', 'identitasReveal', 'dokumenIdentitas', 'identitasRetensi', 'identitasKunci'] },
+  { label: 'Akses (RBAC)', description: 'Pengguna, role, dan matriks hak akses', resources: ['pengguna'] },
+  { label: 'Perencanaan', description: 'Resep, menu, dan usulan biaya menu', resources: ['resep', 'menu', 'foodCost'] },
+  { label: 'Pengadaan', description: 'Purchase order dan pengadaan langsung', resources: ['pembelian', 'langsung'] },
+  { label: 'Gudang', description: 'Penerimaan, persediaan, dan pemeriksaan gudang', resources: ['penerimaan', 'gudang', 'stokOpname', 'persiapanQc'] },
+  { label: 'Produksi', description: 'Proses produksi, suhu, dan sampel makanan', resources: ['produksi', 'sampel'] },
+  { label: 'Distribusi', description: 'Pengiriman, ompreng, dan sisa pangan', resources: ['distribusi', 'sisaPangan'] },
+  { label: 'Keuangan', description: 'Finance, RAB, food cost, absensi, dan payroll', resources: ['keuangan', 'rab', 'kategoriPengeluaran', 'kategoriPengeluaranKeputusan', 'aturanPembulatan', 'aturanPembulatanKeputusan', 'aturanKalkulasiFinance', 'periodeFinance', 'komponenDanaFinance', 'sumberKasFinance', 'saldoAwalFinance', 'transaksiFinance', 'paymentFinance', 'topUpFinance', 'transferFinance', 'jenisBuktiFinance', 'lampiranFinance', 'rekonsiliasiFinance', 'hariOperasional', 'administrasiWorkflowFinance', 'payroll', 'profilKeuanganPayroll', 'profilKeuanganReveal', 'profilKeuanganRetensi', 'profilKeuanganKunci', 'mappingHet', 'foodCostReview', 'absensi'] },
+  { label: 'Monitoring', description: 'Temuan dan tindak lanjut pembinaan', resources: ['pembinaan'] },
+  { label: 'Pengaturan', description: 'Kebijakan dapur dan riwayat audit', resources: ['setting', 'audit'] },
+];
 
 function copyMatrix(matrix: RbacMatrix): RbacMatrix {
   return Object.fromEntries(Object.entries(matrix).map(([resource, grants]) => [resource,
@@ -49,7 +69,7 @@ interface MatrixTableProps {
 }
 
 const MatrixTable = memo(function MatrixTable({ matrix, roles, roleNames, canManage, ownRole, onUpdate }: MatrixTableProps) {
-  return <div className="table-wrap"><table className="data-table matrix-table"><thead><tr><th>Modul</th>{roles.map((role) => <th key={role} title={roleNames.get(role) ?? roleLabel(role)}>{role}<small>{roleNames.get(role) ?? roleLabel(role)}</small></th>)}</tr></thead><tbody>{(Object.keys(resourceLabels) as RbacResource[]).map((resource) => <tr key={resource}><td>{resourceLabels[resource]}</td>{roles.map((role) => { const permissions = matrix[resource]?.[role] ?? []; const isOwnRole = role === ownRole; const roleName = roleNames.get(role) ?? roleLabel(role); return <td key={role}><div className="permission-checks" title={canManage && isOwnRole ? 'Hak akses role sendiri hanya dapat diubah oleh pengelola lain' : undefined}>{permissionCodes.map((permission) => <label key={permission} title={permissionLabels[permission]}><input type="checkbox" aria-label={`${permission} ${resourceLabels[resource]} untuk ${roleName}`} checked={permissions.includes(permission)} disabled={!canManage || isOwnRole} onChange={(event) => onUpdate(resource, role, permission, event.target.checked)} /><span>{permission}</span></label>)}</div></td>; })}</tr>)}</tbody></table></div>;
+  return <div className="table-wrap"><table className="data-table matrix-table"><thead><tr><th>Menu / area akses</th>{roles.map((role) => <th key={role} title={roleNames.get(role) ?? roleLabel(role)}>{role}<small>{roleNames.get(role) ?? roleLabel(role)}</small></th>)}</tr></thead>{resourceGroups.map((group) => <tbody key={group.label} aria-label={group.label}><tr className="matrix-group-row"><th colSpan={roles.length + 1} scope="rowgroup"><span>{group.label}</span><small>{group.description} · {group.resources.length} area akses</small></th></tr>{group.resources.map((resource) => <tr key={resource}><td data-label="Area akses">{resourceLabels[resource]}</td>{roles.map((role) => { const permissions = matrix[resource]?.[role] ?? []; const isOwnRole = role === ownRole; const roleName = roleNames.get(role) ?? roleLabel(role); return <td key={role}><div className="permission-checks" title={canManage && isOwnRole ? 'Hak akses role sendiri hanya dapat diubah oleh pengelola lain' : undefined}>{permissionCodes.map((permission) => <label key={permission} title={permissionLabels[permission]}><input type="checkbox" aria-label={`${permission} ${resourceLabels[resource]} untuk ${roleName}`} checked={permissions.includes(permission)} disabled={!canManage || isOwnRole} onChange={(event) => onUpdate(resource, role, permission, event.target.checked)} /><span>{permission}</span></label>)}</div></td>; })}</tr>)}</tbody>)}</table></div>;
 });
 
 export function RbacPage() {
@@ -114,7 +134,7 @@ export function RbacPage() {
   const changed = Boolean(matrixQuery.data && (Object.keys(resourceLabels) as RbacResource[]).some((resource) => roles.some((role) => role !== user.role && !samePermissions(draft[resource]?.[role], matrixQuery.data![resource]?.[role]))));
 
   return <div className="page-stack">
-     <div className="page-heading"><div><span className="eyebrow">Fondasi akses</span><h1>Matriks hak akses</h1><p>Role dengan hak U pada Pengguna & akses dapat mengatur role lain. Pengelola tidak dapat mengubah hak akses role-nya sendiri.</p></div><StatusChip value={canManage ? 'Dapat dikelola' : 'Hanya lihat'} tone={canManage ? 'ok' : 'info'} /></div>
+     <div className="page-heading"><div><span className="eyebrow">Fondasi akses</span><h1>Matriks hak akses</h1><p>Hak akses dikelompokkan mengikuti menu sidebar. Role dengan hak U pada Pengguna & akses dapat mengatur role lain, tetapi tidak dapat mengubah hak role-nya sendiri.</p></div><StatusChip value={canManage ? 'Dapat dikelola' : 'Hanya lihat'} tone={canManage ? 'ok' : 'info'} /></div>
      <section className="panel">
       <div className="legend"><span><b>V</b> Lihat</span><span><b>I</b> Input</span><span><b>K</b> Verifikasi</span><span><b>A</b> Setujui</span><span><b>U</b> Ubah</span><span>Tanpa centang = tanpa akses</span></div>
       <MatrixTable matrix={draft} roles={roles} roleNames={roleNames} canManage={canManage} ownRole={user.role} onUpdate={update} />

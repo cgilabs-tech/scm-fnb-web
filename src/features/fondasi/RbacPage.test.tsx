@@ -81,6 +81,34 @@ describe('RbacPage', () => {
     expect(screen.getByText('Keputusan aturan pembulatan')).toBeVisible();
   });
 
+  it('menampilkan resource setting dengan nama Pengaturan dapur yang konsisten', async () => {
+    useSession.getState().setSession('token', { id: 'owner', name: 'Pemilik', username: 'pemilik.py', role: 'PY', permissions });
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify(matrix), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ code: 'PY', nama: 'Pemilik Yayasan', aktif: true }]), { status: 200 }));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    render(<QueryClientProvider client={client}><RbacPage /></QueryClientProvider>);
+
+    expect(await screen.findByText('Pengaturan dapur')).toBeVisible();
+    expect(screen.queryByText('Ambang internal')).not.toBeInTheDocument();
+  });
+
+  it('mengelompokkan area akses mengikuti urutan menu sidebar', async () => {
+    useSession.getState().setSession('token', { id: 'owner', name: 'Pemilik', username: 'pemilik.py', role: 'PY', permissions });
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify(matrix), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ code: 'PY', nama: 'Pemilik Yayasan', aktif: true }]), { status: 200 }));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    render(<QueryClientProvider client={client}><RbacPage /></QueryClientProvider>);
+
+    const expectedGroups = ['Dashboard', 'Master data', 'Akses (RBAC)', 'Perencanaan', 'Pengadaan', 'Gudang', 'Produksi', 'Distribusi', 'Keuangan', 'Monitoring', 'Pengaturan'];
+    await screen.findByRole('rowgroup', { name: 'Dashboard' });
+    expect(screen.getAllByRole('rowgroup').map((group) => group.getAttribute('aria-label')).filter(Boolean)).toEqual(expectedGroups);
+    expect(within(screen.getByRole('rowgroup', { name: 'Akses (RBAC)' })).getByText('Pengguna & akses')).toBeVisible();
+    expect(within(screen.getByRole('rowgroup', { name: 'Pengaturan' })).getByText('Pengaturan dapur')).toBeVisible();
+    expect(within(screen.getByRole('rowgroup', { name: 'Pengaturan' })).getByText('Audit log')).toBeVisible();
+  });
+
   it('creates a dynamic role with no client-defined grants', async () => {
     useSession.getState().setSession('token', { id: 'owner', name: 'Pemilik', username: 'pemilik.py', role: 'PY', permissions });
     const fetchMock = vi.spyOn(globalThis, 'fetch')

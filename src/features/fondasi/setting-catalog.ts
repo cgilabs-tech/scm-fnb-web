@@ -19,9 +19,9 @@ export type SettingKind = typeof settingCatalog[number]['key'];
 const labels = Object.fromEntries(settingCatalog.map((setting) => [setting.key, setting.label]));
 
 export function settingLabel(key: unknown): string {
-  if (typeof key !== 'string') return 'Setting tidak dikenal';
+  if (typeof key !== 'string') return 'Pengaturan tidak dikenal';
   const normalized = key.startsWith('stockMinimum:') ? 'stockMinimum' : key;
-  return labels[normalized] ?? 'Setting tidak dikenal';
+  return labels[normalized] ?? 'Pengaturan tidak dikenal';
 }
 
 export function settingValueLabel(value: unknown, key?: unknown): string {

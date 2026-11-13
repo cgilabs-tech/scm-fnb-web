@@ -66,7 +66,7 @@ describe('PayrollPage', () => {
     expect(await screen.findByRole('button', { name: 'Detail' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Buat draft payroll' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Penugasan PJ' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Setting payroll' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pengaturan payroll' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ajukan' })).not.toBeInTheDocument();
   });
 
@@ -129,12 +129,12 @@ describe('PayrollPage', () => {
     expect(within(draftDialog).getByLabelText('Tunjangan PJ (Rp) *')).toHaveValue(0);
   });
 
-  it('membuat versi setting payroll effective-dated dengan capability U', async () => {
+  it('membuat versi pengaturan payroll effective-dated dengan capability U', async () => {
     useSession.getState().setSession('token', { id: 'maker', name: 'Maker', username: 'maker', role: 'PK', permissions: permissions({ payroll: ['V', 'I', 'U'] }) });
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => String(url).includes('/setting/versi') && init?.method === 'POST' ? Promise.resolve(new Response(JSON.stringify({ id: '50000000-0000-4000-8000-000000000002', version: 2, frequency: 'BULANAN', slipTrigger: 'SETELAH_PAYMENT_FINAL', effectiveFrom: '2026-11-01', reason: 'Versi sintetis', createdAt: '2026-10-31T00:00:00Z' }), { status: 201 })) : Promise.resolve(new Response(JSON.stringify(response(String(url), [])), { status: 200 })));
     render(<QueryClientProvider client={client()}><PayrollPage /></QueryClientProvider>);
-    fireEvent.click(await screen.findByRole('button', { name: 'Setting payroll' }));
-    const dialog = screen.getByRole('dialog', { name: 'Versi setting payroll' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Pengaturan payroll' }));
+    const dialog = screen.getByRole('dialog', { name: 'Versi pengaturan payroll' });
     fireEvent.change(within(dialog).getByLabelText('Frekuensi periode *'), { target: { value: 'BULANAN' } });
     fireEvent.change(within(dialog).getByLabelText('Trigger slip *'), { target: { value: 'SETELAH_PAYMENT_FINAL' } });
     fireEvent.change(within(dialog).getByLabelText('Berlaku mulai *'), { target: { value: '2026-11-01' } });
@@ -146,11 +146,11 @@ describe('PayrollPage', () => {
     expect(new Headers(request?.headers).get('Idempotency-Key')).toBeTruthy();
   });
 
-  it('menjaga capability U setting independen dari capability I', async () => {
+  it('menjaga capability U pengaturan independen dari capability I', async () => {
     useSession.getState().setSession('token', { id: 'configurer', name: 'Configurer', username: 'configurer', role: 'PK', permissions: permissions({ payroll: ['V', 'U'] }) });
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => Promise.resolve(new Response(JSON.stringify(response(String(url), [])), { status: 200 })));
     render(<QueryClientProvider client={client()}><PayrollPage /></QueryClientProvider>);
-    expect(await screen.findByRole('button', { name: 'Setting payroll' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Pengaturan payroll' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Buat draft payroll' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Penugasan PJ' })).not.toBeInTheDocument();
   });
