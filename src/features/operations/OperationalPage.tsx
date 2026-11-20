@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
-import { useDeferredValue, useEffect, useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ApiError, errorMessage, hetApi, makeIdempotencyKey, resourceApi } from '../../lib/api';
 import type { DomainRecord } from '../../lib/contract';
@@ -22,6 +22,7 @@ import { displayValue } from './reference-display';
 import { ProtectedIdentityDialog } from '../fondasi/ProtectedIdentityDialog';
 import { PayrollFinancialProfileDialog } from '../keuangan/PayrollFinancialProfileDialog';
 import { settingLabel, settingValueLabel } from '../fondasi/setting-catalog';
+import { ActionPopover, type ActionPopoverItem } from '../../shared/ui/ActionPopover';
 
 const queryFiltersByScreen: Record<string, readonly string[]> = {
   po: ['status', 'statusPenerimaan', 'statusPembayaran', 'pemasokId'],
@@ -94,18 +95,6 @@ export function OperationalPage({ screen }: { screen: ScreenConfig }) {
     onError: (error) => setFeedback(errorMessage(error)),
   });
 
-  useEffect(() => {
-    if (!openActionMenuId) return;
-    const closeOutside = (event: MouseEvent) => {
-      if (event.target instanceof Element && event.target.closest('.row-actions')) return;
-      setOpenActionMenuId(null);
-    };
-    const closeWithEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpenActionMenuId(null); };
-    document.addEventListener('mousedown', closeOutside);
-    document.addEventListener('keydown', closeWithEscape);
-    return () => { document.removeEventListener('mousedown', closeOutside); document.removeEventListener('keydown', closeWithEscape); };
-  }, [openActionMenuId]);
-
   async function performAction(record: DomainRecord, action: ScreenAction) {
     setOpenActionMenuId(null);
     setSelected(record);
@@ -160,17 +149,16 @@ export function OperationalPage({ screen }: { screen: ScreenConfig }) {
         <div className="table-wrap"><table className="data-table"><thead><tr>{visibleColumns.map((column) => <th key={column.key}>{column.label}</th>)}<th className="action-column"><span className="sr-only">Aksi</span></th></tr></thead><tbody>{queryState.data.items.map((record) => {
           const availableActions = actionsFor(record);
           const menuOpen = openActionMenuId === record.id;
+          const menuItems: ActionPopoverItem[] = [
+            { id: 'detail', label: 'Lihat detail', onAction: () => { setSelected(record); setShowDetail(true); } },
+            ...(canMutateRecord && !recordIsReadOnly(record) ? [{ id: 'edit', label: screen.updateLabel ?? (screen.recordMutation === 'VERSION' && String(record.recordStatus ?? record.status) !== 'DRAFT' ? 'Versi baru' : 'Ubah data'), onAction: () => setEditRecord(record) }] : []),
+            ...(screen.key === 'pegawai' && canEditSalary(role) ? [{ id: 'salary', label: 'Ubah gaji', onAction: () => void editSalary(record) }] : []),
+            ...(canManageIdentity ? [{ id: 'identity', label: 'Kelola NIK/NIP', onAction: () => setIdentitySubject(record) }] : []),
+            ...(canManageFinancialProfile ? [{ id: 'financial-profile', label: 'Kelola rekening payroll', onAction: () => setFinancialProfileEmployee(record) }] : []),
+            ...availableActions.map((action) => ({ id: `action-${action.key}`, label: action.label, tone: action.tone === 'danger' ? 'danger' as const : 'default' as const, isDisabled: actionMutation.isPending, onAction: () => void performAction(record, action) })),
+          ];
           return <tr key={record.id} className={menuOpen ? 'actions-open' : ''}>{visibleColumns.map((column) => <td key={column.key} data-label={column.label}>{column.format === 'settingName' ? String(record.nama ?? settingLabel(record.key)) : column.format === 'settingValue' ? settingValueLabel(record.value ?? record.nilai, record.key ?? record.nama) : formatCell(displayValue(record, column.key), column.format, column.key)}</td>)}<td className="action-cell" data-label="Aksi"><div className="row-actions">
-            <button type="button" className="row-actions-trigger" aria-label={`Buka aksi untuk ${recordLabel(record)}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setOpenActionMenuId(menuOpen ? null : record.id)}><span aria-hidden="true">⋮</span></button>
-            {menuOpen && <div className="row-actions-menu" role="menu" aria-label={`Aksi untuk ${recordLabel(record)}`}>
-              <button type="button" role="menuitem" onClick={() => { setOpenActionMenuId(null); setSelected(record); setShowDetail(true); }}>Lihat detail</button>
-               {canMutateRecord && !recordIsReadOnly(record) && <button type="button" role="menuitem" onClick={() => { setOpenActionMenuId(null); setEditRecord(record); }}>{screen.updateLabel ?? (screen.recordMutation === 'VERSION' && String(record.recordStatus ?? record.status) !== 'DRAFT' ? 'Versi baru' : 'Ubah data')}</button>}
-              {recordIsReadOnly(record) && <span className="row-action-note">{screen.recordReadOnlyWhen?.reason}</span>}
-              {screen.key === 'pegawai' && canEditSalary(role) && <button type="button" role="menuitem" onClick={() => void editSalary(record)}>Ubah gaji</button>}
-              {canManageIdentity && <button type="button" role="menuitem" onClick={() => { setOpenActionMenuId(null); setIdentitySubject(record); }}>Kelola NIK/NIP</button>}
-              {canManageFinancialProfile && <button type="button" role="menuitem" onClick={() => { setOpenActionMenuId(null); setFinancialProfileEmployee(record); }}>Kelola rekening payroll</button>}
-              {availableActions.map((action) => <button type="button" role="menuitem" key={action.key} className={action.tone === 'danger' ? 'danger' : ''} disabled={actionMutation.isPending} onClick={() => void performAction(record, action)}>{action.label}</button>)}
-            </div>}
+            <ActionPopover triggerLabel={`Buka aksi untuk ${recordLabel(record)}`} menuLabel={`Aksi untuk ${recordLabel(record)}`} items={menuItems} note={recordIsReadOnly(record) ? screen.recordReadOnlyWhen?.reason : undefined} isOpen={menuOpen} onOpenChange={(open) => setOpenActionMenuId(open ? record.id : null)} />
           </div></td></tr>;
         })}</tbody></table></div>
         <Pagination total={queryState.data.total} limit={limit} offset={offset} onChange={setOffset} onLimit={(next) => { setLimit(next); setOffset(0); }} />

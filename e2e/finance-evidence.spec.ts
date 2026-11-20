@@ -65,8 +65,8 @@ test('pencarian, pagination, dan upload PDF Finance berjalan di desktop/tablet',
   const api = await installSyntheticApi(page);
   await page.goto('/login');
   await page.getByLabel('Nama pengguna').fill('pk.browser');
-  await page.getByLabel('Kata sandi').fill('Demo-Scm-2026!');
-  await page.getByRole('button', { name: 'Masuk dengan aman' }).click();
+  await page.getByRole('textbox', { name: 'Kata sandi', exact: true }).fill('Demo-Scm-2026!');
+  await page.getByRole('button', { name: 'Masuk dengan akun' }).click();
   await expect(page).toHaveURL(/\/$/);
   await page.evaluate(() => { window.history.pushState({}, '', '/keuangan/kategori-pengeluaran'); window.dispatchEvent(new PopStateEvent('popstate')); });
   await expect(page.getByRole('heading', { name: 'Kategori pengeluaran' })).toBeVisible();

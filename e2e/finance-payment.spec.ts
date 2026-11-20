@@ -58,7 +58,7 @@ async function installSyntheticApi(page: Page) {
 test('maker membuat dan mengajukan payment tanpa overflow desktop/tablet', async ({ page }) => {
   const requests = await installSyntheticApi(page);
   await page.goto('/login');
-  await page.getByLabel('Nama pengguna').fill('pk.browser'); await page.getByLabel('Kata sandi').fill('Demo-Scm-2026!'); await page.getByRole('button', { name: 'Masuk dengan aman' }).click();
+  await page.getByLabel('Nama pengguna').fill('pk.browser'); await page.getByRole('textbox', { name: 'Kata sandi', exact: true }).fill('Demo-Scm-2026!'); await page.getByRole('button', { name: 'Masuk dengan akun' }).click();
   await page.evaluate(() => { window.history.pushState({}, '', '/keuangan/payment'); window.dispatchEvent(new PopStateEvent('popstate')); });
   await expect(page.getByRole('heading', { name: 'Payment kewajiban' })).toBeVisible(); await expect(page.getByText('Belum ada payment')).toBeVisible();
   await page.getByRole('button', { name: 'Buat draft payment' }).click(); const form = page.getByRole('dialog', { name: 'Draft payment baru' });

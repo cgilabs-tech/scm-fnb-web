@@ -8,6 +8,7 @@ import { useSession } from '../../lib/session';
 import { EmptyState, ErrorState, LoadingState } from '../../shared/AsyncState';
 import { Pagination } from '../../shared/Pagination';
 import { StatusChip } from '../../shared/StatusChip';
+import { Dialog as SharedDialog } from '../../shared/ui/Dialog';
 
 const sourceOptions = [
   ['SUPPLIER', 'Pemasok'], ['SUPPLIER_INVOICE', 'Invoice pemasok'], ['CASH_SOURCE', 'Tempat penyimpanan dana'], ['PAYMENT_COUNTERPARTY', 'Pihak lawan payment'],
@@ -17,7 +18,7 @@ const supportedSourceKinds = sourceOptions;
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
 
 function Modal({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
-  return <div className="dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="dialog wide" role="dialog" aria-modal="true" aria-label={title}><div className="dialog-header"><h2>{title}</h2><button className="icon-button" onClick={onClose} aria-label="Tutup dialog">×</button></div>{children}</section></div>;
+  return <SharedDialog title={title} onClose={onClose} wide>{children}</SharedDialog>;
 }
 
 function Feedback({ error, onConflict }: { error: unknown; onConflict?: () => void }) {

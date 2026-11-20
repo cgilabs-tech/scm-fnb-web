@@ -117,6 +117,10 @@ export const authApi = {
     apiRequest<{ changed: true }>('/auth/password', { method: 'PATCH', body: { currentPassword, newPassword } }),
 };
 
+export const systemApi = {
+  ready: (signal?: AbortSignal) => apiRequest<{ status: 'ok'; database: 'ok'; redis: 'ok'; timestamp: string }>('/health/ready', { signal, skipRefresh: true }),
+};
+
 export const rbacApi = {
   matrix: (signal?: AbortSignal) => apiRequest<RbacMatrix>('/fondasi/rbac', { signal }),
   roles: (signal?: AbortSignal) => apiRequest<RoleDefinition[]>('/fondasi/peran', { signal }),

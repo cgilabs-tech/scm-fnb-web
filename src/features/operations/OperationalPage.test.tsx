@@ -164,9 +164,13 @@ describe('OperationalPage row actions', () => {
   it('menutup menu aksi dengan Escape', async () => {
     renderPage(config);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Buka aksi untuk SMP' }, { timeout: 5000 }));
+    const trigger = await screen.findByRole('button', { name: 'Buka aksi untuk SMP' }, { timeout: 5000 });
+    await user.click(trigger);
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Lihat detail' })).toHaveFocus();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 
   it('menyinkronkan HET dari tombol halaman dan memuat ulang daftar', async () => {

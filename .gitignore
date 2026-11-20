@@ -1,5 +1,7 @@
 node_modules/
 dist/
+docs/learning/
+docs/audit/
 *.tsbuildinfo
 vite.config.js
 vite.config.d.ts

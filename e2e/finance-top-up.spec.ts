@@ -53,7 +53,7 @@ async function installSyntheticApi(page: Page) {
 test('maker membuat dan mengajukan top-up di desktop/tablet tanpa overflow', async ({ page }) => {
   const requests = await installSyntheticApi(page);
   await page.goto('/login');
-  await page.getByLabel('Nama pengguna').fill('pk.browser'); await page.getByLabel('Kata sandi').fill('Demo-Scm-2026!'); await page.getByRole('button', { name: 'Masuk dengan aman' }).click();
+  await page.getByLabel('Nama pengguna').fill('pk.browser'); await page.getByRole('textbox', { name: 'Kata sandi', exact: true }).fill('Demo-Scm-2026!'); await page.getByRole('button', { name: 'Masuk dengan akun' }).click();
   await page.evaluate(() => { window.history.pushState({}, '', '/keuangan/top-up'); window.dispatchEvent(new PopStateEvent('popstate')); });
   await expect(page.getByRole('heading', { name: 'Top-up dana' })).toBeVisible();
   await page.getByRole('button', { name: 'Buat draft top-up' }).click(); const form = page.getByRole('dialog', { name: 'Draft top-up baru' });

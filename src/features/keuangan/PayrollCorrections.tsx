@@ -1,11 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { ApiError, errorMessage, makeIdempotencyKey, payrollApi } from '../../lib/api';
 import type { CreatePayrollCorrectionInput, DomainRecord, PayrollBatch, PayrollCorrection } from '../../lib/contract';
 import { queryClient, queryKeys } from '../../lib/query-client';
 import { useSession } from '../../lib/session';
 import { ErrorState, LoadingState } from '../../shared/AsyncState';
 import { StatusChip } from '../../shared/StatusChip';
+import { Dialog as Modal } from '../../shared/ui/Dialog';
 
 type Employee = DomainRecord & { nama?: string; posisi?: string; tugas?: string };
 type CorrectionAction = 'ajukan' | 'verifikasi' | 'tolak' | 'batalkan';
@@ -15,10 +16,6 @@ const rupiah = (value: number) => new Intl.NumberFormat('id-ID', { style: 'curre
 const signedRupiah = (value: number) => `${value > 0 ? '+' : ''}${rupiah(value)}`;
 const timestamp = (value?: string) => value ? new Date(value).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '—';
 const blankItem = (): ItemValue => ({ employeeId: '', dailyWageRupiah: '', attendanceDays: '', pjAllowanceRupiah: '0', pjAssignmentId: '', pph21DeductionRupiah: '0', bpjsHealthDeductionRupiah: '0', bpjsEmploymentDeductionRupiah: '0' });
-
-function Modal({ title, children, onClose, wide = false }: { title: string; children: ReactNode; onClose: () => void; wide?: boolean }) {
-  return <div className="dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className={`dialog ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}><div className="dialog-header"><h2>{title}</h2><button type="button" className="icon-button" onClick={onClose} aria-label="Tutup dialog">×</button></div>{children}</section></div>;
-}
 
 function Feedback({ error, onConflict }: { error: unknown; onConflict?: () => void }) {
   if (!error) return null;
