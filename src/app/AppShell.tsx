@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { apiRequest, authApi } from "../lib/api";
@@ -12,6 +12,7 @@ import { queryClient, queryKeys } from "../lib/query-client";
 import { useSession } from "../lib/session";
 import { screens } from "../features/operations/registry";
 import { useSystemStatus, type SystemStatus } from "../shared/useSystemStatus";
+import { RouteContentFallback } from "../shared/RouteLoading";
 
 const groups = [
   "Master data",
@@ -528,7 +529,11 @@ export function AppShell() {
           </div>
         </header>
         <main className="workspace-content">
-          <Outlet />
+          <Suspense fallback={<RouteContentFallback />}>
+            <div className="route-content-enter" key={location.pathname}>
+              <Outlet />
+            </div>
+          </Suspense>
         </main>
       </div>
     </div>

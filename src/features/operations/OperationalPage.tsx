@@ -8,7 +8,8 @@ import { queryClient, queryKeys } from '../../lib/query-client';
 import { useSession } from '../../lib/session';
 import { AsyncStatePlaceholder, formatCell } from './table-utils';
 import { Pagination } from '../../shared/Pagination';
-import { EmptyState, ErrorState, LoadingState } from '../../shared/AsyncState';
+import { EmptyState, ErrorState } from '../../shared/AsyncState';
+import { TableSkeleton } from '../../shared/RouteLoading';
 import { RecordForm } from './RecordForm';
 import type { ScreenAction, ScreenConfig } from './registry';
 import { ActionDialog, type ActionSubmission } from './ActionDialog';
@@ -145,7 +146,7 @@ export function OperationalPage({ screen }: { screen: ScreenConfig }) {
     <div className="page-heading"><div><span className="eyebrow">{screen.group}</span><h1>{screen.title}</h1><p>{screen.description}</p></div><div className="heading-actions">{queryState.isFetching && !queryState.isLoading && <span className="refreshing"><span className="spinner small" /> Memperbarui</span>}{screen.syncHet && <button type="button" className="button" disabled={hetSyncMutation.isPending} onClick={() => { setFeedback(''); hetSyncMutation.mutate(makeIdempotencyKey()); }}>{hetSyncMutation.isPending ? <><span className="spinner small" /> Menyinkronkan...</> : <><span aria-hidden="true">↻</span> Sync HET</>}</button>}{canCreate && <button className="button primary" onClick={() => setShowForm(true)}>+ {screen.createLabel ?? 'Data baru'}</button>}</div></div>
     <section className={`panel ${openActionMenuId ? 'action-menu-open' : ''}`}>
       <div className="list-toolbar"><label className="search-box"><span aria-hidden="true">⌕</span><input aria-label={`Cari ${screen.title}`} placeholder={`Cari ${screen.title.toLowerCase()}...`} value={query} onChange={(event) => { setQuery(event.target.value); setOffset(0); }} /></label>{screen.periodFilter && <label className="compact-filter"><span>Periode</span><select aria-label="Filter periode jadwal" value={period} onChange={(event) => { setPeriod(event.target.value as typeof period); setOffset(0); }}><option value="SEMUA">Semua periode</option><option value="AKTIF">Sedang aktif</option><option value="AKAN_DATANG">Akan datang</option><option value="RIWAYAT">Riwayat</option></select></label>}<button className="button compact" onClick={() => void queryState.refetch()}>Muat ulang</button></div>
-      {queryState.isLoading ? <LoadingState /> : queryState.error ? <ErrorState error={queryState.error} onRetry={() => void queryState.refetch()} /> : !queryState.data?.items.length ? <EmptyState detail="Ubah filter atau tambahkan data pertama sesuai kewenangan Anda." /> : <>
+      {queryState.isLoading ? <TableSkeleton columns={Math.min(visibleColumns.length + 1, 6)} /> : queryState.error ? <ErrorState error={queryState.error} onRetry={() => void queryState.refetch()} /> : !queryState.data?.items.length ? <EmptyState detail="Ubah filter atau tambahkan data pertama sesuai kewenangan Anda." /> : <div className="data-content-enter">
         <div className="table-wrap"><table className="data-table"><thead><tr>{visibleColumns.map((column) => <th key={column.key}>{column.label}</th>)}<th className="action-column"><span className="sr-only">Aksi</span></th></tr></thead><tbody>{queryState.data.items.map((record) => {
           const availableActions = actionsFor(record);
           const menuOpen = openActionMenuId === record.id;
@@ -162,7 +163,7 @@ export function OperationalPage({ screen }: { screen: ScreenConfig }) {
           </div></td></tr>;
         })}</tbody></table></div>
         <Pagination total={queryState.data.total} limit={limit} offset={offset} onChange={setOffset} onLimit={(next) => { setLimit(next); setOffset(0); }} />
-      </>}
+      </div>}
     </section>
     {(screen.readOnlyReason || screen.note) && <aside className="context-note"><strong>{screen.readOnlyReason ? 'Fitur belum diaktifkan' : 'Catatan operasional'}</strong><span>{screen.readOnlyReason ?? screen.note}</span></aside>}
     {feedback && <div className={`toast ${actionMutation.error instanceof ApiError || hetSyncMutation.error instanceof ApiError ? 'bad' : ''}`} role="status"><span>{feedback}</span><button aria-label="Tutup pesan" onClick={() => setFeedback('')}>×</button></div>}
