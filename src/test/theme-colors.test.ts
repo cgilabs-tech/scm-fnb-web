@@ -28,4 +28,11 @@ describe('SCM color semantics', () => {
     expect(contrast('#0d1e38', '#fff0c9')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('#0d1e38', '#fefcfb')).toBeGreaterThanOrEqual(4.5);
   });
+
+  it('memakai surface biru-netral untuk context note dan pencarian', () => {
+    expect(css).toContain('.context-note { display: flex; gap: 9px; padding: 11px 14px; border: 1px solid var(--color-info-border)');
+    expect(css).toContain('background: var(--color-info-surface)');
+    expect(css).toContain('.search-box:focus-within { border-color: var(--color-border-interactive); box-shadow: var(--focus-ring); }');
+    expect(css).toContain('.lookup-search:focus-within { border-color: var(--color-border-interactive); box-shadow: var(--focus-ring); }');
+  });
 });

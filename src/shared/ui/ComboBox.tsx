@@ -9,6 +9,7 @@ import {
   Popover,
   Text,
 } from 'react-aria-components/ComboBox';
+import { SearchIcon } from '../SearchIcon';
 
 export interface ComboBoxOption {
   id: string;
@@ -71,7 +72,7 @@ export function ComboBox({
   >
     <Label>{label}</Label>
     <div className="scm-combobox-control">
-      <span aria-hidden="true">⌕</span>
+      <SearchIcon />
       <Input id={inputId} aria-describedby={isInvalid ? errorId : undefined} placeholder={isLoading ? 'Memuat pilihan...' : placeholder} />
       <Button aria-label="Buka pilihan">⌄</Button>
     </div>

@@ -10,6 +10,7 @@ import type { FieldSpec, LookupSpec, RepeaterSpec, ScreenConfig } from './regist
 import { SettingForm } from '../fondasi/SettingForm';
 import { ComboBox } from '../../shared/ui/ComboBox';
 import { Dialog } from '../../shared/ui/Dialog';
+import { SearchIcon } from '../../shared/SearchIcon';
 
 type FieldValue = string | boolean | string[];
 type RowValue = Record<string, string | boolean>;
@@ -107,7 +108,7 @@ function LookupField({ field, value, onChange, onRecord, multiple = false, contr
     </div>;
   }
   return <div className="lookup-field">
-    {lookup.searchable && <div className="lookup-search"><span aria-hidden="true">⌕</span><input type="search" aria-label={`Cari ${field.label}`} placeholder={`Ketik untuk mencari ${field.label.toLowerCase()}...`} value={search} onChange={(event) => setSearch(event.target.value)} /></div>}
+    {lookup.searchable && <div className="lookup-search"><SearchIcon /><input type="search" aria-label={`Cari ${field.label}`} placeholder={`Ketik untuk mencari ${field.label.toLowerCase()}...`} value={search} onChange={(event) => setSearch(event.target.value)} /></div>}
     <select
       id={controlId}
       aria-label={`${field.label}${field.required ? ' *' : ''}`}
