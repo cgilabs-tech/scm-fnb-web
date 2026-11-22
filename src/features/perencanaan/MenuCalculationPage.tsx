@@ -6,6 +6,7 @@ import { can } from '../../lib/permissions';
 import { queryClient } from '../../lib/query-client';
 import { useSession } from '../../lib/session';
 import { EmptyState, ErrorState, LoadingState } from '../../shared/AsyncState';
+import { StatusChip, type StatusTone } from '../../shared/StatusChip';
 import { FoodCostProposalPanel } from './FoodCostProposalPanel';
 
 type Tab = 'ringkasan' | 'resep' | 'gizi' | 'biaya' | 'belanja' | 'versi';
@@ -31,8 +32,8 @@ function formatExactMoney(value: string | null | undefined): string {
 }
 function formatTimestamp(value?: string): string { return value ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' }).format(new Date(value)) : '—'; }
 function jakartaDate(now = new Date()): string { const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now); const values = Object.fromEntries(parts.map((part) => [part.type, part.value])); return `${values.year}-${values.month}-${values.day}`; }
-function statusTone(status?: string): string { return status === 'LENGKAP' || status === 'DALAM_PAGU' || status === 'TERSIMPAN' || status === 'DISETUJUI_FINANCE' ? 'ok' : status === 'MELEBIHI_PAGU' ? 'bad' : 'warn'; }
-function Status({ value }: { value?: string }) { return <span className={`chip ${statusTone(value)}`}><span className="chip-dot" />{String(value ?? 'BELUM_LENGKAP').replaceAll('_', ' ')}</span>; }
+function calculationTone(status?: string): StatusTone { return status === 'LENGKAP' || status === 'DALAM_PAGU' || status === 'TERSIMPAN' || status === 'DISETUJUI_FINANCE' ? 'ok' : status === 'MELEBIHI_PAGU' ? 'bad' : 'warn'; }
+function Status({ value }: { value?: string }) { const status = value ?? 'BELUM_LENGKAP'; return <StatusChip value={status} tone={calculationTone(value)} displayLabel={status.replaceAll('_', ' ')} />; }
 
 export function MenuCalculationPage() {
   const permissions = useSession((state) => state.user?.permissions);

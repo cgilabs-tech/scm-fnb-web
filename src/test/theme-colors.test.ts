@@ -35,4 +35,21 @@ describe('SCM color semantics', () => {
     expect(css).toContain('.search-box:focus-within { border-color: var(--color-border-interactive); box-shadow: var(--focus-ring); }');
     expect(css).toContain('.lookup-search:focus-within { border-color: var(--color-border-interactive); box-shadow: var(--focus-ring); }');
   });
+
+  it('memberi chip borderless dengan surface cerah dan teks yang terbaca', () => {
+    const tones = [
+      ['#334155', '#e1e1e2'],
+      ['#14532d', '#d3ff6e'],
+      ['#5f3b00', '#f9ca65'],
+      ['#5f1010', '#ef7973'],
+      ['#06458f', '#83d8fe'],
+    ];
+
+    for (const [text, surface] of tones) {
+      expect(contrast(text, surface)).toBeGreaterThanOrEqual(4.5);
+      expect(css).toContain(surface);
+    }
+    expect(css).toContain('.chip { display: inline-flex; width: max-content; max-width: 100%; align-items: center; gap: 6px; padding: 5px 10px; border: 0;');
+    expect(css).toContain('@media (forced-colors: active) { .chip { border: 1px solid CanvasText; background: Canvas; color: CanvasText; }');
+  });
 });

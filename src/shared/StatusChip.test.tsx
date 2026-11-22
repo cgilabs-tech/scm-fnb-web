@@ -17,6 +17,22 @@ describe('StatusChip', () => {
     expect(statusTone('KONFLIK')).toBe('bad');
   });
 
+  it('memetakan status operasional penting tanpa menetralkan risiko', () => {
+    expect(statusTone('AMAN')).toBe('ok');
+    expect(statusTone('SIAP')).toBe('ok');
+    expect(statusTone('LENGKAP')).toBe('ok');
+    expect(statusTone('DI_BAWAH_MINIMUM')).toBe('warn');
+    expect(statusTone('SEGERA_KEDALUWARSA')).toBe('warn');
+    expect(statusTone('MELEBIHI')).toBe('bad');
+    expect(statusTone('TIDAK_VALID')).toBe('bad');
+    expect(statusTone('Tidak sesuai')).toBe('bad');
+  });
+
+  it('memetakan raw enum sebelum label ditampilkan', () => {
+    render(<StatusChip value="TIDAK_VALID" />);
+    expect(screen.getByText('Tidak valid')).toHaveClass('bad');
+  });
+
   it('menormalisasi vocabulary tone semantic dan legacy', () => {
     const view = render(<StatusChip value="Perlu perhatian" tone="warning" />);
     expect(screen.getByText('Perlu perhatian')).toHaveClass('warn');
