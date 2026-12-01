@@ -370,11 +370,12 @@ export interface DashboardIndicator {
 }
 
 export interface DashboardResponse {
+  date: string;
   indicators: DashboardIndicator[];
-  operationalIndicators?: Array<{ key: string; label: string; value: number; route: string }>;
-  actionQueue?: Array<DomainRecord & { route?: string }>;
-  notificationCount?: number;
-  budgetDays?: DomainRecord[];
+  operationalIndicators: Array<{ key: string; label: string; value: number; route: string }>;
+  actionQueue: Array<{ id: string; jenis: string; ringkas: string; peringatan: string; route: string; dibuatPada?: string }>;
+  notificationCount: number;
+  budgetDays: Array<{ id: string; tanggal: string; hari: string; anggaranRupiah: number; realisasiRupiah: number; status: string }>;
 }
 
 export interface OperationalIssue { key: string; label: string; value: number; status: string; detail: string; route: string; }

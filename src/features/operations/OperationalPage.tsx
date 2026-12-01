@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ApiError, errorMessage, hetApi, makeIdempotencyKey, resourceApi } from '../../lib/api';
 import type { DomainRecord } from '../../lib/contract';
@@ -35,7 +35,7 @@ const queryFiltersByScreen: Record<string, readonly string[]> = {
 
 export function OperationalPage({ screen }: { screen: ScreenConfig }) {
   const role = useSession((state) => state.user?.role);
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
   const [limit, setLimit] = useState(10);
@@ -51,6 +51,7 @@ export function OperationalPage({ screen }: { screen: ScreenConfig }) {
   const [conflict, setConflict] = useState<DomainRecord | null>(null);
   const [identitySubject, setIdentitySubject] = useState<DomainRecord | null>(null);
   const [financialProfileEmployee, setFinancialProfileEmployee] = useState<DomainRecord | null>(null);
+  const linkedDetailId = searchParams.get('detail')?.trim() ?? '';
   const visibleColumns = screen.columns.filter((column) => column.sensitive !== 'salary' || canViewSalary(role));
   const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
   if (deferredQuery) params.set('q', deferredQuery);
@@ -70,6 +71,19 @@ export function OperationalPage({ screen }: { screen: ScreenConfig }) {
     queryFn: ({ signal }) => resourceApi.list(screen.endpoint, params, signal),
     placeholderData: keepPreviousData,
   });
+  const linkedDetail = useQuery({
+    queryKey: ['detail', screen.key, linkedDetailId],
+    queryFn: ({ signal }) => resourceApi.detail(screen.endpoint, linkedDetailId, signal),
+    enabled: Boolean(linkedDetailId),
+  });
+  useEffect(() => {
+    if (!linkedDetail.data) return;
+    setSelected(linkedDetail.data);
+    setShowDetail(true);
+  }, [linkedDetail.data]);
+  useEffect(() => {
+    if (linkedDetail.error) setFeedback(errorMessage(linkedDetail.error));
+  }, [linkedDetail.error]);
   const actionMutation = useMutation({
     mutationFn: ({ record, action, submission }: { record: DomainRecord; action: ScreenAction; submission: ActionSubmission }) => {
       const body: Record<string, unknown> = { ...submission.data, ...(submission.reason ? { alasan: submission.reason } : {}), ...(submission.evidenceKey ? { bukti: submission.evidenceKey } : {}), ...(action.requiresVersion ? { parentVersion: record.version } : {}), ...(['qc', 'koreksi'].includes(action.key) && submission.data.parentVersion==null ? { parentVersion: record.version } : {}) };
@@ -143,6 +157,13 @@ export function OperationalPage({ screen }: { screen: ScreenConfig }) {
     (!action.visibleWhen || action.visibleWhen.values.includes(String(record[action.visibleWhen.field]))) &&
     (can(screen.permission, action.permission, permissions) || action.alternativePermissions?.some((permission) => can(screen.permission, permission, permissions)))) ?? [];
   const recordLabel = (record: DomainRecord) => String(record.nama ?? record.bahanNama ?? record.nomor ?? record.judul ?? record.kelompok ?? 'catatan terpilih');
+  const closeDetail = () => {
+    setShowDetail(false);
+    if (!searchParams.has('detail')) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('detail');
+    setSearchParams(next, { replace: true });
+  };
   return <div className="page-stack">
     <div className="page-heading"><div><span className="eyebrow">{screen.group}</span><h1>{screen.title}</h1><p>{screen.description}</p></div><div className="heading-actions">{queryState.isFetching && !queryState.isLoading && <span className="refreshing"><span className="spinner small" /> Memperbarui</span>}{screen.syncHet && <button type="button" className="button" disabled={hetSyncMutation.isPending} onClick={() => { setFeedback(''); hetSyncMutation.mutate(makeIdempotencyKey()); }}>{hetSyncMutation.isPending ? <><span className="spinner small" /> Menyinkronkan...</> : <><span aria-hidden="true">↻</span> Sync HET</>}</button>}{canCreate && <button className="button primary" onClick={() => setShowForm(true)}>+ {screen.createLabel ?? 'Data baru'}</button>}</div></div>
     <section className={`panel ${openActionMenuId ? 'action-menu-open' : ''}`}>
@@ -172,7 +193,7 @@ export function OperationalPage({ screen }: { screen: ScreenConfig }) {
     {editRecord&&<RecordForm screen={screen.recordMutation === 'VERSION' && String(editRecord.recordStatus ?? editRecord.status) === 'DRAFT' ? { ...screen, recordMutation: 'PATCH', updateLabel: 'Ubah draft' } : screen} record={editRecord} onCancel={()=>setEditRecord(null)} onSaved={()=>{setEditRecord(null);setSelected(null);setFeedback(screen.updateLabel?`${screen.updateLabel} berhasil disimpan sebagai versi baru.`:screen.recordMutation==='VERSION'&&String(editRecord.recordStatus??editRecord.status)!=='DRAFT'?'Versi baru berhasil disimpan.':'Data berhasil diperbarui.');void queryClient.invalidateQueries({queryKey:['screen',screen.key]});}}/>}
     {selected && pendingAction && (pendingAction.receiptCorrection ? <ReceiptCorrectionDialog record={selected} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} /> : pendingAction.receiptQc ? <ReceiptQcDialog record={selected} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} /> : pendingAction.supplierClaim ? <SupplierClaimDialog record={selected} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} /> : pendingAction.claimReplacement ? <ClaimReplacementDialog claim={selected} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} /> : pendingAction.qcCorrection ? <QcCorrectionDialog record={selected} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} /> : <ActionDialog record={selected} action={pendingAction} pending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onSubmit={(submission) => actionMutation.mutate({ record: selected, action: pendingAction, submission })} />)}
     {conflict && <div className="dialog-backdrop"><section className="dialog" role="alertdialog"><div className="dialog-header"><div><span className="eyebrow">Konflik versi</span><h2>Data server sudah berubah</h2></div></div><p>Versi terbaru: {conflict.version}. Status: {String(conflict.status ?? conflict.recordStatus)}.</p><p>Muat ulang progres, sesuaikan jumlah, lalu kirim ulang sebagai operasi baru.</p><div className="dialog-actions"><button className="button primary" onClick={() => { setConflict(null); setPendingAction(null); void queryState.refetch(); }}>Muat progres terbaru</button></div></section></div>}
-    {selected && showDetail && <RecordDetail screen={screen} record={selected} onClose={() => setShowDetail(false)} />}
+    {selected && showDetail && <RecordDetail screen={screen} record={selected} onClose={closeDetail} />}
     {identitySubject && <ProtectedIdentityDialog subject={identitySubject} onClose={() => setIdentitySubject(null)} />}
     {financialProfileEmployee && <PayrollFinancialProfileDialog employee={financialProfileEmployee} onClose={() => setFinancialProfileEmployee(null)} />}
     <AsyncStatePlaceholder />

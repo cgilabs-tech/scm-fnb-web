@@ -52,7 +52,7 @@ function RecipeList({ value, onOpenRecipe }: { value: unknown; onOpenRecipe?: (r
     const recipeId = item.resepId || item.id;
     const content = <><span>{String(name)}</span>{item.resepVersi != null && <small>Versi {String(item.resepVersi)}</small>}</>;
     return <li key={String(recipeId ?? `${String(name)}-${String(item.resepVersi ?? index)}`)}>{recipeId && onOpenRecipe
-      ? <button type="button" className="menu-recipe-link" onClick={() => onOpenRecipe({ id: String(recipeId), nama: String(name), version: Number(item.resepVersi ?? 1) })}>{content}<span className="menu-recipe-arrow" aria-hidden="true">›</span></button>
+      ? <button type="button" className="menu-recipe-link" aria-label={`Buka detail resep ${String(name)}`} onClick={() => onOpenRecipe({ id: String(recipeId), nama: String(name), version: Number(item.resepVersi ?? 1) })}>{content}<span className="menu-recipe-detail-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.75"/></svg><span className="menu-recipe-tooltip" role="tooltip">Buka detail resep</span></span></button>
       : <div className="menu-recipe-link static">{content}</div>}
     </li>;
   })}</ul>;

@@ -33,7 +33,7 @@ export function DashboardSkeleton() {
     >
       <span className="sr-only">Memuat indikator...</span>
       <div className="skeleton-kpi-grid">
-        {Array.from({ length: 3 }, (_, index) => (
+        {Array.from({ length: 6 }, (_, index) => (
           <i key={index} />
         ))}
       </div>

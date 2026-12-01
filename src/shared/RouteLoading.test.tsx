@@ -16,7 +16,7 @@ describe('route loading visuals', () => {
   it('menyediakan skeleton dashboard dan tabel tanpa data palsu', () => {
     const view = render(<DashboardSkeleton />);
     expect(screen.getByRole('status')).toHaveTextContent('Memuat indikator');
-    expect(view.container.querySelectorAll('.skeleton-kpi-grid > i')).toHaveLength(3);
+    expect(view.container.querySelectorAll('.skeleton-kpi-grid > i')).toHaveLength(6);
 
     view.rerender(<TableSkeleton rows={4} columns={3} />);
     expect(screen.getByRole('status')).toHaveTextContent('Memuat data');
