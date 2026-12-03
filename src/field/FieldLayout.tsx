@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { authApi } from '../lib/api';
 import { queryClient } from '../lib/query-client';
@@ -6,6 +6,7 @@ import { roleLabel } from '../lib/permissions';
 import { useSession } from '../lib/session';
 import { listOutbox } from './db';
 import { synchronize } from './sync';
+import { RouteContentFallback } from '../shared/RouteLoading';
 
 export function FieldLayout() {
   const user = useSession((state) => state.user)!;
@@ -30,8 +31,8 @@ export function FieldLayout() {
   }
   return <div className="field-shell">
     <header className="field-header"><div className="field-brand"><span>SP</span><div><small>SCM Operasional</small><strong>{user.name}</strong></div></div><button className="button field-switch" onClick={switchUser}>Ganti pengguna</button></header>
-    <div className="field-status"><span className={online ? 'online' : 'offline'}><i />{online ? 'Online' : 'Tidak ada jaringan'}</span><span>{queued} data dalam antrean</span><span>{roleLabel(user.role)}</span></div>
-    <main className="field-content"><Outlet /></main>
-    <nav className="field-nav"><NavLink end to="/field"><span>⌂</span>Beranda</NavLink><NavLink to="/field/tugas"><span>＋</span>Input</NavLink><NavLink to="/field/antrian"><span>↻</span>Antrean{queued > 0 && <b>{queued}</b>}</NavLink></nav>
+    <div className="field-status" role="status" aria-live="polite"><span className={online ? 'online' : 'offline'}><i aria-hidden="true" />{online ? 'Sistem daring' : 'Tidak ada jaringan'}</span><span>{queued} data dalam antrean</span><span>{roleLabel(user.role)}</span></div>
+    <main className="field-content"><Suspense fallback={<RouteContentFallback field />}><div className="route-content-enter" key={location.pathname}><Outlet /></div></Suspense></main>
+    <nav className="field-nav" aria-label="Navigasi mode lapangan"><NavLink end to="/field"><span aria-hidden="true">⌂</span>Beranda</NavLink><NavLink to="/field/tugas"><span aria-hidden="true">＋</span>Input</NavLink><NavLink to="/field/antrian"><span aria-hidden="true">↻</span>Antrean{queued > 0 && <b>{queued}</b>}</NavLink></nav>
   </div>;
 }

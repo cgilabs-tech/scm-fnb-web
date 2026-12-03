@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { ApiError, errorMessage, expenditureCategoryApi, financeCashSourceApi, financeFundComponentApi, financePaymentApi, financePeriodApi, makeIdempotencyKey } from '../../lib/api';
 import type { CreateFinancePaymentInput, DomainRecord, ExpenditureCategory, FinanceCashSource, FinanceCashSourceComponent, FinanceFundComponent, FinancePayment, FinancePaymentReversal, FinancePeriod, SupplierInvoice } from '../../lib/contract';
 import { can } from '../../lib/permissions';
@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../shared/AsyncState';
 import { Pagination } from '../../shared/Pagination';
 import { StatusChip } from '../../shared/StatusChip';
 import { FinanceEvidenceDialog } from './FinanceEvidencePanel';
+import { Dialog as Modal } from '../../shared/ui/Dialog';
 
 type SourceKind = 'SUPPLIER_INVOICE' | 'DIRECT_PURCHASE';
 type RootAction = 'hitung-ulang' | 'ajukan' | 'verifikasi' | 'tolak' | 'batalkan';
@@ -23,10 +24,6 @@ const emptyClassification = (): ClassificationValue => ({ categoryVersionId: '',
 const emptyAllocation = (): AllocationValue => ({ sourceKind: 'SUPPLIER_INVOICE', sourceId: '', amountRupiah: '', classifications: [emptyClassification()] });
 const emptyValue = (): FormValue => ({ paymentDate: today(), cashSourceComponentId: '', paymentMethod: 'TRANSFER_BANK', bankReference: '', nominalRupiah: '', reason: '', backdateReason: '', allocations: [emptyAllocation()] });
 const fromRecord = (record: FinancePayment): FormValue => ({ paymentDate: record.paymentDate, cashSourceComponentId: record.cashSourceComponentId, paymentMethod: record.paymentMethod, bankReference: record.bankReference ?? '', nominalRupiah: String(record.nominalRupiah), reason: record.reason, backdateReason: record.backdateReason ?? '', allocations: record.allocations.map((allocation) => ({ sourceKind: allocation.sourceKind, sourceId: allocation.sourceId, amountRupiah: String(allocation.amountRupiah), classifications: allocation.classifications.map((line) => ({ categoryVersionId: line.categoryVersionId, amountRupiah: String(line.amountRupiah), description: line.description })) })) });
-
-function Modal({ title, children, onClose, wide = false }: { title: string; children: ReactNode; onClose: () => void; wide?: boolean }) {
-  return <div className="dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className={`dialog ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}><div className="dialog-header"><h2>{title}</h2><button type="button" className="icon-button" onClick={onClose} aria-label="Tutup dialog">×</button></div>{children}</section></div>;
-}
 
 function Feedback({ error, onConflict }: { error: unknown; onConflict?: () => void }) {
   if (!error) return null;

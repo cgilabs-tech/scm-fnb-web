@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Fragment, useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, apiRequest, errorMessage, makeIdempotencyKey, resourceApi } from '../../lib/api';
 import type { DomainRecord } from '../../lib/contract';
 import { canEditSalary } from '../../lib/permissions';
@@ -8,6 +8,9 @@ import { isPositiveDecimal } from '../../shared/decimal';
 import { humanize } from '../../shared/format';
 import type { FieldSpec, LookupSpec, RepeaterSpec, ScreenConfig } from './registry';
 import { SettingForm } from '../fondasi/SettingForm';
+import { ComboBox } from '../../shared/ui/ComboBox';
+import { Dialog } from '../../shared/ui/Dialog';
+import { SearchIcon } from '../../shared/SearchIcon';
 
 type FieldValue = string | boolean | string[];
 type RowValue = Record<string, string | boolean>;
@@ -49,13 +52,11 @@ function emptyRow(repeater: RepeaterSpec): RowValue {
   return Object.fromEntries(repeater.fields.map((field) => [field.key, field.type === 'checkbox' ? false : '']));
 }
 
-function LookupField({ field, value, onChange, onRecord, multiple = false }: { field: FieldSpec; value: string | string[]; onChange: (value: string | string[]) => void; onRecord?: (record: DomainRecord) => void; multiple?: boolean }) {
+function LookupField({ field, value, onChange, onRecord, multiple = false, controlId, errorId, invalid }: { field: FieldSpec; value: string | string[]; onChange: (value: string | string[]) => void; onRecord?: (record: DomainRecord) => void; multiple?: boolean; controlId?: string; errorId?: string; invalid?: boolean }) {
   const lookup = field.lookup as LookupSpec;
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
   const [knownLabels, setKnownLabels] = useState<Record<string, string>>({});
-  const optionsId = useId();
-  const comboboxRef = useRef<HTMLInputElement>(null);
   const params = new URLSearchParams({ limit: '50', offset: '0' });
   if (lookup.searchable && search.trim()) params.set('q', search.trim());
   const query = useQuery({
@@ -71,52 +72,48 @@ function LookupField({ field, value, onChange, onRecord, multiple = false }: { f
   }, [query.data?.items, lookup.labelKey, lookup.secondaryKey]);
   const selectedValues = Array.isArray(value) ? value : value ? [value] : [];
   const visibleIds = new Set(records.map((record) => record.id));
-  useEffect(() => {
-    if (!lookup.inlineSearch || multiple) return;
-    comboboxRef.current?.setCustomValidity(field.required && !value ? `Pilih ${field.label.toLowerCase()} dari hasil pencarian.` : '');
-  }, [field.label, field.required, lookup.inlineSearch, multiple, value]);
   if (lookup.inlineSearch && !multiple) {
     const selectedLabel = typeof value === 'string' && value ? knownLabels[value] : undefined;
-    const displayed = open || !selectedLabel ? search : selectedLabel;
+    const options = records.map((record) => ({ id: record.id, label: lookupLabel(record, lookup) }));
+    if (typeof value === 'string' && value && !options.some((option) => option.id === value)) options.unshift({ id: value, label: selectedLabel ?? 'Pilihan saat ini' });
     return <div className="lookup-field searchable-combobox">
-      <span className="lookup-combobox-icon" aria-hidden="true">⌕</span>
-      <input
-        ref={comboboxRef}
-        type="search"
-        role="combobox"
-        aria-label={`${field.label}${field.required ? ' *' : ''}`}
-        aria-controls={optionsId}
-        aria-expanded={open && records.length > 0}
-        aria-autocomplete="list"
-        required={field.required}
-        placeholder={query.isLoading ? 'Memuat pilihan...' : `Cari dan pilih ${field.label.toLowerCase()}...`}
-        value={displayed}
-        onChange={(event) => {
-          const nextSearch = event.target.value;
+      <ComboBox
+        label={`${field.label}${field.required ? ' *' : ''}`}
+        inputId={controlId}
+        value={typeof value === 'string' ? value : ''}
+        inputValue={selectedLabel && !open ? selectedLabel : search}
+        onInputChange={(nextSearch) => {
           setSearch(nextSearch);
           setOpen(true);
-          if (value) onChange('');
+          if (value && nextSearch !== selectedLabel) onChange('');
         }}
-        onFocus={() => { setSearch(selectedLabel ?? search); setOpen(true); }}
-        aria-describedby={query.error ? `${field.key}-lookup-error` : undefined}
-      />
-      {open && records.length > 0 && <div id={optionsId} className="lookup-combobox-options" role="listbox" aria-label={`Hasil ${field.label}`}>
-        {records.map((record) => <button type="button" role="option" aria-selected={record.id === value} key={record.id} onClick={() => {
-          const label = lookupLabel(record, lookup);
-          onChange(record.id);
-          onRecord?.(record);
-          setKnownLabels((current) => ({ ...current, [record.id]: label }));
-          setSearch(label);
+        onChange={(next, option) => {
+          onChange(next);
+          const record = records.find((item) => item.id === next);
+          if (record) onRecord?.(record);
+          if (option) {
+            setKnownLabels((current) => ({ ...current, [next]: option.label }));
+            setSearch(option.label);
+          }
           setOpen(false);
-        }}>{lookupLabel(record, lookup)}</button>)}
-      </div>}
-      {query.error && <small id={`${field.key}-lookup-error`} className="field-error">Pilihan gagal dimuat. Tutup form dan coba lagi.</small>}
+        }}
+        options={options}
+        isRequired={field.required}
+        isInvalid={invalid}
+        errorId={errorId}
+        isLoading={query.isLoading}
+        errorMessage={query.error ? 'Pilihan gagal dimuat. Tutup form dan coba lagi.' : undefined}
+        placeholder={`Cari dan pilih ${field.label.toLowerCase()}...`}
+      />
     </div>;
   }
   return <div className="lookup-field">
-    {lookup.searchable && <div className="lookup-search"><span aria-hidden="true">⌕</span><input type="search" aria-label={`Cari ${field.label}`} placeholder={`Ketik untuk mencari ${field.label.toLowerCase()}...`} value={search} onChange={(event) => setSearch(event.target.value)} /></div>}
+    {lookup.searchable && <div className="lookup-search"><SearchIcon /><input type="search" aria-label={`Cari ${field.label}`} placeholder={`Ketik untuk mencari ${field.label.toLowerCase()}...`} value={search} onChange={(event) => setSearch(event.target.value)} /></div>}
     <select
+      id={controlId}
       aria-label={`${field.label}${field.required ? ' *' : ''}`}
+      aria-invalid={invalid || undefined}
+      aria-describedby={invalid ? errorId : query.error ? `${field.key}-lookup-error` : undefined}
       required={field.required}
       multiple={multiple}
       value={value}
@@ -126,7 +123,6 @@ function LookupField({ field, value, onChange, onRecord, multiple = false }: { f
         onChange(next);
         if (!multiple) { const selected = records.find((record) => record.id === next); if (selected) onRecord?.(selected); }
       }}
-      aria-describedby={query.error ? `${field.key}-lookup-error` : undefined}
     >
       {!multiple && <option value="">{query.isLoading ? 'Memuat pilihan...' : 'Pilih...'}</option>}
       {selectedValues.filter((id) => !visibleIds.has(id)).map((id) => <option key={`selected-${id}`} value={id}>{knownLabels[id] ?? 'Pilihan saat ini'}</option>)}
@@ -142,15 +138,16 @@ function lookupLabel(record: DomainRecord, lookup: LookupSpec): string {
   return `${String(record[lookup.labelKey] ?? 'Nama belum tersedia')}${lookup.secondaryKey && record[lookup.secondaryKey] != null ? ` - ${String(record[lookup.secondaryKey])}` : ''}`;
 }
 
-function FieldControl({ field, value, onChange, onRecord, files, setFiles }: { field: FieldSpec; value: FieldValue; onChange: (value: FieldValue) => void; onRecord?: (record: DomainRecord) => void; files?: Record<string, File | undefined>; setFiles?: (files: Record<string, File | undefined>) => void }) {
-  if (field.type === 'lookup' || field.type === 'multi-lookup') return <LookupField field={field} value={value as string | string[]} onChange={onChange} onRecord={onRecord} multiple={field.type === 'multi-lookup'} />;
-  if (field.readOnly) return <input readOnly aria-readonly="true" required={field.required} value={field.optionLabels?.[String(value)] ?? String(value)} placeholder="Mengikuti kelompok bahan yang dipilih" />;
-  if (field.type === 'textarea') return <textarea required={field.required} placeholder={field.placeholder} value={String(value)} onChange={(event) => onChange(event.target.value)} />;
-  if (field.type === 'file') return <input type="file" required={field.required} accept="image/*,.pdf" onChange={(event) => setFiles?.({ ...(files ?? {}), [field.key]: event.target.files?.[0] })} />;
-  if (field.type === 'checkbox') return <span className="check-field"><input type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} /><span>Ya</span></span>;
-  if (field.options) return <select required={field.required} value={String(value)} onChange={(event) => onChange(event.target.value)}><option value="">Pilih...</option>{field.options.map((option) => <option key={option} value={option}>{field.optionLabels?.[option] ?? option}</option>)}</select>;
+function FieldControl({ field, value, onChange, onRecord, files, setFiles, controlId, errorId, invalid }: { field: FieldSpec; value: FieldValue; onChange: (value: FieldValue) => void; onRecord?: (record: DomainRecord) => void; files?: Record<string, File | undefined>; setFiles?: (files: Record<string, File | undefined>) => void; controlId?: string; errorId?: string; invalid?: boolean }) {
+  const accessibility = { id: controlId, 'aria-invalid': invalid || undefined, 'aria-describedby': invalid ? errorId : undefined };
+  if (field.type === 'lookup' || field.type === 'multi-lookup') return <LookupField field={field} value={value as string | string[]} onChange={onChange} onRecord={onRecord} multiple={field.type === 'multi-lookup'} controlId={controlId} errorId={errorId} invalid={invalid} />;
+  if (field.readOnly) return <input {...accessibility} readOnly aria-readonly="true" required={field.required} value={field.optionLabels?.[String(value)] ?? String(value)} placeholder="Mengikuti kelompok bahan yang dipilih" />;
+  if (field.type === 'textarea') return <textarea {...accessibility} required={field.required} placeholder={field.placeholder} value={String(value)} onChange={(event) => onChange(event.target.value)} />;
+  if (field.type === 'file') return <input {...accessibility} type="file" required={field.required} accept="image/*,.pdf" onChange={(event) => setFiles?.({ ...(files ?? {}), [field.key]: event.target.files?.[0] })} />;
+  if (field.type === 'checkbox') return <span className="check-field"><input {...accessibility} type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} /><span>Ya</span></span>;
+  if (field.options) return <select {...accessibility} required={field.required} value={String(value)} onChange={(event) => onChange(event.target.value)}><option value="">Pilih...</option>{field.options.map((option) => <option key={option} value={option}>{field.optionLabels?.[option] ?? option}</option>)}</select>;
   const numeric=['number','integer','money','decimal'].includes(field.type??'');
-  return <input required={field.required} type={numeric?'number':field.type ?? 'text'} step={field.type === 'decimal'||field.type==='number' ? 'any' : numeric?'1':undefined} placeholder={field.placeholder} value={String(value)} onChange={(event) => onChange(event.target.value)} />;
+  return <input {...accessibility} required={field.required} type={numeric?'number':field.type ?? 'text'} step={field.type === 'decimal'||field.type==='number' ? 'any' : numeric?'1':undefined} placeholder={field.placeholder} value={String(value)} onChange={(event) => onChange(event.target.value)} />;
 }
 
 function FieldLabel({ field }: { field: FieldSpec }) {
@@ -183,7 +180,7 @@ function RepeaterEditor({ repeater, rows, onChange }: { repeater: RepeaterSpec; 
         <div className="repeater-heading"><strong>{repeater.fixedOptions ? `Porsi ${humanize(row[repeater.fixedOptions.field])}` : `Item ${index + 1}`}</strong>{!repeater.fixedOptions && rows.length > 1 && <button type="button" className="text-button danger" onClick={() => onChange(rows.filter((_, rowIndex) => rowIndex !== index))}>Hapus</button>}</div>
         <div className="form-grid">
           {repeater.fields.filter((field) => field.key !== repeater.fixedOptions?.field).map((field) => {
-            const content = <><FieldLabel field={field} /><FieldControl field={field} value={row[field.key] ?? ''} onChange={(value) => updateField(index, field, value)} onRecord={(record) => applyLookup(index, field, record)} /></>;
+            const content = <>{!(field.type === 'lookup' && field.lookup?.inlineSearch) && <FieldLabel field={field} />}<FieldControl field={field} controlId={`${repeater.key}-${index}-${field.key}`} value={row[field.key] ?? ''} onChange={(value) => updateField(index, field, value)} onRecord={(record) => applyLookup(index, field, record)} /></>;
             return field.type === 'lookup' || field.type === 'multi-lookup'
               ? <div className="field" key={field.key}>{content}</div>
               : <label className="field" key={field.key}>{content}</label>;
@@ -227,6 +224,12 @@ function GenericRecordForm({ screen, record, onSaved, onCancel }: { screen: Scre
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const errorSummaryRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!error && Object.keys(fieldErrors).length === 0) return;
+    errorSummaryRef.current?.focus();
+  }, [error, fieldErrors]);
 
   function changeVersionSourceMode(mode: 'EXISTING' | 'NEW') {
     setVersionSourceMode(mode);
@@ -275,11 +278,10 @@ function GenericRecordForm({ screen, record, onSaved, onCancel }: { screen: Scre
     } finally { setPending(false); }
   }
 
-  return <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onCancel(); }}>
-    <section className="dialog wide" role="dialog" aria-modal="true" aria-labelledby="form-title">
-      <div className="dialog-header"><div><span className="eyebrow">{record?(screen.updateLabel ?? (screen.recordMutation==='VERSION'?'Versi baru':'Perbarui data')):'Entri baru'}</span><h2 id="form-title">{record?screen.title:screen.createLabel ?? screen.title}</h2></div><button className="icon-button" aria-label="Tutup formulir" onClick={onCancel}>×</button></div>
+  return <Dialog title={record ? screen.title : screen.createLabel ?? screen.title} eyebrow={record ? (screen.updateLabel ?? (screen.recordMutation === 'VERSION' ? 'Versi baru' : 'Perbarui data')) : 'Entri baru'} onClose={onCancel} closeLabel="Tutup formulir" wide isDismissDisabled={pending}>
       <form onSubmit={submit}>
         <p className="required-fields-note">- Inputan bertanda <span className="required-marker" aria-hidden="true">*</span> wajib diisi.</p>
+        {(error || Object.keys(fieldErrors).length > 0) && <div ref={errorSummaryRef} className="form-error-summary" role="alert" tabIndex={-1}><strong>Periksa kembali formulir</strong>{error && <p>{error}</p>}{Object.entries(fieldErrors).map(([key, message]) => <button type="button" key={key} onClick={() => document.getElementById(`field-${key}`)?.focus()}>{message}</button>)}</div>}
         {screen.key === 'jadwal-menu' && <aside className="context-note"><strong>Mengikuti Hari layanan</strong><span>Setiap tanggal akan diperiksa terhadap versi pengaturan Hari layanan yang berlaku pada tanggal tersebut. Tanggal di luar hari aktif atau tanpa pengaturan efektif akan ditolak.</span></aside>}
         {record && screen.recordMutation === 'VERSION' && <aside className="context-note"><strong>Riwayat tetap tersimpan</strong><span>Perubahan ini disimpan sebagai versi baru dan tidak menimpa data sebelumnya.</span></aside>}
         {canChooseNewVersionSource && <>
@@ -292,7 +294,9 @@ function GenericRecordForm({ screen, record, onSaved, onCancel }: { screen: Scre
         <div className="form-grid">
           {fields.filter((field) => versionSourceMode !== 'NEW' || field.key !== screen.versionSourceField).map((field) => {
             const className = field.type === 'textarea' || field.type === 'file' || field.type === 'multi-lookup' ? 'field full' : 'field';
-            const content = <><FieldLabel field={field} /><FieldControl field={field} value={values[field.key]} onChange={(value) => setValues((current) => ({ ...current, [field.key]: value }))} onRecord={(record) => applyLookup(field, record)} files={files} setFiles={setFiles} />{fieldErrors[field.key] && <small className="field-error" role="alert">{fieldErrors[field.key]}</small>}</>;
+            const controlId = `field-${field.key}`;
+            const errorId = `${controlId}-error`;
+            const content = <>{!(field.type === 'lookup' && field.lookup?.inlineSearch) && <FieldLabel field={field} />}<FieldControl field={field} controlId={controlId} errorId={errorId} invalid={Boolean(fieldErrors[field.key])} value={values[field.key]} onChange={(value) => setValues((current) => ({ ...current, [field.key]: value }))} onRecord={(record) => applyLookup(field, record)} files={files} setFiles={setFiles} />{fieldErrors[field.key] && <small id={errorId} className="field-error" role="alert">{fieldErrors[field.key]}</small>}</>;
             const fieldElement = field.type === 'lookup' || field.type === 'multi-lookup'
               ? <div className={className} key={field.key}>{content}</div>
               : <label className={className} key={field.key}>{content}</label>;
@@ -300,9 +304,7 @@ function GenericRecordForm({ screen, record, onSaved, onCancel }: { screen: Scre
           })}
           {(screen.repeaters ?? []).map((repeater) => <RepeaterEditor key={repeater.key} repeater={repeater} rows={repeaters[repeater.key]} onChange={(rows) => setRepeaters({ ...repeaters, [repeater.key]: rows })} />)}
         </div>
-        {error && <div className="inline-alert" role="alert">{error}</div>}
-        <div className="dialog-actions"><button type="button" className="button" onClick={onCancel}>Batal</button><button className="button primary" disabled={pending}>{pending ? 'Menyimpan...' : versionSourceMode === 'NEW' ? 'Simpan bahan dan gizi' : 'Simpan'}</button></div>
+        <div className="dialog-actions"><button type="button" className="button" disabled={pending} onClick={onCancel}>Batal</button><button className="button primary" disabled={pending}>{pending ? 'Menyimpan...' : versionSourceMode === 'NEW' ? 'Simpan bahan dan gizi' : 'Simpan'}</button></div>
       </form>
-    </section>
-  </div>;
+  </Dialog>;
 }

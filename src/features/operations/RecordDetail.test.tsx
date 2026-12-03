@@ -92,7 +92,8 @@ it('menampilkan detail Menu yang ringkas tanpa ID teknis dan tanggal metadata', 
   expect(screen.getAllByText('Versi 2')).toHaveLength(2);
   expect(screen.getByText('Nasi Putih').closest('ul')).toHaveClass('menu-recipe-list');
   expect(screen.getByText('Nasi Putih').closest('.detail-array-item')).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /Nasi Putih/ })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Buka detail resep Nasi Putih' })).toBeInTheDocument();
+  expect(screen.getByRole('tooltip', { name: 'Buka detail resep' })).toBeInTheDocument();
   expect(screen.queryByText(recipeId)).not.toBeInTheDocument();
   expect(screen.queryByText('Dibuat pada')).not.toBeInTheDocument();
   expect(screen.queryByText('Diperbarui pada')).not.toBeInTheDocument();
@@ -109,7 +110,7 @@ it('membuka detail Resep saat baris resep pada detail Menu diklik', async () => 
   const user = userEvent.setup();
 
   render(<QueryClientProvider client={client}><RecordDetail screen={config} record={menu} onClose={() => undefined} /></QueryClientProvider>);
-  await user.click(await screen.findByRole('button', { name: /Nasi Putih/ }));
+  await user.click(await screen.findByRole('button', { name: 'Buka detail resep Nasi Putih' }));
 
   expect(await screen.findByRole('heading', { name: 'Nasi Putih' })).toBeInTheDocument();
   expect(await screen.findByText('Beras')).toBeInTheDocument();

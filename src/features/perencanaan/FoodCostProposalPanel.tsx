@@ -6,6 +6,7 @@ import { can } from '../../lib/permissions';
 import { queryClient } from '../../lib/query-client';
 import { useSession } from '../../lib/session';
 import { EmptyState, ErrorState, LoadingState } from '../../shared/AsyncState';
+import { StatusChip } from '../../shared/StatusChip';
 
 type Draft = { harga: string; satuan: string; gram: string; sumber: string; referensi: string; catatan: string };
 const money = (value?: string | null) => value == null ? 'Belum tersedia' : `Rp ${value.split('.')[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
@@ -53,7 +54,7 @@ export function FoodCostProposalPanel({ calculation }: { calculation: MenuCalcul
   if (list.isLoading) return <LoadingState label="Memuat usulan food cost" />;
   if (list.error) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
   return <section className="food-cost-proposal">
-    <div className="section-heading"><div><h2>Usulan harga Ahli Gizi</h2><p>Harga, satuan, konversi, dan sumber diajukan per bahan. Total biaya dihitung backend dari kebutuhan kotor + buffer.</p></div>{proposal && <span className="chip warn"><span className="chip-dot" />{label(proposal.statusReview)}</span>}</div>
+    <div className="section-heading"><div><h2>Usulan harga Ahli Gizi</h2><p>Harga, satuan, konversi, dan sumber diajukan per bahan. Total biaya dihitung backend dari kebutuhan kotor + buffer.</p></div>{proposal && <StatusChip value={proposal.statusReview} displayLabel={label(proposal.statusReview)} />}</div>
     {feedback && <div className="inline-alert" role="status">{feedback}</div>}
     {needsRevision && <div className="inline-alert" role="alert">Finance meminta revisi. Periksa keputusan dan alasan per bahan, lalu simpan sebagai versi proposal baru.</div>}
     {detail.isLoading ? <LoadingState label="Memuat detail usulan" /> : proposal && !showEditor ? <><ProposalComparison proposal={proposal} />{proposal.statusProposal === 'DRAFT_AG' && canInput && <div className="panel-actions"><button className="button secondary" onClick={() => { setDrafts({}); setEditing(true); }}>Ubah sebagai versi baru</button></div>}</> : !proposal && !canInput ? <EmptyState title="Belum ada usulan" detail="Ahli Gizi belum mengajukan harga untuk snapshot ini." /> : <>

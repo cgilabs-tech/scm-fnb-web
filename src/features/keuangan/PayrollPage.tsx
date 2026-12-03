@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { ApiError, apiRequest, errorMessage, makeIdempotencyKey, payrollApi } from '../../lib/api';
 import type { CreatePayrollBatchInput, DomainRecord, Page, PayrollBatch, PayrollImportPreview } from '../../lib/contract';
 import { can } from '../../lib/permissions';
@@ -10,6 +10,7 @@ import { Pagination } from '../../shared/Pagination';
 import { StatusChip } from '../../shared/StatusChip';
 import { PayrollCorrectionPanel } from './PayrollCorrections';
 import { PayrollSlipPanel, PayrollSlipTemplateDialog } from './PayrollSlips';
+import { Dialog as Modal } from '../../shared/ui/Dialog';
 
 type Employee = DomainRecord & { nama?: string; posisi?: string; tugas?: string };
 type ItemValue = { employeeId: string; dailyWageRupiah: string; attendanceDays: string; attendanceSource: 'MANUAL' | 'ABSENSI_HARIAN'; pjAllowanceRupiah: string; pjAssignmentId: string; pph21DeductionRupiah: string; bpjsHealthDeductionRupiah: string; bpjsEmploymentDeductionRupiah: string; importRowId?: string };
@@ -25,9 +26,6 @@ const blankItem = (): ItemValue => ({ employeeId: '', dailyWageRupiah: '', atten
 const blankForm = (): FormValue => ({ periodStart: firstOfMonth(), periodEnd: today(), name: '', reason: '', items: [blankItem()] });
 const fromBatch = (record: PayrollBatch): FormValue => ({ periodStart: record.periodStart, periodEnd: record.periodEnd, name: record.name, reason: record.reason, items: record.items.map((item) => ({ employeeId: item.employeeId, dailyWageRupiah: String(item.dailyWageRupiah), attendanceDays: String(item.attendanceDays), attendanceSource: item.attendanceSource === 'ABSENSI_HARIAN' ? 'ABSENSI_HARIAN' : 'MANUAL', pjAllowanceRupiah: String(item.pjAllowanceRupiah), pjAssignmentId: item.pjAssignmentId ?? '', pph21DeductionRupiah: String(item.pph21DeductionRupiah), bpjsHealthDeductionRupiah: String(item.bpjsHealthDeductionRupiah), bpjsEmploymentDeductionRupiah: String(item.bpjsEmploymentDeductionRupiah), importRowId: item.importRowId })), importSelection: record.importSelection?.sheetName ? { sessionId: record.importSelection.sessionId, sheetName: record.importSelection.sheetName, excludedRows: record.importSelection.excludedRows.map((row) => ({ rowId: row.rowId, note: row.note })) } : undefined });
 
-function Modal({ title, children, onClose, wide = false }: { title: string; children: ReactNode; onClose: () => void; wide?: boolean }) {
-  return <div className="dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className={`dialog ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}><div className="dialog-header"><h2>{title}</h2><button type="button" className="icon-button" onClick={onClose} aria-label="Tutup dialog">Ã—</button></div>{children}</section></div>;
-}
 function Feedback({ error, onConflict }: { error: unknown; onConflict?: () => void }) {
   if (!error) return null;
   const conflict = error instanceof ApiError && error.code === 'KONFLIK_VERSI';

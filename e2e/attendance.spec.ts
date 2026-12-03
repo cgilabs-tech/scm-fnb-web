@@ -35,7 +35,7 @@ async function loginAndOpen(page: Page, role: 'PK' | 'KS') {
   await page.goto('/login');
   await page.getByLabel('Nama pengguna').fill(`${role.toLowerCase()}.browser`);
   await page.getByRole('textbox', { name: 'Kata sandi', exact: true }).fill('Demo-Scm-2026!');
-  await page.getByRole('button', { name: 'Masuk dengan aman' }).click();
+  await page.getByRole('button', { name: 'Masuk dengan akun' }).click();
   await page.evaluate(() => { window.history.pushState({}, '', '/keuangan/absensi'); window.dispatchEvent(new PopStateEvent('popstate')); });
   await expect(page.getByRole('heading', { name: 'Absensi per tanggal' })).toBeVisible();
 }

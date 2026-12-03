@@ -8,6 +8,7 @@ import { useSession } from '../../lib/session';
 import { EmptyState, ErrorState, LoadingState } from '../../shared/AsyncState';
 import { Pagination } from '../../shared/Pagination';
 import { StatusChip } from '../../shared/StatusChip';
+import { SearchIcon } from '../../shared/SearchIcon';
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
 
@@ -24,7 +25,7 @@ export function StockOpnamePage() {
   return <div className="page-stack stock-opname-page">
     <div className="page-heading"><div><span className="eyebrow">Gudang Stage 1</span><h1>Stok opname mingguan</h1><p>Snapshot saldo per batch, hitung fisik, verifikasi petugas berbeda, dan approval KS untuk setiap selisih.</p></div>{canCreate && <button className="button primary" onClick={() => setCreateOpen(true)}>Buat stok opname</button>}</div>
     <aside className="context-note"><strong>Fail-closed</strong><span>Setiap selisih wajib alasan. Penyesuaian stok baru diterapkan setelah verifikasi dan persetujuan KS; perubahan saldo setelah snapshot memblokir approval.</span></aside>
-    <section className="panel"><div className="list-toolbar"><label className="search-box"><span aria-hidden="true">⌕</span><input aria-label="Cari stok opname" placeholder="Cari minggu atau status" value={q} onChange={(event) => { setQ(event.target.value); setOffset(0); }} /></label></div>
+    <section className="panel"><div className="list-toolbar"><label className="search-box"><SearchIcon /><input aria-label="Cari stok opname" placeholder="Cari minggu atau status" value={q} onChange={(event) => { setQ(event.target.value); setOffset(0); }} /></label></div>
       {list.isLoading ? <LoadingState label="Memuat stok opname" /> : list.error ? <ErrorState error={list.error} onRetry={() => void list.refetch()} /> : !list.data?.items.length ? <EmptyState title="Belum ada stok opname" detail="Buat sesi pertama untuk snapshot seluruh batch aktif." /> : <div className="table-wrap"><table className="data-table"><thead><tr><th>Minggu</th><th>Tanggal hitung</th><th>Progress</th><th>Selisih</th><th>Pembuat</th><th>Status</th><th>Aksi</th></tr></thead><tbody>{list.data.items.map((record) => <tr key={record.id}><td data-label="Minggu"><strong>{record.mingguMulai}</strong></td><td data-label="Tanggal">{record.tanggal}</td><td data-label="Progress">{record.batchDihitung}/{record.jumlahBatch} batch</td><td data-label="Selisih">{record.batchBerselisih} batch</td><td data-label="Pembuat">{record.dibuatOlehNama ?? '—'}</td><td data-label="Status"><StatusChip value={record.status} /></td><td data-label="Aksi"><button className="text-button" onClick={() => setSelectedId(record.id)}>Buka</button></td></tr>)}</tbody></table></div>}
       {list.data && <Pagination total={list.data.total} limit={limit} offset={offset} onChange={setOffset} onLimit={(value) => { setLimit(value); setOffset(0); }} />}
     </section>
