@@ -3,14 +3,20 @@ import { test, expect, type Page } from '@playwright/test';
 async function login(page: Page, username = 'sri.ks') {
   await page.goto('/login');
   await page.getByLabel('Nama pengguna').fill(username);
-  await page.getByLabel('Kata sandi').fill('Demo-Scm-2026!');
-  await page.getByRole('button', { name: 'Masuk dengan aman' }).click();
+  await page.getByRole('textbox', { name: 'Kata sandi', exact: true }).fill('Demo-Scm-2026!');
+  await page.getByRole('checkbox', { name: 'Ingat saya' }).check();
+  await page.getByRole('button', { name: 'Masuk dengan akun' }).click();
   await expect(page).toHaveURL(/\/$/);
 }
 
 test('desktop login, dashboard drill-down, and deep link', async ({ page }) => {
   await login(page);
   await expect(page.getByRole('heading', { name: 'Dashboard operasional' })).toBeVisible();
+  const sidebar = page.locator('#app-sidebar');
+  await expect.poll(() => sidebar.evaluate((element) => getComputedStyle(element).width)).toBe('224px');
+  await page.getByRole('button', { name: 'Ciutkan menu' }).click();
+  await expect.poll(() => sidebar.evaluate((element) => getComputedStyle(element).width)).toBe('76px');
+  await page.getByRole('button', { name: 'Perluas menu' }).click();
   await page.goto('/pengadaan/po?statusPenerimaan=BELUM');
   await expect(page.getByRole('heading', { name: 'Purchase order' })).toBeVisible();
   await expect(page.getByText('PO-SYN-2607-004')).toBeVisible();

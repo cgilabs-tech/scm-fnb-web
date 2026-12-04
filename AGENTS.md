@@ -25,11 +25,14 @@ Read the relevant source before implementing a screen. When documents conflict, 
 - The desktop hi-fi document in the repository root: visual and interaction reference for desktop/tablet.
 - The field hi-fi document in the repository root: visual and interaction reference for field/mobile flows.
 - The desktop wireframe in the repository root: supporting information architecture reference; prefer hi-fi styling when they differ visually.
+- `../scm-login-html/`: approved visual and responsive reference for the login page. Treat its HTML, CSS, JavaScript, and assets as design references only; preserve the production React authentication behavior.
 - `../ADR-002-orm-validasi-auth.md`: authentication and protected-data rules that affect UI behavior.
 - The development kickoff and implementation-plan documents in the repository root: delivery sequence and Definition of Done.
 - `../skeleton/web/`: examples of app wiring, API adapter, TanStack Query, Zustand session state, and server pagination. Copy concepts deliberately, not unfinished behavior.
 
 Items marked `[KONFIRMASI]`, `[PUTUSKAN]`, or otherwise unresolved are not final requirements unless the task explicitly settles them.
+
+The approved global blue-theme decision supersedes the green color direction in older visual references. Older documents remain authoritative for layout, workflow, content, and interaction unless a newer approved design explicitly replaces them.
 
 ## Product Boundaries
 
@@ -96,17 +99,24 @@ The desktop shell supports grouped submenus and a collapsible sidebar as shown i
 
 ## Visual Language
 
-Preserve the supplied SCM visual language rather than introducing a generic dashboard theme. Extract the hi-fi values into centralized design tokens instead of scattering literals:
+Preserve the approved SCM visual language with blue as the global base theme for login, authenticated desktop/tablet screens, and the field PWA. Extract approved values into centralized design tokens instead of scattering literals:
 
-- warm neutral canvas around `#f3f1ec` / `#f5f3ee`
-- white panels and subtle beige borders around `#e3ded3`
-- dark green ink `#1d2a24`
-- primary green `#1f5e46`, secondary green `#2f7d5f`, soft green `#e4f1eb`
-- amber for warnings, red for blocking/failure states, and blue for informational states
-- desktop sidebar dark green `#173d2f`
-- rounded controls and panels, restrained shadows, dense but legible operational tables
+- cool neutral canvas around `#f2f7fc`
+- white panels and subtle blue-gray borders around `#d3dfea`
+- dark navy ink around `#0d1e38`
+- muted text around `#5f728c`
+- primary blue around `#0056b3`, interactive blue around `#005ecf`, and soft blue around `#eaf3fe`
+- deep navigation and hero blue around `#06458f`
+- green for success states, amber for warnings, and red for blocking/failure states
+- rounded controls and panels, restrained blue-tinted shadows, dense but legible operational tables
 
-Do not use color as the only status cue. Pair it with explicit Bahasa Indonesia labels and, where useful, icons. Keep focus states visible and contrast accessible.
+The blue theme supersedes the previous green theme. Do not use green as the primary navigation, brand, focus, or action color unless an approved domain state explicitly requires success semantics. Theme migration may be incremental: do not redesign unrelated screens in a feature-specific task, but every migrated screen must use centralized blue tokens and must not introduce a separate local color system.
+
+Keep the existing application font stack: `Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`. Do not adopt Google Fonts or other external font loading from standalone design references.
+
+Do not use color as the only status cue. Because blue is the primary brand color, informational states must also use explicit labels and distinct surface/border treatment. Pair every status with clear Bahasa Indonesia text and, where useful, icons. Keep focus states visible and contrast accessible.
+
+For the login page, follow `../scm-login-html/` for visual composition and responsive behavior only. Do not copy its demo submit behavior, external font loading, or validation rules. Preserve the production React authentication, session, redirect, loading, error, remember-me, and accessibility behavior.
 
 Desktop and field layouts serve different workflows:
 

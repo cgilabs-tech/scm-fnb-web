@@ -1,7 +1,8 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { screens } from '../features/operations/registry';
+import { FieldLayout } from '../field/FieldLayout';
 import { queryClient } from '../lib/query-client';
 import { AppShell } from './AppShell';
 import { ProtectedRoute } from './ProtectedRoute';
@@ -25,11 +26,10 @@ const MenuCalculationPage = lazy(() => import('../features/perencanaan/MenuCalcu
 const HetMappingPage = lazy(() => import('../features/keuangan/HetMappingPage').then((module) => ({ default: module.HetMappingPage })));
 const FoodCostReviewPage = lazy(() => import('../features/keuangan/FoodCostReviewPage').then((module) => ({ default: module.FoodCostReviewPage })));
 const FieldHomePage = lazy(() => import('../field/FieldHomePage').then((module) => ({ default: module.FieldHomePage })));
-const FieldLayout = lazy(() => import('../field/FieldLayout').then((module) => ({ default: module.FieldLayout })));
 const FieldTaskPage = lazy(() => import('../field/FieldTaskPage').then((module) => ({ default: module.FieldTaskPage })));
 const OutboxPage = lazy(() => import('../field/OutboxPage').then((module) => ({ default: module.OutboxPage })));
 
-function DeniedPage() { return <div className="denied-page"><span>403</span><h1>Akses tidak tersedia</h1><p>Peran aktif tidak memiliki hak untuk membuka modul ini.</p><a className="button primary" href="/">Kembali ke dashboard</a></div>; }
+function DeniedPage() { return <div className="denied-page"><span>403</span><h1>Akses tidak tersedia</h1><p>Peran aktif tidak memiliki hak untuk membuka modul ini.</p><Link className="button primary" to="/">Kembali ke dashboard</Link></div>; }
 
 export default function App() {
   return <QueryClientProvider client={queryClient}><BrowserRouter><Suspense fallback={<main className="route-loading"><span className="spinner" /><p>Memuat modul...</p></main>}><Routes>
@@ -58,7 +58,7 @@ export default function App() {
       <Route path="monitoring/tutup-hari" element={<ProtectedRoute permission="dashboard"><MonitoringCenterPage mode="closing" /></ProtectedRoute>} />
       <Route path="monitoring/laporan" element={<ProtectedRoute permission="dashboard"><MonitoringCenterPage mode="reports" /></ProtectedRoute>} />
       <Route path="monitoring/pemasok" element={<ProtectedRoute permission="dashboard"><MonitoringCenterPage mode="suppliers" /></ProtectedRoute>} />
-      {screens.map((screen) => <Route key={screen.key} path={screen.path.slice(1)} element={<ProtectedRoute permission={screen.permission}><OperationalPage screen={screen} /></ProtectedRoute>} />)}
+      {screens.map((screen) => <Route key={screen.key} path={screen.path.slice(1)} element={<ProtectedRoute permission={screen.permission}><OperationalPage key={screen.key} screen={screen} /></ProtectedRoute>} />)}
     </Route>
     <Route path="/field" element={<ProtectedRoute><FieldLayout /></ProtectedRoute>}>
       <Route index element={<FieldHomePage />} />

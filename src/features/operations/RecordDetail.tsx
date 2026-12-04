@@ -6,6 +6,7 @@ import { screens, type ScreenConfig } from './registry';
 import { StatusChip } from '../../shared/StatusChip';
 import { formatDate, formatMoney, formatTimestamp, humanize } from '../../shared/format';
 import { displayKey, displayValue, isDomainRecord, isTechnicalIdField, visibleEntries } from './reference-display';
+import { Drawer } from '../../shared/ui/Drawer';
 
 function label(key: string) {
   const known: Record<string, string> = {
@@ -51,7 +52,7 @@ function RecipeList({ value, onOpenRecipe }: { value: unknown; onOpenRecipe?: (r
     const recipeId = item.resepId || item.id;
     const content = <><span>{String(name)}</span>{item.resepVersi != null && <small>Versi {String(item.resepVersi)}</small>}</>;
     return <li key={String(recipeId ?? `${String(name)}-${String(item.resepVersi ?? index)}`)}>{recipeId && onOpenRecipe
-      ? <button type="button" className="menu-recipe-link" onClick={() => onOpenRecipe({ id: String(recipeId), nama: String(name), version: Number(item.resepVersi ?? 1) })}>{content}<span className="menu-recipe-arrow" aria-hidden="true">›</span></button>
+      ? <button type="button" className="menu-recipe-link" aria-label={`Buka detail resep ${String(name)}`} onClick={() => onOpenRecipe({ id: String(recipeId), nama: String(name), version: Number(item.resepVersi ?? 1) })}>{content}<span className="menu-recipe-detail-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.75"/></svg><span className="menu-recipe-tooltip" role="tooltip">Buka detail resep</span></span></button>
       : <div className="menu-recipe-link static">{content}</div>}
     </li>;
   })}</ul>;
@@ -96,15 +97,12 @@ export function RecordDetail({ screen, record, onClose }: { screen: ScreenConfig
   const title = titleKey ? item[titleKey] : item.nama ?? item.nomor ?? item.judul;
   const recipeScreen = screens.find((candidate) => candidate.key === 'resep');
 
-  return <div className="detail-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <aside className="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="detail-title">
-      <header><div><span className="eyebrow">{screen.group}</span><h2 id="detail-title">{String(title ?? screen.title)}</h2><div className="detail-meta"><StatusChip value={String(item.status ?? item.recordStatus ?? 'TERCATAT')} />{item.version != null && <span>Versi {item.version}</span>}</div></div><button className="icon-button" aria-label="Tutup detail" onClick={onClose}>×</button></header>
+  return <Drawer title={String(title ?? screen.title)} eyebrow={screen.group} meta={<div className="detail-meta"><StatusChip value={String(item.status ?? item.recordStatus ?? 'TERCATAT')} />{item.version != null && <span>Versi {item.version}</span>}</div>} onClose={onClose}>
       {tabs.length > 0 && <nav className="detail-tabs" role="tablist" aria-label={`Detail ${screen.title}`}>{tabs.map((candidate) => <button role="tab" aria-selected={tab === candidate.key} className={tab === candidate.key ? 'active' : ''} key={candidate.key} onClick={() => setTab(candidate.key)}>{candidate.label}</button>)}</nav>}
       {detail.isFetching && <p className="refreshing"><span className="spinner small" /> Memperbarui detail</p>}
       {detail.error ? <div className="inline-alert">{errorMessage(detail.error)}</div> : configuredTabs ? <section className="detail-tab-content" role="tabpanel"><Fields item={item} fields={activeTab?.fields ?? configuredTabs[0].fields} /></section> : configuredFields ? <Fields item={item} fields={configuredFields} onOpenRecipe={setRelatedRecipe} /> : tab === 'ringkasan' ? <div className="detail-grid">{visibleEntries(item).filter(([key]) => key !== 'status' && key !== 'version').map(([key, value]) => <section key={key}><small>{label(key)}</small><Value field={key} value={value} /></section>)}</div> : <section className="detail-tab-content" role="tabpanel"><h3>{label(tab)}</h3>{timeline.isLoading ? <p>Memuat timeline...</p> : timeline.error ? <p className="field-error">{errorMessage(timeline.error)}</p> : <Value value={timeline.data?.[tab] ?? []} />}</section>}
       {screen.key === 'po' && tab === 'ringkasan' && <section className="po-progress"><h3>Progres penerimaan per item</h3>{poProgress.isLoading ? <p>Memuat progres...</p> : poProgress.error ? <p className="field-error">{errorMessage(poProgress.error)}</p> : <div className="progress-list">{(poProgress.data?.items ?? []).map((progress) => <article key={String(progress.bahanId)}><header><strong>{String(progress.bahanNama ?? 'Nama bahan belum tersedia')}</strong><StatusChip value={String(progress.overReceived ? 'MELEBIHI' : progress.complete ? 'LENGKAP' : 'SEBAGIAN')} /></header><p>{String(progress.receivedQuantity)} / {String(progress.orderedQuantity)} · sisa {String(progress.remainingQuantity)} · {String(progress.persentase)}%</p><div className="bar"><i style={{ width: `${Math.min(Number(progress.persentase), 100)}%` }} /></div><details><summary>{Array.isArray(progress.penerimaan) ? progress.penerimaan.length : 0} penerimaan, {Array.isArray(progress.koreksi) ? progress.koreksi.length : 0} koreksi</summary><Value value={{ penerimaan: progress.penerimaan, koreksi: progress.koreksi }} /></details></article>)}</div>}</section>}
       {supportsHistory && <section className="history-section"><h3>Riwayat versi</h3>{history.isLoading ? <p>Memuat riwayat...</p> : history.error ? <p className="field-error">{errorMessage(history.error)}</p> : <ol>{history.data?.map((version) => <li key={version.id}><span>Versi {version.version}</span><StatusChip value={String(version.status ?? version.recordStatus)} /><time>{version.diperbaruiPada ? formatTimestamp(version.diperbaruiPada) : '-'}</time></li>)}</ol>}</section>}
       {relatedRecipe && recipeScreen && <RecordDetail screen={recipeScreen} record={relatedRecipe} onClose={() => setRelatedRecipe(null)} />}
-    </aside>
-  </div>;
+  </Drawer>;
 }

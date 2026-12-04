@@ -52,7 +52,7 @@ async function installFinancialProfileApi(page: Page, mode: 'maker' | 'checker')
 
 async function openFinancialProfile(page: Page, username: string) {
   await page.goto('/login');
-  await page.getByLabel('Nama pengguna').fill(username); await page.getByLabel('Kata sandi').fill('Demo-Scm-2026!'); await page.getByRole('button', { name: 'Masuk dengan aman' }).click();
+  await page.getByLabel('Nama pengguna').fill(username); await page.getByRole('textbox', { name: 'Kata sandi', exact: true }).fill('Demo-Scm-2026!'); await page.getByRole('button', { name: 'Masuk dengan akun' }).click();
   await page.evaluate(() => { window.history.pushState({}, '', '/master/pegawai'); window.dispatchEvent(new PopStateEvent('popstate')); });
   await expect(page.getByRole('heading', { name: 'Data pegawai' })).toBeVisible();
   await page.getByRole('button', { name: 'Buka aksi untuk Pegawai Rekening Sintetis' }).click();
@@ -134,7 +134,7 @@ async function installCorrectionSyntheticApi(page: Page) {
 test('maker membuat dan mengajukan payroll authoritative tanpa overflow desktop/tablet', async ({ page }) => {
   const requests = await installSyntheticApi(page);
   await page.goto('/login');
-  await page.getByLabel('Nama pengguna').fill('pk.browser'); await page.getByLabel('Kata sandi').fill('Demo-Scm-2026!'); await page.getByRole('button', { name: 'Masuk dengan aman' }).click();
+  await page.getByLabel('Nama pengguna').fill('pk.browser'); await page.getByRole('textbox', { name: 'Kata sandi', exact: true }).fill('Demo-Scm-2026!'); await page.getByRole('button', { name: 'Masuk dengan akun' }).click();
   await page.evaluate(() => { window.history.pushState({}, '', '/keuangan/payroll'); window.dispatchEvent(new PopStateEvent('popstate')); });
   await expect(page.getByRole('heading', { name: 'Payroll per orang' })).toBeVisible(); await expect(page.getByText('Belum ada batch payroll')).toBeVisible();
   await page.getByRole('button', { name: 'Buat draft payroll' }).click(); const form = page.getByRole('dialog', { name: 'Draft payroll baru' });
@@ -156,7 +156,7 @@ test('maker membuat dan mengajukan payroll authoritative tanpa overflow desktop/
 test('maker membuat koreksi append-only dan melihat delta backend tanpa overflow', async ({ page }) => {
   const requests = await installCorrectionSyntheticApi(page);
   await page.goto('/login');
-  await page.getByLabel('Nama pengguna').fill('pk.browser'); await page.getByLabel('Kata sandi').fill('Demo-Scm-2026!'); await page.getByRole('button', { name: 'Masuk dengan aman' }).click();
+  await page.getByLabel('Nama pengguna').fill('pk.browser'); await page.getByRole('textbox', { name: 'Kata sandi', exact: true }).fill('Demo-Scm-2026!'); await page.getByRole('button', { name: 'Masuk dengan akun' }).click();
   await page.evaluate(() => { window.history.pushState({}, '', '/keuangan/payroll'); window.dispatchEvent(new PopStateEvent('popstate')); });
   await page.getByRole('button', { name: 'Detail' }).click(); const detail = page.getByRole('dialog', { name: 'Detail payroll Payroll Final Browser' });
   await expect(detail.getByText('Koreksi pascafinal')).toBeVisible(); await detail.getByRole('button', { name: 'Buat koreksi' }).click();
@@ -173,7 +173,7 @@ test('maker membuat koreksi append-only dan melihat delta backend tanpa overflow
 test('maker menerbitkan slip dari readiness backend dengan label belum dibayar tanpa overflow', async ({ page }) => {
   const requests = await installCorrectionSyntheticApi(page);
   await page.goto('/login');
-  await page.getByLabel('Nama pengguna').fill('pk.browser'); await page.getByLabel('Kata sandi').fill('Demo-Scm-2026!'); await page.getByRole('button', { name: 'Masuk dengan aman' }).click();
+  await page.getByLabel('Nama pengguna').fill('pk.browser'); await page.getByRole('textbox', { name: 'Kata sandi', exact: true }).fill('Demo-Scm-2026!'); await page.getByRole('button', { name: 'Masuk dengan akun' }).click();
   await page.evaluate(() => { window.history.pushState({}, '', '/keuangan/payroll'); window.dispatchEvent(new PopStateEvent('popstate')); });
   await page.getByRole('button', { name: 'Detail' }).click(); const detail = page.getByRole('dialog', { name: 'Detail payroll Payroll Final Browser' });
   await expect(detail.getByText('Siap diterbitkan')).toBeVisible(); await expect(detail.getByText(/template v1/)).toBeVisible();

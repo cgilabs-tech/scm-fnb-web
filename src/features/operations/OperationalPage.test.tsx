@@ -8,11 +8,11 @@ import { useSession } from '../../lib/session';
 import { OperationalPage } from './OperationalPage';
 import { screens, type ScreenConfig } from './registry';
 
-const { list, syncHet } = vi.hoisted(() => ({ list: vi.fn(), syncHet: vi.fn() }));
+const { detail, list, syncHet } = vi.hoisted(() => ({ detail: vi.fn(), list: vi.fn(), syncHet: vi.fn() }));
 
 vi.mock('../../lib/api', async (importOriginal) => {
   const original = await importOriginal<typeof import('../../lib/api')>();
-  return { ...original, resourceApi: { ...original.resourceApi, list }, hetApi: { sync: syncHet } };
+  return { ...original, resourceApi: { ...original.resourceApi, detail, list }, hetApi: { sync: syncHet } };
 });
 
 const permissions = {
@@ -36,6 +36,8 @@ describe('OperationalPage row actions', () => {
   beforeEach(() => {
     list.mockReset();
     list.mockResolvedValue({ items: [{ id: 'recipient-1', kelompok: 'SMP', status: 'AKTIF', version: 1 }], total: 1, limit: 10, offset: 0 });
+    detail.mockReset();
+    detail.mockResolvedValue({ id: 'recipient-1', kelompok: 'SMP', status: 'AKTIF', version: 1 });
     syncHet.mockReset();
     syncHet.mockResolvedValue({ runId: 'run-1', status: 'BERHASIL', sudahDiproses: false, periodeSumber: '15 OKTOBER 2026', berlakuDari: '2026-10-15', jumlahDitemukan: 80, jumlahDipublikasikan: 80, jumlahTidakBerubah: 0 });
     useSession.setState({ accessToken: 'token', user: { id: 'pg', name: 'PG', username: 'pg', role: 'PG', permissions } });
@@ -161,12 +163,23 @@ describe('OperationalPage row actions', () => {
     });
   });
 
+  it('membuka detail record dari parameter URL dashboard', async () => {
+    renderPage(config, '/recipient?detail=recipient-1');
+
+    expect(await screen.findByRole('dialog', { name: 'Penerima' })).toBeVisible();
+    expect(detail).toHaveBeenCalledWith('/master/penerima', 'recipient-1', expect.any(AbortSignal));
+  });
+
   it('menutup menu aksi dengan Escape', async () => {
     renderPage(config);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Buka aksi untuk SMP' }, { timeout: 5000 }));
+    const trigger = await screen.findByRole('button', { name: 'Buka aksi untuk SMP' }, { timeout: 5000 });
+    await user.click(trigger);
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Lihat detail' })).toHaveFocus();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 
   it('menyinkronkan HET dari tombol halaman dan memuat ulang daftar', async () => {

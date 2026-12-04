@@ -1,17 +1,14 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { errorMessage, makeIdempotencyKey, payrollApi } from '../../lib/api';
 import type { PayrollBatch, PayrollSlip, PayrollSlipTemplate } from '../../lib/contract';
 import { queryClient, queryKeys } from '../../lib/query-client';
 import { EmptyState, ErrorState, LoadingState } from '../../shared/AsyncState';
 import { StatusChip } from '../../shared/StatusChip';
+import { Dialog } from '../../shared/ui/Dialog';
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
 const timestamp = (value?: string) => value ? new Date(value).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '—';
-
-function Dialog({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
-  return <div className="dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="dialog" role="dialog" aria-modal="true" aria-label={title}><div className="dialog-header"><h2>{title}</h2><button type="button" className="icon-button" onClick={onClose} aria-label="Tutup dialog">×</button></div>{children}</section></div>;
-}
 
 function Feedback({ error }: { error: unknown }) { return error ? <div className="inline-alert" role="alert"><strong>Belum dapat diproses</strong><span>{errorMessage(error)}</span></div> : null; }
 

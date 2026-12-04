@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { ApiError, apiRequest, attendanceApi, errorMessage, makeIdempotencyKey } from '../../lib/api';
 import type { AttendanceRecordInput, DailyAttendance, DomainRecord, Page } from '../../lib/contract';
 import { can } from '../../lib/permissions';
@@ -8,15 +8,12 @@ import { useSession } from '../../lib/session';
 import { EmptyState, ErrorState, LoadingState } from '../../shared/AsyncState';
 import { Pagination } from '../../shared/Pagination';
 import { StatusChip } from '../../shared/StatusChip';
+import { Dialog as Modal } from '../../shared/ui/Dialog';
 
 type Employee = DomainRecord & { nama?: string; posisi?: string; tugas?: string };
 type AttendanceAction = 'ajukan' | 'verifikasi' | 'tolak' | 'batalkan';
 const localDate = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
 const firstOfMonth = () => `${localDate().slice(0, 7)}-01`;
-
-function Modal({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
-  return <div className="dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="dialog" role="dialog" aria-modal="true" aria-label={title}><div className="dialog-header"><h2>{title}</h2><button className="icon-button" type="button" onClick={onClose} aria-label="Tutup dialog">×</button></div>{children}</section></div>;
-}
 
 function Feedback({ error, onConflict }: { error: unknown; onConflict?: () => void }) {
   if (!error) return null;

@@ -8,6 +8,7 @@ import { useSession } from '../../lib/session';
 import { EmptyState, ErrorState, LoadingState } from '../../shared/AsyncState';
 import { StatusChip } from '../../shared/StatusChip';
 import { FinanceEvidenceDialog, FinanceEvidenceTypesTab } from './FinanceEvidencePanel';
+import { Dialog as SharedDialog } from '../../shared/ui/Dialog';
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
 const currentWeekStart = () => { const value = new Date(`${today()}T00:00:00Z`); const day = value.getUTCDay(); value.setUTCDate(value.getUTCDate() - (day === 0 ? 6 : day - 1)); return value.toISOString().slice(0, 10); };
@@ -24,7 +25,7 @@ const tabs: TabDefinition[] = [
 ];
 
 function Modal({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
-  return <div className="dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="dialog wide" role="dialog" aria-modal="true" aria-label={title}><div className="dialog-header"><h2>{title}</h2><button className="icon-button" onClick={onClose} aria-label="Tutup dialog">×</button></div>{children}</section></div>;
+  return <SharedDialog title={title} onClose={onClose} wide>{children}</SharedDialog>;
 }
 
 function Feedback({ error, onConflict }: { error: unknown; onConflict?: () => void }) { const conflict = error instanceof ApiError && error.code === 'KONFLIK_VERSI'; return error ? <div className="inline-alert" role="alert"><strong>{conflict ? 'Konflik perubahan' : 'Belum dapat diproses'}</strong><span>{errorMessage(error)}</span>{error instanceof ApiError && error.traceId && <small>Referensi dukungan: {error.traceId}</small>}{conflict && onConflict && <button type="button" className="button" onClick={onConflict}>Tutup dan muat data terbaru</button>}</div> : null; }
