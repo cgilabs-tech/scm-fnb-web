@@ -375,7 +375,7 @@ export interface DashboardResponse {
   operationalIndicators: Array<{ key: string; label: string; value: number; route: string }>;
   actionQueue: Array<{ id: string; jenis: string; ringkas: string; peringatan: string; route: string; dibuatPada?: string }>;
   notificationCount: number;
-  budgetDays: Array<{ id: string; tanggal: string; hari: string; anggaranRupiah: number; realisasiRupiah: number; status: string }>;
+  budgetDays: GeneratedComponents['schemas']['DashboardBudgetDayResponseDto'][];
 }
 
 export interface OperationalIssue { key: string; label: string; value: number; status: string; detail: string; route: string; }

@@ -71,7 +71,7 @@ export function DashboardPage() {
       <KpiGrid indicators={query.data.indicators} />
       <div className="dashboard-main-grid">
         <ActionQueue actions={query.data.actionQueue} />
-        <BudgetPanel days={query.data.budgetDays} />
+        <BudgetPanel days={query.data.budgetDays ?? []} />
       </div>
       <RiskGrid indicators={query.data.operationalIndicators} />
     </div> : null}
