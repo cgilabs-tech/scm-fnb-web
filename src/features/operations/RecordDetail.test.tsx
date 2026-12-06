@@ -107,6 +107,36 @@ it('menampilkan detail Menu yang ringkas tanpa ID teknis dan tanggal metadata', 
   expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
 });
 
+it('menampilkan ingredients bertingkat pada detail Menu sebagai tabel gramasi', async () => {
+  const ingredientId = '4da65f41-2222-4444-8888-a16082351111';
+  const menu = {
+    id: 'menu-ingredient-1', nama: 'Menu Beras', status: 'DISETUJUI', version: 2,
+    ingredients: [{
+      bahanId: ingredientId, bahanNama: 'Beras Demo', bahanVersi: 1, jenis: 'BAHAN',
+      gramasiPorsi: [
+        { profilPorsiId: 'portion-small', kodeProfilPorsi: 'KECIL', namaProfilPorsi: 'Porsi kecil', gramBersih: '100' },
+        { profilPorsiId: 'portion-large', kodeProfilPorsi: 'BESAR', namaProfilPorsi: 'Porsi besar', gramBersih: '150' },
+      ],
+    }],
+  };
+  vi.spyOn(resourceApi, 'detail').mockResolvedValue(menu);
+  vi.spyOn(resourceApi, 'history').mockResolvedValue([]);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const config = screens.find((item) => item.key === 'menu')!;
+
+  render(<QueryClientProvider client={client}><RecordDetail screen={config} record={menu} onClose={() => undefined} /></QueryClientProvider>);
+
+  expect(await screen.findByText('Bahan dan gramasi')).toBeInTheDocument();
+  expect(screen.getByText('Beras Demo').closest('table')).toHaveClass('ingredient-detail-table');
+  expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Bahan', 'Kelompok', 'Gramasi per porsi']);
+  expect(screen.getByText('Porsi kecil')).toBeInTheDocument();
+  expect(screen.getByText('100 g')).toBeInTheDocument();
+  expect(screen.getByText('Porsi besar')).toBeInTheDocument();
+  expect(screen.getByText('150 g')).toBeInTheDocument();
+  expect(screen.queryByText(ingredientId)).not.toBeInTheDocument();
+  expect(screen.getByText('Beras Demo').closest('.detail-array-item')).not.toBeInTheDocument();
+});
+
 it('membuka detail Resep saat baris resep pada detail Menu diklik', async () => {
   const menu = { id: 'menu-1', nama: 'Menu Nasi', status: 'DISETUJUI', version: 1, hidangan: [{ resepId: 'recipe-1', resepNama: 'Nasi Putih', resepVersi: 3 }] };
   const recipe = { id: 'recipe-1', nama: 'Nasi Putih', status: 'DISETUJUI', version: 3, ingredients: [{ bahanNama: 'Beras', gramBersihKecil: '50.000' }] };
