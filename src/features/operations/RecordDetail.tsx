@@ -4,7 +4,7 @@ import type { DomainRecord } from '../../lib/contract';
 import { errorMessage, resourceApi } from '../../lib/api';
 import { screens, type ScreenConfig } from './registry';
 import { StatusChip } from '../../shared/StatusChip';
-import { formatDate, formatMoney, formatTimestamp, humanize } from '../../shared/format';
+import { enumLabel, formatDate, formatMoney, formatTimestamp, humanize } from '../../shared/format';
 import { displayKey, displayValue, isDomainRecord, isTechnicalIdField, visibleEntries } from './reference-display';
 import { Drawer } from '../../shared/ui/Drawer';
 
@@ -17,7 +17,8 @@ function label(key: string) {
     sisaKewajibanRupiah: 'Sisa kewajiban', agingHari: 'Umur tagihan (hari)', nomorReferensi: 'Nomor referensi',
     dibuatOlehNama: 'Dibuat oleh', disetujuiOlehNama: 'Disetujui oleh', diajukanOlehNama: 'Diajukan oleh',
     approvedByNama: 'Penyetuju', rejectedByNama: 'Penolak', closedByNama: 'Ditutup oleh', verifiedByNama: 'Diverifikasi oleh',
-    diubahOlehNama: 'Diubah oleh', bahanNama: 'Bahan', hidangan: 'Resep dalam menu', resepVersi: 'Versi resep',
+    diubahOlehNama: 'Diubah oleh', bahanNama: 'Bahan', hidangan: 'Resep dalam menu', ingredients: 'Bahan dan gramasi',
+    jenis: 'Kelompok bahan', gramBersihKecil: 'Porsi kecil (g)', gramBersihBesar: 'Porsi besar (g)', resepVersi: 'Versi resep',
     pemasokNama: 'Pemasok', penanggungJawabNama: 'Penanggung jawab', resepNama: 'Resep', penggunaNama: 'Pengguna',
     approvedBy: 'Penyetuju', rejectedBy: 'Penolak', closedBy: 'Ditutup oleh', verifiedBy: 'Diverifikasi oleh',
     dibuatOleh: 'Dibuat oleh', disetujuiOleh: 'Disetujui oleh',
@@ -48,16 +49,18 @@ function Primitive({ field, value }: { field?: string; value: unknown }) {
 
 function RecipeList({ value, onOpenRecipe }: { value: unknown; onOpenRecipe?: (recipe: DomainRecord) => void }) {
   if (!Array.isArray(value) || !value.length) return <span className="empty-value">Belum ada resep</span>;
-  return <ul className="menu-recipe-list">{value.map((recipe, index) => {
+  return <div className="table-wrap detail-table-wrap"><table className="data-table compact-detail-table menu-recipe-table"><thead><tr><th>Resep</th><th>Versi</th>{onOpenRecipe && <th className="detail-table-action-heading">Aksi</th>}</tr></thead><tbody>{value.map((recipe, index) => {
     const item = recipe && typeof recipe === 'object' ? recipe as Record<string, unknown> : {};
     const name = item.resepNama || item.nama || 'Nama resep belum tersedia';
     const recipeId = item.resepId || item.id;
-    const content = <><span>{String(name)}</span>{item.resepVersi != null && <small>Versi {String(item.resepVersi)}</small>}</>;
-    return <li key={String(recipeId ?? `${String(name)}-${String(item.resepVersi ?? index)}`)}>{recipeId && onOpenRecipe
-      ? <button type="button" className="menu-recipe-link" aria-label={`Buka detail resep ${String(name)}`} onClick={() => onOpenRecipe({ id: String(recipeId), nama: String(name), version: Number(item.resepVersi ?? 1) })}>{content}<span className="menu-recipe-detail-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.75"/></svg><span className="menu-recipe-tooltip" role="tooltip">Buka detail resep</span></span></button>
-      : <div className="menu-recipe-link static">{content}</div>}
-    </li>;
-  })}</ul>;
+    return <tr key={String(recipeId ?? `${String(name)}-${String(item.resepVersi ?? index)}`)}>
+      <td data-label="Resep"><strong>{String(name)}</strong></td>
+      <td data-label="Versi">{item.resepVersi != null ? String(item.resepVersi) : '—'}</td>
+      {onOpenRecipe && <td className="detail-table-action" data-label="Aksi">{recipeId
+        ? <button type="button" className="menu-recipe-detail-button" aria-label={`Buka detail resep ${String(name)}`} onClick={() => onOpenRecipe({ id: String(recipeId), nama: String(name), version: Number(item.resepVersi ?? 1) })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.75"/></svg><span className="menu-recipe-tooltip" role="tooltip">Buka detail resep</span></button>
+        : <span className="empty-value">Tidak tersedia</span>}</td>}
+    </tr>;
+  })}</tbody></table></div>;
 }
 
 function recordValue(value: unknown): Record<string, unknown> {
@@ -88,6 +91,20 @@ function quantity(value: unknown, unit: unknown): string {
   return `${String(value)}${unit ? ` ${String(unit)}` : ''}`;
 }
 
+function IngredientTable({ value }: { value: unknown }) {
+  if (!Array.isArray(value) || !value.length) return <span className="empty-value">Belum ada bahan</span>;
+  return <div className="table-wrap detail-table-wrap"><table className="data-table compact-detail-table ingredient-detail-table"><thead><tr><th>Bahan</th><th>Kelompok</th><th>Porsi kecil</th><th>Porsi besar</th></tr></thead><tbody>{value.map((entry, index) => {
+    const item = recordValue(entry);
+    const name = item.bahanNama ?? item.ingredientName ?? item.nama ?? 'Nama bahan belum tersedia';
+    return <tr key={String(item.bahanId ?? item.id ?? `${String(name)}-${index}`)}>
+      <td data-label="Bahan"><strong>{String(name)}</strong></td>
+      <td data-label="Kelompok">{item.jenis == null || item.jenis === '' ? '—' : enumLabel(item.jenis)}</td>
+      <td data-label="Porsi kecil">{quantity(item.gramBersihKecil, 'g')}</td>
+      <td data-label="Porsi besar">{quantity(item.gramBersihBesar, 'g')}</td>
+    </tr>;
+  })}</tbody></table></div>;
+}
+
 function ReceiptItemList({ value }: { value: unknown }) {
   if (!Array.isArray(value) || !value.length) return <span className="empty-value">Belum ada item penerimaan</span>;
   return <ul className="compact-detail-list receipt-item-list">{value.map((entry, index) => {
@@ -106,13 +123,33 @@ function ReceiptItemList({ value }: { value: unknown }) {
   })}</ul>;
 }
 
+function flatRecordEntries(value: unknown): Array<[string, unknown]> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const entries = visibleEntries(value as Record<string, unknown>);
+  return entries.every(([, child]) => child == null || typeof child !== 'object') ? entries : undefined;
+}
+
+function FlatRecordTable({ value, screenKey }: { value: unknown[]; screenKey?: string }) {
+  const rows = value.map((item) => flatRecordEntries(item));
+  if (rows.some((row) => row === undefined)) return null;
+  const columns = [...new Set(rows.flatMap((row) => (row ?? []).map(([key]) => key)))];
+  if (!columns.length) return null;
+  return <div className="table-wrap detail-table-wrap"><table className="data-table compact-detail-table flat-detail-table"><thead><tr>{columns.map((column) => <th key={column}>{label(column)}</th>)}</tr></thead><tbody>{rows.map((row, index) => {
+    const values = new Map(row);
+    return <tr key={index}>{columns.map((column) => <td data-label={label(column)} key={column}><Value field={column} value={values.get(column)} screenKey={screenKey} /></td>)}</tr>;
+  })}</tbody></table></div>;
+}
+
 function Value({ value, field, screenKey, onOpenRecipe }: { value: unknown; field?: string; screenKey?: string; onOpenRecipe?: (recipe: DomainRecord) => void }) {
   if (value == null || value === '') return <span className="empty-value">Belum ada data</span>;
   if (field === 'hidangan') return <RecipeList value={value} onOpenRecipe={onOpenRecipe} />;
+  if (screenKey === 'resep' && (field === 'ingredients' || field === 'bahan')) return <IngredientTable value={value} />;
   if (screenKey === 'jadwal-menu' && field === 'items') return <ScheduleMenuList value={value} />;
   if (screenKey === 'penerimaan' && field === 'items') return <ReceiptItemList value={value} />;
   if (Array.isArray(value)) {
     if (!value.length) return <span className="empty-value">Belum ada data</span>;
+    const table = <FlatRecordTable value={value} screenKey={screenKey} />;
+    if (value.every((item) => flatRecordEntries(item) !== undefined)) return table;
     return <div className="detail-array">{value.map((item, index) => <div className="detail-array-item" key={String(isDomainRecord(item) ? item.id : index)}>{typeof item === 'object' && item ? visibleEntries(item as Record<string, unknown>).map(([key, child]) => <div key={key}><small>{label(key)}</small><Value field={key} value={child} screenKey={screenKey} /></div>) : <Value value={item} screenKey={screenKey} />}</div>)}</div>;
   }
   if (typeof value === 'object') return <div className="detail-array-item">{visibleEntries(value as Record<string, unknown>).map(([key, child]) => <div key={key}><small>{label(key)}</small><Value field={key} value={child} screenKey={screenKey} /></div>)}</div>;

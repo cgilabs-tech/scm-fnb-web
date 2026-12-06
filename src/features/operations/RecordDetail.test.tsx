@@ -26,6 +26,7 @@ it('renders normalized invoice detail tabs in stable order with server totals', 
   await user.click(screen.getByRole('tab', { name: 'Keterkaitan' }));
   expect(screen.getByText('PO-001')).toBeInTheDocument();
   expect(screen.getByText('CN-001')).toBeInTheDocument();
+  expect(screen.getByText('CN-001').closest('table')).toHaveClass('flat-detail-table');
   await user.click(screen.getByRole('tab', { name: 'Pembayaran' }));
   expect(screen.getByText('PAY-001')).toBeInTheDocument();
   await user.click(screen.getByRole('tab', { name: 'Dampak komersial' }));
@@ -38,7 +39,7 @@ it('shows reference names without exposing their database ids', async () => {
   const recipe = {
     id: '00000000-0000-4000-8000-000000000002', nama: 'Nasi', status: 'DRAFT',
     dibuatOleh: userId, dibuatOlehNama: 'Demo Pengawas Gizi',
-    ingredients: [{ bahanId: ingredientId, bahanNama: 'Beras', jenis: 'BAHAN', gramBersihKecil: '50.000' }],
+    ingredients: [{ bahanId: ingredientId, bahanNama: 'Beras', jenis: 'BAHAN', gramBersihKecil: '50.000', gramBersihBesar: '75.000' }],
   };
   vi.spyOn(resourceApi, 'detail').mockResolvedValue(recipe);
   vi.spyOn(resourceApi, 'history').mockResolvedValue([]);
@@ -47,6 +48,11 @@ it('shows reference names without exposing their database ids', async () => {
   render(<QueryClientProvider client={client}><RecordDetail screen={config} record={recipe} onClose={() => undefined} /></QueryClientProvider>);
   expect(screen.getByText('Demo Pengawas Gizi')).toBeInTheDocument();
   expect(screen.getByText('Beras')).toBeInTheDocument();
+  expect(screen.getByRole('table')).toHaveClass('ingredient-detail-table');
+  expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Bahan', 'Kelompok', 'Porsi kecil', 'Porsi besar']);
+  expect(screen.getByText('Bahan pokok')).toBeInTheDocument();
+  expect(screen.getByText('50.000 g')).toBeInTheDocument();
+  expect(screen.getByText('75.000 g')).toBeInTheDocument();
   expect(screen.queryByText(userId)).not.toBeInTheDocument();
   expect(screen.queryByText(ingredientId)).not.toBeInTheDocument();
 });
@@ -89,8 +95,9 @@ it('menampilkan detail Menu yang ringkas tanpa ID teknis dan tanggal metadata', 
 
   expect(await screen.findByText('Resep dalam menu')).toBeInTheDocument();
   expect(screen.getByText('Nasi Putih')).toBeInTheDocument();
-  expect(screen.getAllByText('Versi 2')).toHaveLength(2);
-  expect(screen.getByText('Nasi Putih').closest('ul')).toHaveClass('menu-recipe-list');
+  expect(screen.getAllByText('Versi 2')).toHaveLength(1);
+  expect(screen.getByText('Nasi Putih').closest('table')).toHaveClass('menu-recipe-table');
+  expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Resep', 'Versi', 'Aksi']);
   expect(screen.getByText('Nasi Putih').closest('.detail-array-item')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Buka detail resep Nasi Putih' })).toBeInTheDocument();
   expect(screen.getByRole('tooltip', { name: 'Buka detail resep' })).toBeInTheDocument();
