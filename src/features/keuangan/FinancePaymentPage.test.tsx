@@ -48,10 +48,10 @@ describe('FinancePaymentPage', () => {
     let resolveList: ((response: Response) => void) | undefined;
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise<Response>((resolve) => { resolveList = resolve; }));
     render(<QueryClientProvider client={client()}><FinancePaymentPage /></QueryClientProvider>);
-    expect(screen.getByRole('status')).toHaveTextContent('Memuat payment Finance');
+    expect(screen.getByRole('status')).toHaveTextContent('Memuat pembayaran');
     resolveList?.(new Response(JSON.stringify(page([])), { status: 200 }));
-    expect(await screen.findByText('Belum ada payment')).toBeVisible();
-    expect(screen.getByText('Ubah filter atau buat draft payment pertama.')).toBeVisible();
+    expect(await screen.findByText('Belum ada pembayaran')).toBeVisible();
+    expect(screen.getByText('Ubah filter atau buat draf pembayaran pertama.')).toBeVisible();
   });
 
   it('menampilkan penolakan backend dengan referensi dukungan dan retry', async () => {
@@ -68,7 +68,7 @@ describe('FinancePaymentPage', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => Promise.resolve(new Response(JSON.stringify(getResponse(String(url))), { status: 200 })));
     render(<QueryClientProvider client={client()}><FinancePaymentPage /></QueryClientProvider>);
     expect(await screen.findByRole('button', { name: 'Detail' })).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Buat draft payment' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Buat draf pembayaran' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ubah' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ajukan' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Batalkan' })).not.toBeInTheDocument();
@@ -79,20 +79,20 @@ describe('FinancePaymentPage', () => {
     useSession.getState().setSession('token', { id: 'maker', name: 'Maker', username: 'maker', role: 'PK', permissions: permissions({ paymentFinance: ['V', 'I', 'U'], sumberKasFinance: ['V'], komponenDanaFinance: ['V'], kategoriPengeluaran: ['V'] }) });
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => init?.method === 'POST' ? Promise.resolve(new Response(JSON.stringify(payment), { status: 201 })) : Promise.resolve(new Response(JSON.stringify(getResponse(String(url), [])), { status: 200 })));
     render(<QueryClientProvider client={client()}><FinancePaymentPage /></QueryClientProvider>);
-    fireEvent.click(await screen.findByRole('button', { name: 'Buat draft payment' }));
-    const dialog = screen.getByRole('dialog', { name: 'Draft payment baru' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Buat draf pembayaran' }));
+    const dialog = screen.getByRole('dialog', { name: 'Draf pembayaran baru' });
     await within(dialog).findByRole('option', { name: /BANK_SYN/ });
     fireEvent.change(within(dialog).getByRole('combobox', { name: /Peruntukan per tempat dana/ }), { target: { value: pairId } });
     fireEvent.change(within(dialog).getByLabelText('Referensi bank *'), { target: { value: 'SYN-BANK-002' } });
-    fireEvent.change(within(dialog).getByLabelText('Nominal root (Rp) *'), { target: { value: '1000' } });
+    fireEvent.change(within(dialog).getByLabelText('Total pembayaran (Rp) *'), { target: { value: '1000' } });
     fireEvent.change(within(dialog).getByLabelText('Alasan *'), { target: { value: 'Payment browser sintetis' } });
-    fireEvent.change(within(dialog).getByLabelText('Sumber authoritative *'), { target: { value: invoiceId } });
-    expect(await within(dialog).findByText(/Kapasitas tersedia/)).toBeVisible();
+    fireEvent.change(within(dialog).getByLabelText('Tagihan yang dibayar *'), { target: { value: invoiceId } });
+    expect(await within(dialog).findByText(/Maksimum yang dapat dibayar/)).toBeVisible();
     fireEvent.change(within(dialog).getByLabelText('Nominal alokasi (Rp) *'), { target: { value: '1000' } });
     fireEvent.change(within(dialog).getByLabelText('Kategori aktif *'), { target: { value: categoryId } });
     fireEvent.change(within(dialog).getByLabelText('Nominal klasifikasi (Rp) *'), { target: { value: '1000' } });
     fireEvent.change(within(dialog).getByLabelText('Deskripsi *'), { target: { value: 'Realisasi sintetis' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan draft' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan draf' }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true));
     const request = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')?.[1];
     expect(new Headers(request?.headers).get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/);
@@ -103,7 +103,7 @@ describe('FinancePaymentPage', () => {
     useSession.getState().setSession('token', { id: 'maker', name: 'Maker', username: 'maker', role: 'PK', permissions: permissions({ paymentFinance: ['V', 'I', 'U'], sumberKasFinance: ['V'], komponenDanaFinance: ['V'], kategoriPengeluaran: ['V'] }) });
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => Promise.resolve(new Response(JSON.stringify(getResponse(String(url), [{ ...payment, calculationReviewRequired: true }])), { status: 200 })));
     render(<QueryClientProvider client={client()}><FinancePaymentPage /></QueryClientProvider>);
-    expect(await screen.findByText('WAJIB REVIEW')).toBeVisible();
+    expect(await screen.findByText('WAJIB DIPERIKSA')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Tinjau aturan' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Ajukan' })).not.toBeInTheDocument();
   });
@@ -115,9 +115,9 @@ describe('FinancePaymentPage', () => {
       : Promise.resolve(new Response(JSON.stringify(getResponse(String(url))), { status: 200 })));
     render(<QueryClientProvider client={client()}><FinancePaymentPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Ajukan' }));
-    const dialog = screen.getByRole('dialog', { name: 'Ajukan payment' });
+    const dialog = screen.getByRole('dialog', { name: 'Ajukan pembayaran' });
     fireEvent.change(within(dialog).getByLabelText('Alasan tindakan *'), { target: { value: 'Ajukan dengan revision lama' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Ajukan payment' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Ajukan pembayaran' }));
     expect(await within(dialog).findByText('Konflik perubahan')).toBeVisible();
     expect(within(dialog).getByText('Referensi dukungan: trace-payment-conflict')).toBeVisible();
     expect(within(dialog).getByRole('button', { name: 'Muat data terbaru' })).toBeVisible();
@@ -127,10 +127,10 @@ describe('FinancePaymentPage', () => {
     useSession.getState().setSession('token', { id: 'maker', name: 'Maker', username: 'maker', role: 'PK', permissions: permissions({ paymentFinance: ['V', 'I', 'U'], sumberKasFinance: ['V'], komponenDanaFinance: ['V'], kategoriPengeluaran: ['V'] }) });
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => String(url).includes('/keuangan/invoice') ? Promise.resolve(new Response(JSON.stringify({ statusCode: 503, code: 'LAYANAN_TIDAK_TERSEDIA', message: 'Referensi invoice tidak tersedia' }), { status: 503, headers: { 'content-type': 'application/json' } })) : Promise.resolve(new Response(JSON.stringify(getResponse(String(url), [])), { status: 200 })));
     render(<QueryClientProvider client={client()}><FinancePaymentPage /></QueryClientProvider>);
-    fireEvent.click(await screen.findByRole('button', { name: 'Buat draft payment' }));
-    const dialog = screen.getByRole('dialog', { name: 'Draft payment baru' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Buat draf pembayaran' }));
+    const dialog = screen.getByRole('dialog', { name: 'Draf pembayaran baru' });
     expect(await within(dialog).findByText('Referensi invoice tidak tersedia')).toBeVisible();
-    expect(within(dialog).getByRole('button', { name: 'Simpan draft' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Simpan draf' })).toBeDisabled();
   });
 
   it('mengirim If-Match ketika capability K memverifikasi payment', async () => {
@@ -139,9 +139,9 @@ describe('FinancePaymentPage', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => init?.method === 'POST' ? Promise.resolve(new Response(JSON.stringify({ ...submitted, status: 'DIVERIFIKASI', revision: 3 }), { status: 201 })) : Promise.resolve(new Response(JSON.stringify(getResponse(String(url), [submitted])), { status: 200 })));
     render(<QueryClientProvider client={client()}><FinancePaymentPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Verifikasi' }));
-    const dialog = screen.getByRole('dialog', { name: 'Verifikasi dan posting' });
+    const dialog = screen.getByRole('dialog', { name: 'Verifikasi pembayaran' });
     fireEvent.change(within(dialog).getByLabelText('Alasan tindakan *'), { target: { value: 'Bukti dan kewajiban diperiksa' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Verifikasi dan posting' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Verifikasi pembayaran' }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true));
     const request = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')?.[1];
     expect(new Headers(request?.headers).get('If-Match')).toBe('2');
@@ -153,8 +153,8 @@ describe('FinancePaymentPage', () => {
     const backdate = '2026-10-01'; const withReversal = { ...payment, status: 'DIVERIFIKASI', createdBy: 'maker', reversal: { id: reversalId, paymentId, reversalDate: backdate, reasonCode: 'KOREKSI', reason: 'Koreksi sintetis', backdateReason: 'Periode lalu', status: 'DIAJUKAN', revision: 1, createdBy: 'maker' } };
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => Promise.resolve(new Response(JSON.stringify(getResponse(String(url), [withReversal])), { status: 200 })));
     render(<QueryClientProvider client={client()}><FinancePaymentPage /></QueryClientProvider>);
-    expect(await screen.findByRole('button', { name: 'Bukti reversal' })).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Verifikasi reversal' }));
-    expect(screen.getByText(/Server menolak finalisasi backdate tanpa bukti baru/)).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Bukti pembalikan' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Verifikasi pembalikan' }));
+    expect(screen.getByText(/tidak dapat diselesaikan sebelum bukti baru ditambahkan/)).toBeVisible();
   });
 });

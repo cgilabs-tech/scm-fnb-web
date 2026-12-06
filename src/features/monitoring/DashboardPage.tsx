@@ -23,7 +23,7 @@ type DashboardActionDisplay = DashboardAction & {
 };
 
 const actionMetadata: Record<string, { category: ActionDisplayCategory; typeLabel: string; actionLabel: string; actionable: boolean }> = {
-  PURCHASE_ORDER: { category: 'procurement', typeLabel: 'Purchase order', actionLabel: 'Buka PO', actionable: true },
+  PURCHASE_ORDER: { category: 'procurement', typeLabel: 'Pesanan pembelian', actionLabel: 'Buka PO', actionable: true },
   PENGADAAN_LANGSUNG: { category: 'procurement', typeLabel: 'Pengadaan langsung', actionLabel: 'Buka pengadaan', actionable: true },
   RESEP: { category: 'planning', typeLabel: 'Resep', actionLabel: 'Buka resep', actionable: true },
   MENU: { category: 'planning', typeLabel: 'Menu', actionLabel: 'Buka menu', actionable: true },
@@ -71,7 +71,7 @@ export function DashboardPage() {
       <KpiGrid indicators={query.data.indicators} />
       <div className="dashboard-main-grid">
         <ActionQueue actions={query.data.actionQueue} />
-        <BudgetPanel days={query.data.budgetDays} />
+        <BudgetPanel days={query.data.budgetDays ?? []} />
       </div>
       <RiskGrid indicators={query.data.operationalIndicators} />
     </div> : null}
@@ -93,7 +93,7 @@ function useOperationalDate() {
 }
 
 function DashboardHeader({ date, refreshing }: { date: string; refreshing: boolean }) {
-  return <div className="page-heading dashboard-heading"><div><span className="eyebrow">Ringkasan dapur</span><h1>Dashboard operasional</h1><p>Enam indikator utama untuk keputusan hari ini. Nilai dan status dihitung oleh server.</p></div><div className="dashboard-heading-meta">{refreshing && <span className="dashboard-refreshing" role="status"><span className="spinner small" /> Memperbarui data</span>}<div className="dashboard-operational-date"><span className="dashboard-date-icon" aria-hidden="true"><CalendarIcon /></span><span className="dashboard-date-copy"><small>Tanggal operasional</small><strong>{formatOperationalDate(date)}</strong></span></div></div></div>;
+  return <div className="page-heading dashboard-heading"><div><span className="eyebrow">Ringkasan dapur</span><h1>Dashboard operasional</h1><p>Enam indikator utama untuk keputusan hari ini. Nilai dan status dihitung otomatis dari data operasional.</p></div><div className="dashboard-heading-meta">{refreshing && <span className="dashboard-refreshing" role="status"><span className="spinner small" /> Memperbarui data</span>}<div className="dashboard-operational-date"><span className="dashboard-date-icon" aria-hidden="true"><CalendarIcon /></span><span className="dashboard-date-copy"><small>Tanggal operasional</small><strong>{formatOperationalDate(date)}</strong></span></div></div></div>;
 }
 
 function KpiGrid({ indicators }: { indicators: DashboardIndicator[] }) {
@@ -119,7 +119,7 @@ function ActionRow({ item }: { item: DashboardActionDisplay }) {
 }
 
 function BudgetPanel({ days }: { days: DashboardResponse['budgetDays'] }) {
-  return <section className="panel dashboard-budget-panel" aria-labelledby="dashboard-budget-title"><div className="panel-title dashboard-panel-title"><div><span className="eyebrow">Senin - Jumat</span><h2 id="dashboard-budget-title">Anggaran vs realisasi</h2></div></div>{!days.length ? <EmptyState detail="Anggaran mingguan belum tersedia." /> : <div className="dashboard-budget-list">{days.map((item) => <article key={item.id}><div className="dashboard-budget-day"><span>{shortDay(item.hari)}</span><small>{formatOperationalDate(item.tanggal, 'short')}</small></div><div className="dashboard-budget-values"><small>Realisasi</small><strong>{formatMoney(item.realisasiRupiah)}</strong><span>Anggaran {formatMoney(item.anggaranRupiah)}</span></div><StatusChip value={item.status} /></article>)}</div>}<footer className="dashboard-budget-foot">Nilai dan status anggaran berasal dari server.</footer></section>;
+  return <section className="panel dashboard-budget-panel" aria-labelledby="dashboard-budget-title"><div className="panel-title dashboard-panel-title"><div><span className="eyebrow">Senin - Jumat</span><h2 id="dashboard-budget-title">Anggaran vs realisasi</h2></div></div>{!days.length ? <EmptyState detail="Anggaran mingguan belum tersedia." /> : <div className="dashboard-budget-list">{days.map((item) => <article key={item.id}><div className="dashboard-budget-day"><span>{shortDay(item.hari)}</span><small>{formatOperationalDate(item.tanggal, 'short')}</small></div><div className="dashboard-budget-values"><small>Realisasi</small><strong>{formatMoney(item.realisasiRupiah)}</strong><span>Anggaran {formatMoney(item.anggaranRupiah)}</span></div><StatusChip value={item.status} /></article>)}</div>}<footer className="dashboard-budget-foot">Nilai dan status anggaran berasal dari data operasional.</footer></section>;
 }
 
 function RiskGrid({ indicators }: { indicators: DashboardResponse['operationalIndicators'] }) {

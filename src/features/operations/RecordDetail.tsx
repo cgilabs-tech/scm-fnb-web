@@ -10,11 +10,11 @@ import { Drawer } from '../../shared/ui/Drawer';
 
 function label(key: string) {
   const known: Record<string, string> = {
-    po: 'Purchase order', receipt: 'Penerimaan sumber', items: 'Item', replacements: 'Penerimaan pengganti', payments: 'Riwayat pembayaran',
-    replacementQc: 'QC pengganti', creditNotes: 'Nota kredit', adjustments: 'Penyesuaian komersial', audit: 'Jejak audit',
+    po: 'Pesanan pembelian (PO)', receipt: 'Penerimaan sumber', items: 'Rincian', replacements: 'Penerimaan pengganti', payments: 'Riwayat pembayaran',
+    replacementQc: 'Pemeriksaan mutu pengganti', creditNotes: 'Nota kredit', adjustments: 'Penyesuaian nilai tagihan', audit: 'Jejak audit',
     sourceCreditNote: 'Nota kredit sumber', nominalRupiah: 'Nominal', totalRupiahSebelum: 'Nilai PO sebelum',
     totalRupiahSesudah: 'Nilai PO setelah', totalKreditRupiah: 'Total nota kredit', totalDibayarRupiah: 'Total dibayar', kewajibanBersihRupiah: 'Kewajiban bersih',
-    sisaKewajibanRupiah: 'Sisa kewajiban', agingHari: 'Aging (hari)', nomorReferensi: 'Nomor referensi',
+    sisaKewajibanRupiah: 'Sisa kewajiban', agingHari: 'Umur tagihan (hari)', nomorReferensi: 'Nomor referensi',
     dibuatOlehNama: 'Dibuat oleh', disetujuiOlehNama: 'Disetujui oleh', diajukanOlehNama: 'Diajukan oleh',
     approvedByNama: 'Penyetuju', rejectedByNama: 'Penolak', closedByNama: 'Ditutup oleh', verifiedByNama: 'Diverifikasi oleh',
     diubahOlehNama: 'Diubah oleh', bahanNama: 'Bahan', hidangan: 'Resep dalam menu', resepVersi: 'Versi resep',
@@ -25,8 +25,10 @@ function label(key: string) {
     arah: 'Arah perubahan stok', saldoSebelum: 'Saldo sebelum', saldoSesudah: 'Saldo sesudah',
     referensiJenis: 'Jenis sumber', referensiKeterangan: 'Keterangan sumber', sumberTransaksi: 'Sumber transaksi',
     nomorPo: 'Nomor PO', poNomor: 'Nomor PO', batchCode: 'Kode batch', kodeBatch: 'Kode batch',
-    logSuhuReferensi: 'Log suhu sumber', receiptReferensi: 'Penerimaan sumber', invoiceReferensi: 'Invoice sumber',
-    claimReferensi: 'Klaim sumber', qcReferensi: 'QC sumber', kebutuhanReferensi: 'Kebutuhan bahan sumber',
+    statusPoSetelahPenerimaan: 'Status penerimaan PO', statusQc: 'Status pemeriksaan mutu',
+    qcPassedQuantity: 'Total lolos pemeriksaan', qcRejectedQuantity: 'Total ditolak pemeriksaan',
+    logSuhuReferensi: 'Catatan suhu sumber', receiptReferensi: 'Penerimaan sumber', invoiceReferensi: 'Tagihan sumber',
+    claimReferensi: 'Klaim sumber', qcReferensi: 'Pemeriksaan mutu sumber', kebutuhanReferensi: 'Kebutuhan bahan sumber',
   };
   if (known[key]) return known[key];
   if (isTechnicalIdField(key)) return 'Referensi';
@@ -35,7 +37,7 @@ function label(key: string) {
 
 function Primitive({ field, value }: { field?: string; value: unknown }) {
   if (field && /Rupiah$/.test(field)) return <span>{formatMoney(value)}</span>;
-  if (field && /^(tanggal|tenggat)$/.test(field)) return <span>{formatDate(value)}</span>;
+  if (field && /^(tanggal|tenggat)|(?:Date|Tanggal)$/.test(field)) return <span>{formatDate(value)}</span>;
   if (field && /(Pada|waktu)$/.test(field)) return <span>{formatTimestamp(value)}</span>;
   if (field && /status/i.test(field)) return <StatusChip value={String(value)} />;
   if (field && /(?:Keterangan|alasan|deskripsi|catatan)$/i.test(field)) return <span>{String(value)}</span>;
@@ -58,25 +60,88 @@ function RecipeList({ value, onOpenRecipe }: { value: unknown; onOpenRecipe?: (r
   })}</ul>;
 }
 
-function Value({ value, field, onOpenRecipe }: { value: unknown; field?: string; onOpenRecipe?: (recipe: DomainRecord) => void }) {
+function recordValue(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
+function longDate(value: unknown): string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDate(value);
+  const [year, month, day] = value.split('-').map(Number);
+  return new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(year, month - 1, day));
+}
+
+function ScheduleMenuList({ value }: { value: unknown }) {
+  if (!Array.isArray(value) || !value.length) return <span className="empty-value">Belum ada menu terjadwal</span>;
+  return <ol className="compact-detail-list schedule-menu-list">{value.map((entry, index) => {
+    const item = recordValue(entry);
+    const menuName = item.menuNama ?? item.namaMenu ?? 'Nama menu belum tersedia';
+    return <li key={String(item.menuId ?? `${String(item.tanggalLayanan ?? '')}-${index}`)}>
+      <time dateTime={typeof item.tanggalLayanan === 'string' ? item.tanggalLayanan : undefined}>{longDate(item.tanggalLayanan)}</time>
+      <div><strong>{String(menuName)}</strong><small>Menu layanan</small></div>
+      {item.menuVersi != null && <span className="detail-version">Versi {String(item.menuVersi)}</span>}
+    </li>;
+  })}</ol>;
+}
+
+function quantity(value: unknown, unit: unknown): string {
+  if (value === null || value === undefined || value === '') return 'Jumlah belum tersedia';
+  return `${String(value)}${unit ? ` ${String(unit)}` : ''}`;
+}
+
+function ReceiptItemList({ value }: { value: unknown }) {
+  if (!Array.isArray(value) || !value.length) return <span className="empty-value">Belum ada item penerimaan</span>;
+  return <ul className="compact-detail-list receipt-item-list">{value.map((entry, index) => {
+    const item = recordValue(entry);
+    const name = item.bahanNama ?? item.namaItem ?? item.itemNama ?? 'Nama bahan belum tersedia';
+    const passed = item.qcPassedQuantity;
+    const rejected = item.qcRejectedQuantity;
+    return <li key={String(item.itemId ?? item.bahanId ?? index)}>
+      <div className="receipt-item-main">
+        <strong>{String(name)}</strong>
+        <small>{item.batchCode ? `Batch ${String(item.batchCode)}` : 'Batch belum tersedia'}{item.expiryDate ? ` · Kedaluwarsa ${formatDate(item.expiryDate)}` : ''}</small>
+      </div>
+      <div className="receipt-item-quantity"><strong>{quantity(item.quantity, item.unit)}</strong><StatusChip value={String(item.condition ?? 'BELUM_DINILAI')} /></div>
+      <div className="receipt-item-qc"><span>Lolos pemeriksaan <strong>{passed == null || passed === '' ? '—' : String(passed)}</strong></span><span>Ditolak <strong>{rejected == null || rejected === '' ? '—' : String(rejected)}</strong></span></div>
+    </li>;
+  })}</ul>;
+}
+
+function Value({ value, field, screenKey, onOpenRecipe }: { value: unknown; field?: string; screenKey?: string; onOpenRecipe?: (recipe: DomainRecord) => void }) {
   if (value == null || value === '') return <span className="empty-value">Belum ada data</span>;
   if (field === 'hidangan') return <RecipeList value={value} onOpenRecipe={onOpenRecipe} />;
+  if (screenKey === 'jadwal-menu' && field === 'items') return <ScheduleMenuList value={value} />;
+  if (screenKey === 'penerimaan' && field === 'items') return <ReceiptItemList value={value} />;
   if (Array.isArray(value)) {
     if (!value.length) return <span className="empty-value">Belum ada data</span>;
-    return <div className="detail-array">{value.map((item, index) => <div className="detail-array-item" key={String(isDomainRecord(item) ? item.id : index)}>{typeof item === 'object' && item ? visibleEntries(item as Record<string, unknown>).map(([key, child]) => <div key={key}><small>{label(key)}</small><Value field={key} value={child} /></div>) : <Value value={item} />}</div>)}</div>;
+    return <div className="detail-array">{value.map((item, index) => <div className="detail-array-item" key={String(isDomainRecord(item) ? item.id : index)}>{typeof item === 'object' && item ? visibleEntries(item as Record<string, unknown>).map(([key, child]) => <div key={key}><small>{label(key)}</small><Value field={key} value={child} screenKey={screenKey} /></div>) : <Value value={item} screenKey={screenKey} />}</div>)}</div>;
   }
-  if (typeof value === 'object') return <div className="detail-array-item">{visibleEntries(value as Record<string, unknown>).map(([key, child]) => <div key={key}><small>{label(key)}</small><Value field={key} value={child} /></div>)}</div>;
+  if (typeof value === 'object') return <div className="detail-array-item">{visibleEntries(value as Record<string, unknown>).map(([key, child]) => <div key={key}><small>{label(key)}</small><Value field={key} value={child} screenKey={screenKey} /></div>)}</div>;
   return <Primitive field={field} value={value} />;
 }
 
-function Fields({ item, fields, onOpenRecipe }: { item: DomainRecord; fields: string[]; onOpenRecipe?: (recipe: DomainRecord) => void }) {
+function detailLabel(screenKey: string, field: string): string {
+  if (screenKey === 'jadwal-menu' && field === 'items') return 'Menu per tanggal layanan';
+  if (screenKey === 'penerimaan' && field === 'items') return 'Item yang diterima';
+  return label(field);
+}
+
+function Fields({ item, fields, screenKey, onOpenRecipe }: { item: DomainRecord; fields: string[]; screenKey: string; onOpenRecipe?: (recipe: DomainRecord) => void }) {
   return <div className="detail-grid">{fields.map((field) => {
     const replacement = displayKey(field);
     const value = displayValue(item, field);
     if (value === undefined && (isTechnicalIdField(field) || ['referensi', 'reference', 'referensiId'].includes(field))) return null;
     const shownField = replacement && value !== item[field] ? replacement : field;
-    return <section key={field}><small>{label(shownField)}</small><Value field={shownField} value={value} onOpenRecipe={onOpenRecipe} /></section>;
+    const list = Array.isArray(value);
+    return <section className={list ? 'detail-list-section' : undefined} key={field}><small>{detailLabel(screenKey, shownField)}</small><Value field={shownField} value={value} screenKey={screenKey} onOpenRecipe={onOpenRecipe} /></section>;
   })}</div>;
+}
+
+function summaryEntries(item: DomainRecord, screenKey: string): Array<[string, unknown]> {
+  const entries = visibleEntries(item).filter(([key]) => key !== 'status' && key !== 'version');
+  if (screenKey !== 'penerimaan') return entries;
+  const order = ['tanggal', 'nomorPo', 'pemasokNama', 'statusPoSetelahPenerimaan', 'statusQc', 'qcPassedQuantity', 'qcRejectedQuantity', 'items'];
+  const byKey = new Map(entries);
+  return order.flatMap((key): Array<[string, unknown]> => byKey.has(key) ? [[key, byKey.get(key)]] : []);
 }
 
 export function RecordDetail({ screen, record, onClose }: { screen: ScreenConfig; record: DomainRecord; onClose: () => void }) {
@@ -98,9 +163,9 @@ export function RecordDetail({ screen, record, onClose }: { screen: ScreenConfig
   const recipeScreen = screens.find((candidate) => candidate.key === 'resep');
 
   return <Drawer title={String(title ?? screen.title)} eyebrow={screen.group} meta={<div className="detail-meta"><StatusChip value={String(item.status ?? item.recordStatus ?? 'TERCATAT')} />{item.version != null && <span>Versi {item.version}</span>}</div>} onClose={onClose}>
-      {tabs.length > 0 && <nav className="detail-tabs" role="tablist" aria-label={`Detail ${screen.title}`}>{tabs.map((candidate) => <button role="tab" aria-selected={tab === candidate.key} className={tab === candidate.key ? 'active' : ''} key={candidate.key} onClick={() => setTab(candidate.key)}>{candidate.label}</button>)}</nav>}
+      {tabs.length > 1 && <nav className="detail-tabs" role="tablist" aria-label={`Detail ${screen.title}`}>{tabs.map((candidate) => <button role="tab" aria-selected={tab === candidate.key} className={tab === candidate.key ? 'active' : ''} key={candidate.key} onClick={() => setTab(candidate.key)}>{candidate.label}</button>)}</nav>}
       {detail.isFetching && <p className="refreshing"><span className="spinner small" /> Memperbarui detail</p>}
-      {detail.error ? <div className="inline-alert">{errorMessage(detail.error)}</div> : configuredTabs ? <section className="detail-tab-content" role="tabpanel"><Fields item={item} fields={activeTab?.fields ?? configuredTabs[0].fields} /></section> : configuredFields ? <Fields item={item} fields={configuredFields} onOpenRecipe={setRelatedRecipe} /> : tab === 'ringkasan' ? <div className="detail-grid">{visibleEntries(item).filter(([key]) => key !== 'status' && key !== 'version').map(([key, value]) => <section key={key}><small>{label(key)}</small><Value field={key} value={value} /></section>)}</div> : <section className="detail-tab-content" role="tabpanel"><h3>{label(tab)}</h3>{timeline.isLoading ? <p>Memuat timeline...</p> : timeline.error ? <p className="field-error">{errorMessage(timeline.error)}</p> : <Value value={timeline.data?.[tab] ?? []} />}</section>}
+      {detail.error ? <div className="inline-alert">{errorMessage(detail.error)}</div> : configuredTabs ? <section className="detail-tab-content" role="tabpanel"><Fields item={item} fields={activeTab?.fields ?? configuredTabs[0].fields} screenKey={screen.key} /></section> : configuredFields ? <Fields item={item} fields={configuredFields} screenKey={screen.key} onOpenRecipe={setRelatedRecipe} /> : tab === 'ringkasan' ? <div className="detail-grid">{summaryEntries(item, screen.key).map(([key, value]) => <section className={Array.isArray(value) ? 'detail-list-section' : undefined} key={key}><small>{detailLabel(screen.key, key)}</small><Value field={key} value={value} screenKey={screen.key} /></section>)}</div> : <section className="detail-tab-content" role="tabpanel"><h3>{label(tab)}</h3>{timeline.isLoading ? <p>Memuat timeline...</p> : timeline.error ? <p className="field-error">{errorMessage(timeline.error)}</p> : <Value value={timeline.data?.[tab] ?? []} screenKey={screen.key} />}</section>}
       {screen.key === 'po' && tab === 'ringkasan' && <section className="po-progress"><h3>Progres penerimaan per item</h3>{poProgress.isLoading ? <p>Memuat progres...</p> : poProgress.error ? <p className="field-error">{errorMessage(poProgress.error)}</p> : <div className="progress-list">{(poProgress.data?.items ?? []).map((progress) => <article key={String(progress.bahanId)}><header><strong>{String(progress.bahanNama ?? 'Nama bahan belum tersedia')}</strong><StatusChip value={String(progress.overReceived ? 'MELEBIHI' : progress.complete ? 'LENGKAP' : 'SEBAGIAN')} /></header><p>{String(progress.receivedQuantity)} / {String(progress.orderedQuantity)} · sisa {String(progress.remainingQuantity)} · {String(progress.persentase)}%</p><div className="bar"><i style={{ width: `${Math.min(Number(progress.persentase), 100)}%` }} /></div><details><summary>{Array.isArray(progress.penerimaan) ? progress.penerimaan.length : 0} penerimaan, {Array.isArray(progress.koreksi) ? progress.koreksi.length : 0} koreksi</summary><Value value={{ penerimaan: progress.penerimaan, koreksi: progress.koreksi }} /></details></article>)}</div>}</section>}
       {supportsHistory && <section className="history-section"><h3>Riwayat versi</h3>{history.isLoading ? <p>Memuat riwayat...</p> : history.error ? <p className="field-error">{errorMessage(history.error)}</p> : <ol>{history.data?.map((version) => <li key={version.id}><span>Versi {version.version}</span><StatusChip value={String(version.status ?? version.recordStatus)} /><time>{version.diperbaruiPada ? formatTimestamp(version.diperbaruiPada) : '-'}</time></li>)}</ol>}</section>}
       {relatedRecipe && recipeScreen && <RecordDetail screen={recipeScreen} record={relatedRecipe} onClose={() => setRelatedRecipe(null)} />}

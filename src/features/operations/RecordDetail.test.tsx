@@ -117,6 +117,59 @@ it('membuka detail Resep saat baris resep pada detail Menu diklik', async () => 
   expect(detail).toHaveBeenCalledWith('/perencanaan/resep', 'recipe-1', expect.any(AbortSignal));
 });
 
+it('menampilkan jadwal sebagai daftar tanggal dan menu yang ringkas', async () => {
+  const menuId = '4da65f41-2222-4444-8888-a16082351111';
+  const schedule = {
+    id: 'schedule-1', nama: 'Jadwal Minggu 50', status: 'DISETUJUI', version: 4,
+    tanggalMulai: '2026-12-07', tanggalSelesai: '2026-12-11', statusPeriode: 'AKAN_DATANG',
+    items: [
+      { tanggalLayanan: '2026-12-07', menuId, menuNama: 'Nasi Ayam Tempe Bayam Pepaya', menuVersi: 2 },
+      { tanggalLayanan: '2026-12-08', menuId: 'menu-2', menuNama: 'Nasi Telur Tahu Wortel Pisang', menuVersi: 2 },
+    ],
+  };
+  vi.spyOn(resourceApi, 'detail').mockResolvedValue(schedule);
+  vi.spyOn(resourceApi, 'history').mockResolvedValue([]);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const config = screens.find((item) => item.key === 'jadwal-menu')!;
+
+  render(<QueryClientProvider client={client}><RecordDetail screen={config} record={schedule} onClose={() => undefined} /></QueryClientProvider>);
+
+  expect(await screen.findByText('Menu per tanggal layanan')).toBeInTheDocument();
+  expect(screen.getByText('Senin, 7 Desember 2026')).toBeInTheDocument();
+  expect(screen.getByText('Nasi Ayam Tempe Bayam Pepaya')).toBeInTheDocument();
+  expect(screen.getByText('Nasi Ayam Tempe Bayam Pepaya').closest('ol')).toHaveClass('schedule-menu-list');
+  expect(screen.getByText('07/12/2026')).toBeInTheDocument();
+  expect(screen.getByText('11/12/2026')).toBeInTheDocument();
+  expect(screen.queryByText(menuId)).not.toBeInTheDocument();
+  expect(screen.queryByText('Menu ID')).not.toBeInTheDocument();
+});
+
+it('menampilkan item penerimaan sebagai daftar bahan dan hasil QC yang ringkas', async () => {
+  const itemId = '7da65f41-2222-4444-8888-a16082351111';
+  const receipt = {
+    id: 'receipt-1', status: 'DITERIMA', version: 1, tanggal: '2026-12-07', nomorPo: 'PO-20261207-001',
+    pemasokNama: 'Pemasok Demo', statusQc: 'SELESAI', qcPassedQuantity: '10.000', qcRejectedQuantity: '0.000',
+    items: [{ itemId, bahanId: 'ingredient-1', bahanNama: 'Beras', batchCode: 'BATCH-001', quantity: '10.000', unit: 'kg', expiryDate: '2027-06-07', condition: 'BAIK', qcPassedQuantity: '10.000', qcRejectedQuantity: '0.000' }],
+  };
+  vi.spyOn(resourceApi, 'detail').mockResolvedValue(receipt);
+  vi.spyOn(resourceApi, 'timeline').mockResolvedValue({});
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const config = screens.find((item) => item.key === 'penerimaan')!;
+
+  render(<QueryClientProvider client={client}><RecordDetail screen={config} record={receipt} onClose={() => undefined} /></QueryClientProvider>);
+
+  expect(await screen.findByText('Item yang diterima')).toBeInTheDocument();
+  expect(screen.getByText('Beras')).toBeInTheDocument();
+  expect(screen.getByText('10.000 kg')).toBeInTheDocument();
+  expect(screen.getByText('Batch BATCH-001 · Kedaluwarsa 07/06/2027')).toBeInTheDocument();
+  expect(screen.getByText('Total lolos pemeriksaan')).toBeInTheDocument();
+  expect(screen.getByText('Total ditolak pemeriksaan')).toBeInTheDocument();
+  expect(screen.queryByRole('tab', { name: 'Ringkasan' })).not.toBeInTheDocument();
+  expect(screen.getByText('Beras').closest('ul')).toHaveClass('receipt-item-list');
+  expect(screen.queryByText(itemId)).not.toBeInTheDocument();
+  expect(screen.queryByText('Nama Item')).not.toBeInTheDocument();
+});
+
 it('menampilkan histori bahan dari layar Kandungan Gizi', async () => {
   const record = { id: 'ingredient-1', nama: 'Beras', status: 'AKTIF', version: 2, energiKkal: '360' };
   vi.spyOn(resourceApi, 'detail').mockResolvedValue(record);

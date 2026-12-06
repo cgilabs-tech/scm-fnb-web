@@ -30,9 +30,9 @@ function baseFetch(source: (url: string) => Promise<Response> | Response) {
   });
 }
 async function selectSourceKind(kind: 'SUPPLIER' | 'CASH_SOURCE') {
-  const dialog = await screen.findByRole('dialog', { name: /Bukti Finance/ });
+  const dialog = await screen.findByRole('dialog', { name: /Bukti keuangan/ });
   fireEvent.change(await within(dialog).findByLabelText('Jenis dokumen bukti *'), { target: { value: typeId } });
-  fireEvent.change(within(dialog).getByLabelText('Jenis sumber authoritative *'), { target: { value: kind } });
+  fireEvent.change(within(dialog).getByLabelText('Jenis sumber resmi *'), { target: { value: kind } });
   return dialog;
 }
 
@@ -44,9 +44,9 @@ describe('FinanceEvidenceDialog selector sumber', () => {
     baseFetch(() => new Promise<Response>((resolve) => { resolveSource = resolve; }));
     renderDialog();
     const dialog = await selectSourceKind('CASH_SOURCE');
-    expect(await within(dialog).findByRole('status')).toHaveTextContent('Memuat sumber authoritative');
+    expect(await within(dialog).findByRole('status')).toHaveTextContent('Memuat sumber resmi');
     resolveSource(response(page([], 0)));
-    expect(await within(dialog).findByText('Sumber authoritative tidak tersedia')).toBeVisible();
+    expect(await within(dialog).findByText('Sumber resmi tidak tersedia')).toBeVisible();
     expect(within(dialog).getByText(/Tidak ada pilihan aktif dan berlaku/)).toBeVisible();
     expect(within(dialog).queryByRole('option', { name: /BANK_NONAKTIF|BANK_KEDALUWARSA/ })).not.toBeInTheDocument();
   });
@@ -56,7 +56,7 @@ describe('FinanceEvidenceDialog selector sumber', () => {
     renderDialog();
     const dialog = await selectSourceKind('SUPPLIER');
     expect(await within(dialog).findByText('Akses sumber ditolak')).toBeVisible();
-    expect(within(dialog).getByText(/Capability V pada lampiran Finance/)).toBeVisible();
+    expect(within(dialog).getByText(/Hak Lihat pada lampiran keuangan/)).toBeVisible();
     expect(within(dialog).queryByText('detail internal')).not.toBeInTheDocument();
   });
 
@@ -82,13 +82,13 @@ describe('FinanceEvidenceDialog selector sumber', () => {
     renderDialog();
     const dialog = await selectSourceKind('SUPPLIER');
     await within(dialog).findByRole('option', { name: 'PT Pangan Sintetis' });
-    fireEvent.change(within(dialog).getByLabelText('Cari sumber authoritative'), { target: { value: 'Pangan' } });
+    fireEvent.change(within(dialog).getByLabelText('Cari sumber resmi'), { target: { value: 'Pangan' } });
     await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).includes('sourceKind=SUPPLIER') && String(url).includes('q=Pangan'))).toBe(true));
     await within(dialog).findByRole('option', { name: 'PT Pangan Sintetis' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Halaman berikutnya' }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).includes('sourceKind=SUPPLIER') && String(url).includes('offset=10') && String(url).includes('q=Pangan'))).toBe(true));
-    fireEvent.change(within(dialog).getByLabelText('Jenis sumber authoritative *'), { target: { value: 'CASH_SOURCE' } });
-    expect(within(dialog).getByLabelText('Cari sumber authoritative')).toHaveValue('');
+    fireEvent.change(within(dialog).getByLabelText('Jenis sumber resmi *'), { target: { value: 'CASH_SOURCE' } });
+    expect(within(dialog).getByLabelText('Cari sumber resmi')).toHaveValue('');
     await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).includes('sourceKind=CASH_SOURCE') && String(url).includes('offset=0') && !String(url).includes('&q='))).toBe(true));
     expect(await within(dialog).findByRole('option', { name: 'BANK_DEMO — Bank Sintetis' })).toBeVisible();
   });

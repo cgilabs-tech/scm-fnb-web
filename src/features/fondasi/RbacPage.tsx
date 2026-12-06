@@ -16,17 +16,17 @@ const resourceLabels: Record<RbacResource, string> = {
   penerimaan: 'Penerimaan barang', gudang: 'Stok & gudang', stokOpname: 'Stok opname', produksi: 'Produksi & suhu', persiapanQc: 'QC persiapan', sampel: 'Sampel makanan',
   distribusi: 'Distribusi & ompreng', sisaPangan: 'Sisa pangan', keuangan: 'Keuangan & Banper', rab: 'RAB & realisasi',
   dashboard: 'Dashboard', pembinaan: 'Temuan pembinaan', setting: 'Pengaturan dapur', pengguna: 'Pengguna & akses',
-  audit: 'Audit log', pegawai: 'Data pegawai', kategoriPengeluaran: 'Kategori pengeluaran', kategoriPengeluaranKeputusan: 'Keputusan kategori pengeluaran',
-  aturanPembulatan: 'Aturan pembulatan Finance', aturanPembulatanKeputusan: 'Keputusan aturan pembulatan', aturanKalkulasiFinance: 'Aturan kalkulasi Pajak/BPJS',
-  identitasTerlindungi: 'Identitas terlindungi', identitasReveal: 'Reveal identitas', dokumenIdentitas: 'Dokumen beridentitas', identitasRetensi: 'Retensi identitas', identitasKunci: 'Rotasi kunci identitas',
-  periodeFinance: 'Periode Finance', komponenDanaFinance: 'Peruntukan dana Finance', sumberKasFinance: 'Tempat penyimpanan dana Finance', saldoAwalFinance: 'Saldo awal Finance',
-  transaksiFinance: 'Transaksi Finance', paymentFinance: 'Payment Finance', topUpFinance: 'Top-up Finance', transferFinance: 'Transfer Finance',
-  jenisBuktiFinance: 'Jenis dokumen bukti Finance', lampiranFinance: 'Lampiran Finance', rekonsiliasiFinance: 'Rekonsiliasi Finance', hariOperasional: 'Hari operasional',
-  administrasiWorkflowFinance: 'Administrasi workflow Finance',
-  payroll: 'Payroll',
-  profilKeuanganPayroll: 'Profil rekening payroll', profilKeuanganReveal: 'Reveal rekening payroll',
-  profilKeuanganRetensi: 'Retensi rekening payroll', profilKeuanganKunci: 'Rotasi kunci rekening payroll',
-  mappingHet: 'Mapping Bahan–HET', foodCost: 'Usulan food cost Ahli Gizi', foodCostReview: 'Review food cost Finance', absensi: 'Absensi harian',
+  audit: 'Riwayat audit', pegawai: 'Data pegawai', kategoriPengeluaran: 'Kategori pengeluaran', kategoriPengeluaranKeputusan: 'Keputusan kategori pengeluaran',
+  aturanPembulatan: 'Aturan pembulatan keuangan', aturanPembulatanKeputusan: 'Keputusan aturan pembulatan', aturanKalkulasiFinance: 'Aturan perhitungan Pajak/BPJS',
+  identitasTerlindungi: 'Identitas terlindungi', identitasReveal: 'Buka identitas sementara', dokumenIdentitas: 'Dokumen beridentitas', identitasRetensi: 'Masa simpan identitas', identitasKunci: 'Pengamanan identitas',
+  periodeFinance: 'Periode keuangan', komponenDanaFinance: 'Peruntukan dana', sumberKasFinance: 'Tempat penyimpanan dana', saldoAwalFinance: 'Saldo awal',
+  transaksiFinance: 'Transaksi keuangan', paymentFinance: 'Pembayaran kewajiban', topUpFinance: 'Penerimaan dana', transferFinance: 'Pemindahan dana',
+  jenisBuktiFinance: 'Jenis dokumen bukti', lampiranFinance: 'Lampiran keuangan', rekonsiliasiFinance: 'Pencocokan saldo', hariOperasional: 'Hari operasional',
+  administrasiWorkflowFinance: 'Administrasi alur keuangan',
+  payroll: 'Penggajian',
+  profilKeuanganPayroll: 'Profil rekening penggajian', profilKeuanganReveal: 'Buka rekening sementara',
+  profilKeuanganRetensi: 'Masa simpan rekening', profilKeuanganKunci: 'Pengamanan rekening',
+  mappingHet: 'Pemetaan Bahan–HET', foodCost: 'Usulan biaya menu Ahli Gizi', foodCostReview: 'Pemeriksaan biaya menu', absensi: 'Absensi harian',
 };
 
 interface ResourceGroup {
@@ -38,14 +38,14 @@ interface ResourceGroup {
 const resourceGroups: ResourceGroup[] = [
   { label: 'Dashboard', description: 'Ringkasan dan pemantauan utama', resources: ['dashboard'] },
   { label: 'Master data', description: 'Referensi dasar, pegawai, dan identitas terlindungi', resources: ['master', 'pegawai', 'identitasTerlindungi', 'identitasReveal', 'dokumenIdentitas', 'identitasRetensi', 'identitasKunci'] },
-  { label: 'Akses (RBAC)', description: 'Pengguna, role, dan matriks hak akses', resources: ['pengguna'] },
+  { label: 'Akses', description: 'Pengguna, peran, dan matriks hak akses', resources: ['pengguna'] },
   { label: 'Perencanaan', description: 'Resep, menu, dan usulan biaya menu', resources: ['resep', 'menu', 'foodCost'] },
-  { label: 'Pengadaan', description: 'Purchase order dan pengadaan langsung', resources: ['pembelian', 'langsung'] },
+  { label: 'Pengadaan', description: 'Pesanan pembelian dan pengadaan langsung', resources: ['pembelian', 'langsung'] },
   { label: 'Gudang', description: 'Penerimaan, persediaan, dan pemeriksaan gudang', resources: ['penerimaan', 'gudang', 'stokOpname', 'persiapanQc'] },
   { label: 'Produksi', description: 'Proses produksi, suhu, dan sampel makanan', resources: ['produksi', 'sampel'] },
   { label: 'Distribusi', description: 'Pengiriman, ompreng, dan sisa pangan', resources: ['distribusi', 'sisaPangan'] },
-  { label: 'Keuangan', description: 'Finance, RAB, food cost, absensi, dan payroll', resources: ['keuangan', 'rab', 'kategoriPengeluaran', 'kategoriPengeluaranKeputusan', 'aturanPembulatan', 'aturanPembulatanKeputusan', 'aturanKalkulasiFinance', 'periodeFinance', 'komponenDanaFinance', 'sumberKasFinance', 'saldoAwalFinance', 'transaksiFinance', 'paymentFinance', 'topUpFinance', 'transferFinance', 'jenisBuktiFinance', 'lampiranFinance', 'rekonsiliasiFinance', 'hariOperasional', 'administrasiWorkflowFinance', 'payroll', 'profilKeuanganPayroll', 'profilKeuanganReveal', 'profilKeuanganRetensi', 'profilKeuanganKunci', 'mappingHet', 'foodCostReview', 'absensi'] },
-  { label: 'Monitoring', description: 'Temuan dan tindak lanjut pembinaan', resources: ['pembinaan'] },
+  { label: 'Keuangan', description: 'Transaksi, RAB, biaya menu, absensi, dan penggajian', resources: ['keuangan', 'rab', 'kategoriPengeluaran', 'kategoriPengeluaranKeputusan', 'aturanPembulatan', 'aturanPembulatanKeputusan', 'aturanKalkulasiFinance', 'periodeFinance', 'komponenDanaFinance', 'sumberKasFinance', 'saldoAwalFinance', 'transaksiFinance', 'paymentFinance', 'topUpFinance', 'transferFinance', 'jenisBuktiFinance', 'lampiranFinance', 'rekonsiliasiFinance', 'hariOperasional', 'administrasiWorkflowFinance', 'payroll', 'profilKeuanganPayroll', 'profilKeuanganReveal', 'profilKeuanganRetensi', 'profilKeuanganKunci', 'mappingHet', 'foodCostReview', 'absensi'] },
+  { label: 'Pemantauan', description: 'Temuan dan tindak lanjut pembinaan', resources: ['pembinaan'] },
   { label: 'Pengaturan', description: 'Kebijakan dapur dan riwayat audit', resources: ['setting', 'audit'] },
 ];
 
@@ -102,7 +102,7 @@ export function RbacPage() {
       setDraft(copyMatrix(matrix));
       setPermissions(Object.fromEntries((Object.keys(resourceLabels) as RbacResource[]).map((resource) => [resource, matrix[resource]?.[user.role] ?? []])) as RolePermissions);
       setReason('');
-      setFeedback('Matriks hak akses berhasil diperbarui dan langsung berlaku di server.');
+      setFeedback('Matriks hak akses berhasil diperbarui dan langsung berlaku.');
     },
     onError: (error) => setFeedback(errorMessage(error)),
   });
@@ -134,13 +134,13 @@ export function RbacPage() {
   const changed = Boolean(matrixQuery.data && (Object.keys(resourceLabels) as RbacResource[]).some((resource) => roles.some((role) => role !== user.role && !samePermissions(draft[resource]?.[role], matrixQuery.data![resource]?.[role]))));
 
   return <div className="page-stack">
-     <div className="page-heading"><div><span className="eyebrow">Fondasi akses</span><h1>Matriks hak akses</h1><p>Hak akses dikelompokkan mengikuti menu sidebar. Role dengan hak U pada Pengguna & akses dapat mengatur role lain, tetapi tidak dapat mengubah hak role-nya sendiri.</p></div><StatusChip value={canManage ? 'Dapat dikelola' : 'Hanya lihat'} tone={canManage ? 'ok' : 'info'} /></div>
+     <div className="page-heading"><div><span className="eyebrow">Pengaturan akses</span><h1>Matriks hak akses</h1><p>Hak akses dikelompokkan mengikuti menu utama. Peran dengan hak Ubah pada Pengguna & akses dapat mengatur peran lain, tetapi tidak dapat mengubah hak perannya sendiri.</p></div><StatusChip value={canManage ? 'Dapat dikelola' : 'Hanya lihat'} tone={canManage ? 'ok' : 'info'} /></div>
      <section className="panel">
       <div className="legend"><span><b>V</b> Lihat</span><span><b>I</b> Input</span><span><b>K</b> Verifikasi</span><span><b>A</b> Setujui</span><span><b>U</b> Ubah</span><span>Tanpa centang = tanpa akses</span></div>
       <MatrixTable matrix={draft} roles={roles} roleNames={roleNames} canManage={canManage} ownRole={user.role} onUpdate={update} />
        {canManage && <form className="rbac-save" onSubmit={(event) => { event.preventDefault(); if (changed && reason.trim()) mutation.mutate(); }}><label className="field"><span>Alasan perubahan</span><textarea required maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Jelaskan kebutuhan perubahan akses" /></label><div><button type="button" className="button" disabled={!changed || mutation.isPending} onClick={() => { setDraft(copyMatrix(matrixQuery.data!)); setReason(''); setFeedback(''); }}>Batalkan perubahan</button><button className="button primary" disabled={!changed || !reason.trim() || mutation.isPending}>{mutation.isPending ? 'Menyimpan...' : 'Simpan hak akses'}</button></div></form>}
      </section>
-     {canCreateRole && <section className="panel role-create-card"><div className="panel-title"><div><span className="eyebrow">Administrasi akses</span><h2>Buat role baru</h2></div></div><form className="role-create-form" onSubmit={(event) => { event.preventDefault(); roleMutation.mutate(); }}><label className="field"><span>Kode role</span><input aria-label="Kode role" required minLength={2} maxLength={8} pattern="[A-Za-z0-9]{2,8}" value={roleCode} onChange={(event) => setRoleCode(event.target.value.toUpperCase())} placeholder="Contoh: OP" /><small className="field-help">2–8 karakter huruf atau angka.</small></label><label className="field"><span>Nama role</span><input aria-label="Nama role" required maxLength={120} value={roleName} onChange={(event) => setRoleName(event.target.value)} placeholder="Contoh: Operator Dapur" /></label><div className="role-create-actions"><button className="button primary" disabled={roleMutation.isPending}>{roleMutation.isPending ? 'Membuat...' : 'Buat role'}</button></div></form></section>}
+      {canCreateRole && <section className="panel role-create-card"><div className="panel-title"><div><span className="eyebrow">Administrasi akses</span><h2>Buat peran baru</h2></div></div><form className="role-create-form" onSubmit={(event) => { event.preventDefault(); roleMutation.mutate(); }}><label className="field"><span>Kode peran</span><input aria-label="Kode peran" required minLength={2} maxLength={8} pattern="[A-Za-z0-9]{2,8}" value={roleCode} onChange={(event) => setRoleCode(event.target.value.toUpperCase())} placeholder="Contoh: OP" /><small className="field-help">2–8 karakter huruf atau angka.</small></label><label className="field"><span>Nama peran</span><input aria-label="Nama peran" required maxLength={120} value={roleName} onChange={(event) => setRoleName(event.target.value)} placeholder="Contoh: Operator Dapur" /></label><div className="role-create-actions"><button className="button primary" disabled={roleMutation.isPending}>{roleMutation.isPending ? 'Membuat...' : 'Buat peran'}</button></div></form></section>}
     {feedback && <div className={`toast ${mutation.error ? 'bad' : ''}`} role="status"><span>{feedback}</span><button aria-label="Tutup pesan" onClick={() => setFeedback('')}>×</button></div>}
   </div>;
 }

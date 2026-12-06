@@ -56,8 +56,8 @@ async function openFinancialProfile(page: Page, username: string) {
   await page.evaluate(() => { window.history.pushState({}, '', '/master/pegawai'); window.dispatchEvent(new PopStateEvent('popstate')); });
   await expect(page.getByRole('heading', { name: 'Data pegawai' })).toBeVisible();
   await page.getByRole('button', { name: 'Buka aksi untuk Pegawai Rekening Sintetis' }).click();
-  await page.getByRole('menuitem', { name: 'Kelola rekening payroll' }).click();
-  return page.getByRole('dialog', { name: 'Rekening payroll Pegawai Rekening Sintetis' });
+  await page.getByRole('menuitem', { name: 'Kelola rekening penggajian' }).click();
+  return page.getByRole('dialog', { name: 'Rekening penggajian Pegawai Rekening Sintetis' });
 }
 
 async function installSyntheticApi(page: Page) {
@@ -136,17 +136,17 @@ test('maker membuat dan mengajukan payroll authoritative tanpa overflow desktop/
   await page.goto('/login');
   await page.getByLabel('Nama pengguna').fill('pk.browser'); await page.getByRole('textbox', { name: 'Kata sandi', exact: true }).fill('Demo-Scm-2026!'); await page.getByRole('button', { name: 'Masuk dengan akun' }).click();
   await page.evaluate(() => { window.history.pushState({}, '', '/keuangan/payroll'); window.dispatchEvent(new PopStateEvent('popstate')); });
-  await expect(page.getByRole('heading', { name: 'Payroll per orang' })).toBeVisible(); await expect(page.getByText('Belum ada batch payroll')).toBeVisible();
-  await page.getByRole('button', { name: 'Buat draft payroll' }).click(); const form = page.getByRole('dialog', { name: 'Draft payroll baru' });
-  await expect(form.getByText('Memuat pegawai payroll')).toBeHidden();
-  await form.getByLabel('Periode mulai *').fill('2026-10-01'); await form.getByLabel('Periode selesai *').fill(today); await form.getByLabel('Nama batch *').fill('Payroll Oktober Browser'); await form.getByLabel('Alasan / referensi *').fill('Payroll browser sintetis');
-  await form.getByLabel('Pegawai *').selectOption(employeeId); await form.getByLabel('Gaji harian (Rp) *').fill('100000'); await form.getByLabel('Jumlah hadir *').fill('20'); await form.getByLabel('Tunjangan PJ (Rp) *').fill('200000'); await form.getByLabel('Penugasan PJ efektif *').selectOption(assignmentId);
+  await expect(page.getByRole('heading', { name: 'Penggajian per orang' })).toBeVisible(); await expect(page.getByText('Belum ada daftar penggajian')).toBeVisible();
+  await page.getByRole('button', { name: 'Buat draf penggajian' }).click(); const form = page.getByRole('dialog', { name: 'Draf penggajian baru' });
+  await expect(form.getByText('Memuat pegawai penggajian')).toBeHidden();
+  await form.getByLabel('Periode mulai *').fill('2026-10-01'); await form.getByLabel('Periode selesai *').fill(today); await form.getByLabel('Nama daftar penggajian *').fill('Payroll Oktober Browser'); await form.getByLabel('Alasan / referensi *').fill('Payroll browser sintetis');
+  await form.getByLabel('Pegawai *').selectOption(employeeId); await form.getByLabel('Gaji harian (Rp) *').fill('100000'); await form.getByLabel('Sumber absensi *').selectOption('MANUAL'); await form.getByLabel('Jumlah hadir *').fill('20'); await form.getByLabel('Tunjangan PJ (Rp) *').fill('200000'); await form.getByLabel('Penugasan PJ efektif *').selectOption(assignmentId);
   await form.getByLabel('Potongan PPh 21 (Rp)').fill('100000'); await form.getByLabel('BPJS Kesehatan pekerja (Rp)').fill('50000'); await form.getByLabel('BPJS Ketenagakerjaan pekerja (Rp)').fill('25000');
-  await expect(form.getByText(/Browser tidak menghitung bruto/)).toBeVisible(); await expect(form.getByText('Rp2.025.000')).toHaveCount(0);
+  await expect(form.getByText(/jumlah bruto, potongan, dan neto tetap dihitung otomatis/)).toBeVisible(); await expect(form.getByText('Rp2.025.000')).toHaveCount(0);
   const modalDimensions = await form.evaluate((element) => ({ document: element.scrollWidth, visible: element.clientWidth })); expect(modalDimensions.document).toBeLessThanOrEqual(modalDimensions.visible + 1);
-  await form.getByRole('button', { name: 'Simpan draft' }).click(); await expect(page.getByText('Payroll Oktober Browser')).toBeVisible(); await expect(page.getByText(/Rp\s*2\.025\.000/)).toBeVisible();
-  await page.getByRole('button', { name: 'Detail' }).click(); const detail = page.getByRole('dialog', { name: 'Detail payroll Payroll Oktober Browser' }); await expect(detail.getByText('Snapshot authoritative backend')).toBeVisible(); await expect(detail.getByText('Pegawai Browser Sintetis')).toBeVisible(); await detail.getByRole('button', { name: 'Tutup detail' }).click();
-  await page.getByRole('button', { name: 'Ajukan', exact: true }).click(); const action = page.getByRole('dialog', { name: 'Ajukan payroll' }); await action.getByLabel('Alasan tindakan *').fill('Snapshot input telah diperiksa'); await action.getByRole('button', { name: 'Ajukan payroll' }).click();
+  await form.getByRole('button', { name: 'Simpan draf' }).click(); await expect(page.getByText('Payroll Oktober Browser')).toBeVisible(); await expect(page.getByText(/Rp\s*2\.025\.000/)).toBeVisible();
+  await page.getByRole('button', { name: 'Detail' }).click(); const detail = page.getByRole('dialog', { name: 'Detail penggajian Payroll Oktober Browser' }); await expect(detail.getByText('Dasar perhitungan tersimpan')).toBeVisible(); await expect(detail.getByText('Pegawai Browser Sintetis')).toBeVisible(); await detail.getByRole('button', { name: 'Tutup detail' }).click();
+  await page.getByRole('button', { name: 'Ajukan', exact: true }).click(); const action = page.getByRole('dialog', { name: 'Ajukan penggajian' }); await action.getByLabel('Alasan tindakan *').fill('Daftar masukan telah diperiksa'); await action.getByRole('button', { name: 'Ajukan penggajian' }).click();
   await expect(page.locator('.chip').getByText('Diajukan', { exact: true })).toBeVisible();
   expect(requests).toHaveLength(2); expect(requests[0].headers['idempotency-key']).toBeTruthy(); expect(requests[1].headers['if-match']).toBe('1'); expect(requests[1].headers['idempotency-key']).toBeTruthy();
   expect(requests[0].body).toMatchObject({ items: [{ dailyWageRupiah: 100000, attendanceDays: 20, pjAllowanceRupiah: 200000, pph21DeductionRupiah: 100000, bpjsHealthDeductionRupiah: 50000, bpjsEmploymentDeductionRupiah: 25000 }] });
@@ -158,13 +158,13 @@ test('maker membuat koreksi append-only dan melihat delta backend tanpa overflow
   await page.goto('/login');
   await page.getByLabel('Nama pengguna').fill('pk.browser'); await page.getByRole('textbox', { name: 'Kata sandi', exact: true }).fill('Demo-Scm-2026!'); await page.getByRole('button', { name: 'Masuk dengan akun' }).click();
   await page.evaluate(() => { window.history.pushState({}, '', '/keuangan/payroll'); window.dispatchEvent(new PopStateEvent('popstate')); });
-  await page.getByRole('button', { name: 'Detail' }).click(); const detail = page.getByRole('dialog', { name: 'Detail payroll Payroll Final Browser' });
+  await page.getByRole('button', { name: 'Detail' }).click(); const detail = page.getByRole('dialog', { name: 'Detail penggajian Payroll Final Browser' });
   await expect(detail.getByText('Koreksi pascafinal')).toBeVisible(); await detail.getByRole('button', { name: 'Buat koreksi' }).click();
-  const form = page.getByRole('dialog', { name: 'Koreksi nominatif final' }); await expect(form.getByText(/Form tidak menghitung bruto/)).toBeVisible();
-  await form.getByLabel('Alasan koreksi *').fill('Koreksi browser sintetis'); await form.getByLabel('Jumlah hadir *').fill('21'); await form.getByRole('button', { name: 'Simpan draft koreksi' }).click();
+  const form = page.getByRole('dialog', { name: 'Koreksi nominatif final' }); await expect(form.getByText(/Formulir tidak menghitung bruto/)).toBeVisible();
+  await form.getByLabel('Alasan koreksi *').fill('Koreksi browser sintetis'); await form.getByLabel('Jumlah hadir *').fill('21'); await form.getByRole('button', { name: 'Simpan draf koreksi' }).click();
   await expect(detail.getByText('Koreksi #1')).toBeVisible(); await expect(detail.getByText(/\+Rp\s*100\.000/).first()).toBeVisible();
   await detail.getByRole('button', { name: 'Bandingkan' }).click(); const comparison = page.getByRole('dialog', { name: 'Detail koreksi 1' });
-  await expect(comparison.getByText('Gate tetap tertutup')).toBeVisible(); await expect(comparison.getByText('Neto sebelum')).toBeVisible();
+  await expect(comparison.getByText('Proses lanjutan')).toBeVisible(); await expect(comparison.getByText('Neto sebelum')).toBeVisible();
   expect(requests).toHaveLength(1); expect(requests[0].headers['idempotency-key']).toBeTruthy(); expect(requests[0].body).toMatchObject({ reason: 'Koreksi browser sintetis', items: [{ employeeId, attendanceDays: 21 }] });
   const comparisonDimensions = await comparison.evaluate((element) => ({ document: element.scrollWidth, visible: element.clientWidth })); expect(comparisonDimensions.document).toBeLessThanOrEqual(comparisonDimensions.visible + 1);
   const dimensions = await page.locator('.workspace').evaluate((element) => ({ document: element.scrollWidth, visible: element.clientWidth })); expect(dimensions.document).toBeLessThanOrEqual(dimensions.visible + 1);
@@ -175,10 +175,10 @@ test('maker menerbitkan slip dari readiness backend dengan label belum dibayar t
   await page.goto('/login');
   await page.getByLabel('Nama pengguna').fill('pk.browser'); await page.getByRole('textbox', { name: 'Kata sandi', exact: true }).fill('Demo-Scm-2026!'); await page.getByRole('button', { name: 'Masuk dengan akun' }).click();
   await page.evaluate(() => { window.history.pushState({}, '', '/keuangan/payroll'); window.dispatchEvent(new PopStateEvent('popstate')); });
-  await page.getByRole('button', { name: 'Detail' }).click(); const detail = page.getByRole('dialog', { name: 'Detail payroll Payroll Final Browser' });
-  await expect(detail.getByText('Siap diterbitkan')).toBeVisible(); await expect(detail.getByText(/template v1/)).toBeVisible();
+  await page.getByRole('button', { name: 'Detail' }).click(); const detail = page.getByRole('dialog', { name: 'Detail penggajian Payroll Final Browser' });
+  await expect(detail.getByText('Siap diterbitkan')).toBeVisible(); await expect(detail.getByText(/templat v1/)).toBeVisible();
   await detail.getByRole('button', { name: 'Terbitkan' }).click(); const issue = page.getByRole('dialog', { name: 'Terbitkan slip' });
-  await expect(issue.getByText(/BELUM DIBAYAR/)).toBeVisible(); await issue.getByLabel('Alasan *').fill('Penerbitan slip browser sintetis'); await issue.getByRole('button', { name: 'Terbitkan' }).click();
+  await expect(issue.getByText(/Belum dibayar/)).toBeVisible(); await issue.getByLabel('Alasan *').fill('Penerbitan slip browser sintetis'); await issue.getByRole('button', { name: 'Terbitkan' }).click();
   await expect(detail.getByText('v1 · TERBITAN AWAL')).toBeVisible(); await expect(detail.getByText('Belum Dibayar')).toBeVisible(); await expect(detail.getByText('cccccccccccc…')).toBeVisible();
   const request = requests.find((entry) => entry.path.endsWith('/slip/terbitkan')); expect(request?.headers['idempotency-key']).toBeTruthy(); expect(request?.body).toEqual({ employeeId, reason: 'Penerbitan slip browser sintetis' });
   const detailDimensions = await detail.evaluate((element) => ({ document: element.scrollWidth, visible: element.clientWidth })); expect(detailDimensions.document).toBeLessThanOrEqual(detailDimensions.visible + 1);
@@ -188,7 +188,7 @@ test('maker menerbitkan slip dari readiness backend dengan label belum dibayar t
 test('maker mengajukan rekening payroll write-only dan hanya melihat hasil masked tanpa overflow', async ({ page }) => {
   const requests = await installFinancialProfileApi(page, 'maker');
   const dialog = await openFinancialProfile(page, 'pk.browser');
-  await expect(dialog.getByText('Belum ada profil rekening payroll')).toBeVisible();
+  await expect(dialog.getByText('Belum ada profil rekening penggajian untuk pegawai ini.')).toBeVisible();
   await dialog.getByLabel('Kode bank').fill('UJI'); await dialog.getByLabel('Nama bank').fill('Bank Browser Sintetis');
   await dialog.getByLabel('Berlaku mulai').fill('2026-10-01'); await dialog.getByLabel('Nomor rekening baru').fill(syntheticAccount);
   await dialog.getByLabel('Alasan penggantian').fill('Rekening browser sintetis'); await dialog.getByRole('button', { name: 'Ajukan rekening' }).click();
@@ -205,8 +205,8 @@ test('checker menyetujui dan reveal rekening sementara dibersihkan saat blur tan
   await expect(dialog.getByText('****5544')).toBeVisible(); await dialog.getByRole('button', { name: 'Setujui' }).click();
   await dialog.getByLabel('Alasan keputusan').fill('Data rekening browser cocok'); await dialog.getByRole('button', { name: 'Konfirmasi' }).click();
   await expect(dialog.getByText(/Kebijakan v1/)).toBeVisible();
-  await dialog.getByLabel('Password aktif').fill('Demo-Scm-2026!'); await dialog.getByLabel('Alasan reveal').fill('Verifikasi rekening browser');
-  await dialog.getByRole('button', { name: 'Autentikasi dan reveal' }).click(); await expect(dialog.getByText(syntheticAccount)).toBeVisible();
+  await dialog.getByLabel('Kata sandi aktif').fill('Demo-Scm-2026!'); await dialog.getByLabel('Alasan melihat nomor penuh').fill('Verifikasi rekening browser');
+  await dialog.getByRole('button', { name: 'Autentikasi dan lihat nomor' }).click(); await expect(dialog.getByText(syntheticAccount)).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event('blur'))); await expect(dialog.getByText(syntheticAccount)).toHaveCount(0);
   const approval = requests.find((entry) => entry.path.endsWith('/setujui')); const reveal = requests.find((entry) => entry.path.endsWith('/reveal'));
   expect(approval?.headers['idempotency-key']).toBeTruthy(); expect(approval?.body).toEqual({ reason: 'Data rekening browser cocok' });

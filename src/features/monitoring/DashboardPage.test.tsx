@@ -122,6 +122,16 @@ describe('DashboardPage', () => {
     expect(screen.getByRole('link', { name: '0 Koreksi QC menunggu KS, buka daftar terfilter' })).toBeVisible();
   });
 
+  it('tetap menampilkan dashboard saat backend lama belum mengirim budgetDays', async () => {
+    const { budgetDays: _budgetDays, ...legacyDashboard } = dashboard;
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(legacyDashboard), { status: 200 }));
+    renderPage();
+
+    expect(await screen.findByText('Anggaran mingguan belum tersedia.')).toBeVisible();
+    expect(screen.getByText('1.241 / 1.250')).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Antrian tindakan' })).toBeVisible();
+  });
+
   it('menampilkan kondisi terkendali saat seluruh exception bernilai nol', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
       ...dashboard,

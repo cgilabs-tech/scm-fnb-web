@@ -42,7 +42,7 @@ export function AuditPage() {
   function resetPage() { setOffset(0); }
 
   return <div className="page-stack">
-    <div className="page-heading"><div><span className="eyebrow">Governance</span><h1>Pusat audit</h1><p>Telusuri aktivitas append-only, lihat perubahan sebelum dan sesudah, lalu ekspor hasil terfilter.</p></div><div className="heading-actions"><button className="button primary" disabled={exportMutation.isPending} onClick={() => exportMutation.mutate()}>{exportMutation.isPending ? 'Mengekspor...' : 'Ekspor CSV'}</button></div></div>
+    <div className="page-heading"><div><span className="eyebrow">Tata kelola</span><h1>Pusat audit</h1><p>Telusuri seluruh aktivitas yang tersimpan permanen, lihat perubahan sebelum dan sesudah, lalu ekspor hasil sesuai filter.</p></div><div className="heading-actions"><button className="button primary" disabled={exportMutation.isPending} onClick={() => exportMutation.mutate()}>{exportMutation.isPending ? 'Mengekspor...' : 'Ekspor CSV'}</button></div></div>
     <section className="panel">
       <div className="audit-filters">
         <label className="field"><span>Pencarian</span><input aria-label="Cari audit" placeholder="Pengguna, aksi, entitas, alasan..." value={search} onChange={(event) => { setSearch(event.target.value); resetPage(); }} /></label>

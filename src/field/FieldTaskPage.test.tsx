@@ -42,15 +42,16 @@ describe('FieldTaskPage reference labels', () => {
 
   afterEach(() => useSession.getState().clear());
 
-  it('menampilkan pilihan bahan pengadaan langsung dengan nama dan kode, bukan UUID', async () => {
+  it('menampilkan pilihan bahan pengadaan langsung dengan nama, bukan ID atau kode internal', async () => {
     useSession.getState().setSession('token', { id: 'al-1', name: 'Asisten Lapangan', username: 'al', role: 'AL', permissions: { langsung: ['I'] } });
     listMaster.mockResolvedValue([{ value: { id: ingredientId, nama: 'Beras medium', kodeInternal: 'BHN-001' } }]);
 
     const { container } = renderTask('langsung');
 
-    expect(await screen.findByRole('option', { name: 'Beras medium · BHN-001' })).toBeInTheDocument();
+    expect(await screen.findByRole('option', { name: 'Beras medium' })).toBeInTheDocument();
     expect(screen.getByLabelText('Bahan *')).toBeInstanceOf(HTMLSelectElement);
     expect(container).not.toHaveTextContent(ingredientId);
+    expect(container).not.toHaveTextContent('BHN-001');
   });
 
   it('menampilkan nomor PO dan nama bahan penerimaan tanpa fallback ID internal', async () => {

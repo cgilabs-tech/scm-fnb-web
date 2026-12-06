@@ -24,7 +24,7 @@ function client() { return new QueryClient({ defaultOptions: { queries: { retry:
 describe('FoodCostReviewPage publication', () => {
   afterEach(() => { vi.restoreAllMocks(); useSession.getState().clear(); });
 
-  it('menampilkan publikasi Procurement dan status RAB fail-closed dari backend', async () => {
+  it('menampilkan publikasi pengadaan dan status RAB yang terblokir', async () => {
     useSession.getState().setSession('token', { id: 'pk', name: 'Finance', username: 'pk', role: 'PK', permissions: { foodCostReview: ['V', 'K'], rab: ['V', 'K'] } });
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
       const url = String(input);
@@ -37,8 +37,8 @@ describe('FoodCostReviewPage publication', () => {
     });
     render(<QueryClientProvider client={client()}><FoodCostReviewPage /></QueryClientProvider>);
 
-    expect(await screen.findByText(/Kebutuhan Procurement: DIPUBLIKASIKAN \(1 bahan\)/)).toBeVisible();
-    expect(screen.getByText(/RAB: DIBLOKIR PEMBULATAN/)).toBeVisible();
+    expect(await screen.findByText(/Kebutuhan pengadaan: Dipublikasikan \(1 bahan\)/)).toBeVisible();
+    expect(screen.getByText(/RAB: Terblokir karena aturan pembulatan/)).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Unduh PDF' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Bangun RAB final' }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) => String(url).endsWith('/bangun-rab-final') && init?.method === 'POST')).toBe(true));

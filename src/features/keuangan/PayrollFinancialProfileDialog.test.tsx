@@ -52,9 +52,9 @@ describe('PayrollFinancialProfileDialog', () => {
   it('menyembunyikan reveal rekening saat browser kehilangan fokus', async () => {
     reveal.mockResolvedValue({ bankCode: 'UJI', bankName: 'Bank Uji', accountNumber: '998877665544', expiresIn: 60 });
     setup(permissions({ profilKeuanganReveal: ['V'] }));
-    await userEvent.type(screen.getByLabelText('Password aktif'), 'Password-Sintetis!');
-    await userEvent.type(screen.getByLabelText('Alasan reveal'), 'Verifikasi transfer sintetis');
-    await userEvent.click(screen.getByRole('button', { name: 'Autentikasi dan reveal' }));
+    await userEvent.type(screen.getByLabelText('Kata sandi aktif'), 'Password-Sintetis!');
+    await userEvent.type(screen.getByLabelText('Alasan melihat nomor penuh'), 'Verifikasi transfer sintetis');
+    await userEvent.click(screen.getByRole('button', { name: 'Autentikasi dan lihat nomor' }));
     expect(await screen.findByText('998877665544')).toBeInTheDocument();
     fireEvent.blur(window);
     await waitFor(() => expect(screen.queryByText('998877665544')).not.toBeInTheDocument());
@@ -64,12 +64,12 @@ describe('PayrollFinancialProfileDialog', () => {
     let finish: ((value: { bankCode: string; bankName: string; accountNumber: string; expiresIn: number }) => void) | undefined;
     reveal.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
     setup(permissions({ profilKeuanganReveal: ['V'] }));
-    await userEvent.type(screen.getByLabelText('Password aktif'), 'Password-Sintetis!');
-    await userEvent.type(screen.getByLabelText('Alasan reveal'), 'Verifikasi transfer sintetis');
-    await userEvent.click(screen.getByRole('button', { name: 'Autentikasi dan reveal' }));
+    await userEvent.type(screen.getByLabelText('Kata sandi aktif'), 'Password-Sintetis!');
+    await userEvent.type(screen.getByLabelText('Alasan melihat nomor penuh'), 'Verifikasi transfer sintetis');
+    await userEvent.click(screen.getByRole('button', { name: 'Autentikasi dan lihat nomor' }));
     act(() => useSession.getState().setSession('token-2', { id: 'user-2', username: 'ks', name: 'KS Sintetis', role: 'KS', permissions: permissions({ profilKeuanganReveal: ['V'] }) }));
     await act(async () => finish?.({ bankCode: 'UJI', bankName: 'Bank Uji', accountNumber: '998877665544', expiresIn: 60 }));
     expect(screen.queryByText('998877665544')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Password aktif')).toHaveValue('');
+    expect(screen.getByLabelText('Kata sandi aktif')).toHaveValue('');
   });
 });

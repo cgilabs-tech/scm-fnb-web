@@ -5,7 +5,7 @@ import type { DomainRecord } from '../../lib/contract';
 import { canEditSalary } from '../../lib/permissions';
 import { useSession } from '../../lib/session';
 import { isPositiveDecimal } from '../../shared/decimal';
-import { humanize } from '../../shared/format';
+import { enumLabel, humanize } from '../../shared/format';
 import type { FieldSpec, LookupSpec, RepeaterSpec, ScreenConfig } from './registry';
 import { SettingForm } from '../fondasi/SettingForm';
 import { ComboBox } from '../../shared/ui/ComboBox';
@@ -145,7 +145,7 @@ function FieldControl({ field, value, onChange, onRecord, files, setFiles, contr
   if (field.type === 'textarea') return <textarea {...accessibility} required={field.required} placeholder={field.placeholder} value={String(value)} onChange={(event) => onChange(event.target.value)} />;
   if (field.type === 'file') return <input {...accessibility} type="file" required={field.required} accept="image/*,.pdf" onChange={(event) => setFiles?.({ ...(files ?? {}), [field.key]: event.target.files?.[0] })} />;
   if (field.type === 'checkbox') return <span className="check-field"><input {...accessibility} type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} /><span>Ya</span></span>;
-  if (field.options) return <select {...accessibility} required={field.required} value={String(value)} onChange={(event) => onChange(event.target.value)}><option value="">Pilih...</option>{field.options.map((option) => <option key={option} value={option}>{field.optionLabels?.[option] ?? option}</option>)}</select>;
+  if (field.options) return <select {...accessibility} required={field.required} value={String(value)} onChange={(event) => onChange(event.target.value)}><option value="">Pilih...</option>{field.options.map((option) => <option key={option} value={option}>{field.optionLabels?.[option] ?? enumLabel(option)}</option>)}</select>;
   const numeric=['number','integer','money','decimal'].includes(field.type??'');
   return <input {...accessibility} required={field.required} type={numeric?'number':field.type ?? 'text'} step={field.type === 'decimal'||field.type==='number' ? 'any' : numeric?'1':undefined} placeholder={field.placeholder} value={String(value)} onChange={(event) => onChange(event.target.value)} />;
 }

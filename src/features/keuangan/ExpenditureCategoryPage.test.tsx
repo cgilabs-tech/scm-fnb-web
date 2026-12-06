@@ -93,10 +93,10 @@ describe('ExpenditureCategoryPage', () => {
     const fetchMock = evidenceFetch(other);
     render(<QueryClientProvider client={client()}><ExpenditureCategoryPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Bukti' }));
-    const evidenceDialog = await screen.findByRole('dialog', { name: /Bukti Finance/ });
+    const evidenceDialog = await screen.findByRole('dialog', { name: /Bukti keuangan/ });
     fireEvent.change(await within(evidenceDialog).findByLabelText('Jenis dokumen bukti *'), { target: { value: evidenceType.id } });
-    fireEvent.change(await within(evidenceDialog).findByLabelText('Tempat penyimpanan dana authoritative *'), { target: { value: cashSource.id } });
-    fireEvent.change(within(evidenceDialog).getByLabelText('Nomor eksternal *'), { target: { value: 'TRF-0001' } });
+    fireEvent.change(await within(evidenceDialog).findByLabelText('Tempat penyimpanan dana resmi *'), { target: { value: cashSource.id } });
+    fireEvent.change(within(evidenceDialog).getByLabelText('Nomor bukti *'), { target: { value: 'TRF-0001' } });
     const file = new File([new TextEncoder().encode('%PDF-1.4\n%%EOF\n')], 'bukti.pdf', { type: 'application/pdf' });
     fireEvent.change(within(evidenceDialog).getByLabelText(/File bukti/), { target: { files: [file] } });
     fireEvent.submit(evidenceDialog.querySelector('form')!);
@@ -118,10 +118,10 @@ describe('ExpenditureCategoryPage', () => {
     const fetchMock = evidenceFetch(other);
     render(<QueryClientProvider client={client()}><ExpenditureCategoryPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Bukti' }));
-    const evidenceDialog = await screen.findByRole('dialog', { name: /Bukti Finance/ });
+    const evidenceDialog = await screen.findByRole('dialog', { name: /Bukti keuangan/ });
     fireEvent.change(await within(evidenceDialog).findByLabelText('Jenis dokumen bukti *'), { target: { value: evidenceType.id } });
-    fireEvent.change(await within(evidenceDialog).findByLabelText('Tempat penyimpanan dana authoritative *'), { target: { value: cashSource.id } });
-    fireEvent.change(within(evidenceDialog).getByLabelText('Nomor eksternal *'), { target: { value: 'TRF-BESAR' } });
+    fireEvent.change(await within(evidenceDialog).findByLabelText('Tempat penyimpanan dana resmi *'), { target: { value: cashSource.id } });
+    fireEvent.change(within(evidenceDialog).getByLabelText('Nomor bukti *'), { target: { value: 'TRF-BESAR' } });
     const file = new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'terlalu-besar.pdf', { type: 'application/pdf' });
     fireEvent.change(within(evidenceDialog).getByLabelText(/File bukti/), { target: { files: [file] } });
     fireEvent.submit(evidenceDialog.querySelector('form')!);

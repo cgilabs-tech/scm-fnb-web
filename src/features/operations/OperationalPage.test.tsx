@@ -82,7 +82,7 @@ describe('OperationalPage row actions', () => {
     list.mockResolvedValueOnce({ items: [{ id: 'transaction-1', nomor: 'BKT-LEGACY-1', nomorBukti: 'BKT-LEGACY-1', status: 'TERCATAT' }], total: 1, limit: 10, offset: 0 });
     renderPage(transactionScreen);
 
-    expect(await screen.findByText(/Mode baca-saja: transaksi baru/)).toBeInTheDocument();
+    expect(await screen.findByText(/Halaman ini hanya menampilkan riwayat/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Transaksi/ })).not.toBeInTheDocument();
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Buka aksi untuk BKT-LEGACY-1' }, { timeout: 5000 }));
@@ -98,7 +98,7 @@ describe('OperationalPage row actions', () => {
 
     renderPage(mutationScreen);
 
-    expect(await screen.findByText(/Pencatatan keluar produksi manual belum tersedia/)).toBeInTheDocument();
+    expect(await screen.findByText(/Pencatatan pemakaian produksi secara manual belum tersedia/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Keluar produksi/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/ID kegiatan produksi/i)).not.toBeInTheDocument();
   });
@@ -187,7 +187,7 @@ describe('OperationalPage row actions', () => {
     list.mockResolvedValue({ items: [], total: 0, limit: 10, offset: 0 });
     renderPage(hetScreen);
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Sync HET' }));
+    await user.click(screen.getByRole('button', { name: 'Sinkronkan HET' }));
     await waitFor(() => expect(syncHet).toHaveBeenCalledTimes(1));
     expect(syncHet).toHaveBeenCalledWith(expect.stringMatching(/^[0-9a-f-]{36}$/i));
     expect(await screen.findByText('Sinkronisasi HET selesai: 80 dari 80 data dipublikasikan.')).toBeInTheDocument();

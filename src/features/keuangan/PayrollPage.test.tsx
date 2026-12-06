@@ -45,9 +45,9 @@ describe('PayrollPage', () => {
     let resolveList: ((value: Response) => void) | undefined;
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise<Response>((resolve) => { resolveList = resolve; }));
     render(<QueryClientProvider client={client()}><PayrollPage /></QueryClientProvider>);
-    expect(screen.getByRole('status')).toHaveTextContent('Memuat batch payroll');
+    expect(screen.getByRole('status')).toHaveTextContent('Memuat daftar penggajian');
     resolveList?.(new Response(JSON.stringify(page([])), { status: 200 }));
-    expect(await screen.findByText('Belum ada batch payroll')).toBeVisible();
+    expect(await screen.findByText('Belum ada daftar penggajian')).toBeVisible();
   });
 
   it('menampilkan denied backend dengan trace dan retry', async () => {
@@ -64,9 +64,9 @@ describe('PayrollPage', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => Promise.resolve(new Response(JSON.stringify(response(String(url))), { status: 200 })));
     render(<QueryClientProvider client={client()}><PayrollPage /></QueryClientProvider>);
     expect(await screen.findByRole('button', { name: 'Detail' })).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Buat draft payroll' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Buat draf penggajian' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Penugasan PJ' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Pengaturan payroll' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pengaturan penggajian' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ajukan' })).not.toBeInTheDocument();
   });
 
@@ -74,10 +74,10 @@ describe('PayrollPage', () => {
     useSession.getState().setSession('token', { id: 'maker', name: 'Maker', username: 'maker', role: 'PK', permissions: permissions({ payroll: ['V', 'I', 'U'] }) });
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => init?.method === 'POST' && !String(url).includes('/penugasan-pj') ? Promise.resolve(new Response(JSON.stringify(batch), { status: 201 })) : Promise.resolve(new Response(JSON.stringify(response(String(url), [])), { status: 200 })));
     render(<QueryClientProvider client={client()}><PayrollPage /></QueryClientProvider>);
-    fireEvent.click(await screen.findByRole('button', { name: 'Buat draft payroll' }));
-    const dialog = screen.getByRole('dialog', { name: 'Draft payroll baru' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Buat draf penggajian' }));
+    const dialog = screen.getByRole('dialog', { name: 'Draf penggajian baru' });
     await within(dialog).findByRole('option', { name: /Pegawai Sintetis/ });
-    fireEvent.change(within(dialog).getByLabelText('Nama batch *'), { target: { value: 'Payroll Oktober' } });
+    fireEvent.change(within(dialog).getByLabelText('Nama daftar penggajian *'), { target: { value: 'Payroll Oktober' } });
     fireEvent.change(within(dialog).getByLabelText('Alasan / referensi *'), { target: { value: 'Payroll browser sintetis' } });
     fireEvent.change(within(dialog).getByLabelText('Pegawai *'), { target: { value: employeeId } });
     fireEvent.change(within(dialog).getByLabelText('Gaji harian (Rp) *'), { target: { value: '100000' } });
@@ -90,7 +90,7 @@ describe('PayrollPage', () => {
     fireEvent.change(within(dialog).getByLabelText('BPJS Kesehatan pekerja (Rp)'), { target: { value: '50000' } });
     fireEvent.change(within(dialog).getByLabelText('BPJS Ketenagakerjaan pekerja (Rp)'), { target: { value: '25000' } });
     expect(within(dialog).queryByText('Rp2.025.000')).not.toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan draft' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan draf' }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true));
     const request = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')?.[1];
     expect(new Headers(request?.headers).get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/);
@@ -106,10 +106,10 @@ describe('PayrollPage', () => {
     ] }] };
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => String(url).includes('/impor-xlsx/pratinjau') ? Promise.resolve(new Response(JSON.stringify(preview), { status: 200 })) : Promise.resolve(new Response(JSON.stringify(response(String(url), [])), { status: 200 })));
     render(<QueryClientProvider client={client()}><PayrollPage /></QueryClientProvider>);
-    fireEvent.click(await screen.findByRole('button', { name: 'Buat draft payroll' }));
-    const draftDialog = screen.getByRole('dialog', { name: 'Draft payroll baru' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Buat draf penggajian' }));
+    const draftDialog = screen.getByRole('dialog', { name: 'Draf penggajian baru' });
     fireEvent.click(within(draftDialog).getByRole('button', { name: 'Impor Excel' }));
-    const importDialog = screen.getByRole('dialog', { name: 'Impor snapshot attendance dari Excel' });
+    const importDialog = screen.getByRole('dialog', { name: 'Impor data absensi dari Excel' });
     const file = new File(['xlsx-sintetis'], 'attendance-sintetis.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     fireEvent.change(within(importDialog).getByLabelText('File Excel (.xlsx, maks. 5 MB) *'), { target: { files: [file] } });
     fireEvent.click(within(importDialog).getByRole('button', { name: 'Baca pratinjau' }));
@@ -133,10 +133,10 @@ describe('PayrollPage', () => {
     useSession.getState().setSession('token', { id: 'maker', name: 'Maker', username: 'maker', role: 'PK', permissions: permissions({ payroll: ['V', 'I', 'U'] }) });
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => String(url).includes('/setting/versi') && init?.method === 'POST' ? Promise.resolve(new Response(JSON.stringify({ id: '50000000-0000-4000-8000-000000000002', version: 2, frequency: 'BULANAN', slipTrigger: 'SETELAH_PAYMENT_FINAL', effectiveFrom: '2026-11-01', reason: 'Versi sintetis', createdAt: '2026-10-31T00:00:00Z' }), { status: 201 })) : Promise.resolve(new Response(JSON.stringify(response(String(url), [])), { status: 200 })));
     render(<QueryClientProvider client={client()}><PayrollPage /></QueryClientProvider>);
-    fireEvent.click(await screen.findByRole('button', { name: 'Pengaturan payroll' }));
-    const dialog = screen.getByRole('dialog', { name: 'Versi pengaturan payroll' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Pengaturan penggajian' }));
+    const dialog = screen.getByRole('dialog', { name: 'Versi pengaturan penggajian' });
     fireEvent.change(within(dialog).getByLabelText('Frekuensi periode *'), { target: { value: 'BULANAN' } });
-    fireEvent.change(within(dialog).getByLabelText('Trigger slip *'), { target: { value: 'SETELAH_PAYMENT_FINAL' } });
+    fireEvent.change(within(dialog).getByLabelText('Waktu penerbitan slip *'), { target: { value: 'SETELAH_PAYMENT_FINAL' } });
     fireEvent.change(within(dialog).getByLabelText('Berlaku mulai *'), { target: { value: '2026-11-01' } });
     fireEvent.change(within(dialog).getByLabelText('Alasan versi *'), { target: { value: 'Versi sintetis' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan versi' }));
@@ -150,8 +150,8 @@ describe('PayrollPage', () => {
     useSession.getState().setSession('token', { id: 'configurer', name: 'Configurer', username: 'configurer', role: 'PK', permissions: permissions({ payroll: ['V', 'U'] }) });
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => Promise.resolve(new Response(JSON.stringify(response(String(url), [])), { status: 200 })));
     render(<QueryClientProvider client={client()}><PayrollPage /></QueryClientProvider>);
-    expect(await screen.findByRole('button', { name: 'Pengaturan payroll' })).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Buat draft payroll' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Pengaturan penggajian' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Buat draf penggajian' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Penugasan PJ' })).not.toBeInTheDocument();
   });
 
@@ -167,7 +167,7 @@ describe('PayrollPage', () => {
     });
     render(<QueryClientProvider client={client()}><PayrollPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Detail' }));
-    const detail = screen.getByRole('dialog', { name: 'Detail payroll Payroll Oktober' });
+    const detail = screen.getByRole('dialog', { name: 'Detail penggajian Payroll Oktober' });
     expect(await within(detail).findByText('Penerbitan diblokir')).toBeVisible();
     expect(within(detail).getByText(/template slip yang disetujui belum tersedia/)).toBeVisible();
     expect(within(detail).queryByRole('button', { name: 'Terbitkan' })).not.toBeInTheDocument();
@@ -178,10 +178,10 @@ describe('PayrollPage', () => {
     const template = { id: '80000000-0000-4000-8000-000000000001', version: 1, organizationName: 'Organisasi Sintetis', documentTitle: 'Slip Payroll', footer: 'Footer sintetis', effectiveFrom: '2026-01-01', status: 'DIAJUKAN', revision: 2, reason: 'Template sintetis', createdBy: 'maker', submittedBy: 'maker', createdAt: '2026-10-31T00:00:00Z', updatedAt: '2026-10-31T00:00:00Z' };
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => String(url).includes('/template-slip') ? Promise.resolve(new Response(JSON.stringify(page([template])), { status: 200 })) : Promise.resolve(new Response(JSON.stringify(response(String(url), [])), { status: 200 })));
     render(<QueryClientProvider client={client()}><PayrollPage /></QueryClientProvider>);
-    fireEvent.click(await screen.findByRole('button', { name: 'Template slip' }));
-    const dialog = screen.getByRole('dialog', { name: 'Template slip payroll' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Templat slip' }));
+    const dialog = screen.getByRole('dialog', { name: 'Templat slip penggajian' });
     expect(await within(dialog).findByText('Organisasi Sintetis')).toBeVisible();
-    expect(within(dialog).queryByRole('button', { name: 'Buat draft template' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Buat draf templat' })).not.toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Aktifkan' })).toBeVisible();
   });
 
@@ -191,10 +191,10 @@ describe('PayrollPage', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => init?.method === 'POST' ? Promise.resolve(new Response(JSON.stringify({ ...submitted, status: 'DIVERIFIKASI', revision: 3 }), { status: 201 })) : Promise.resolve(new Response(JSON.stringify(response(String(url), [submitted])), { status: 200 })));
     render(<QueryClientProvider client={client()}><PayrollPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Verifikasi' }));
-    const dialog = screen.getByRole('dialog', { name: 'Verifikasi payroll' });
-    expect(within(dialog).getByText(/Belum posting atau bayar/)).toBeVisible();
+    const dialog = screen.getByRole('dialog', { name: 'Verifikasi penggajian' });
+    expect(within(dialog).getByText(/Belum dicatat atau dibayar/)).toBeVisible();
     fireEvent.change(within(dialog).getByLabelText('Alasan tindakan *'), { target: { value: 'Snapshot diperiksa' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Verifikasi payroll' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Verifikasi penggajian' }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true));
     const request = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')?.[1];
     expect(new Headers(request?.headers).get('If-Match')).toBe('2');
@@ -206,9 +206,9 @@ describe('PayrollPage', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => init?.method === 'POST' ? Promise.resolve(new Response(JSON.stringify({ statusCode: 409, code: 'KONFLIK_VERSI', message: 'Versi berubah', traceId: 'trace-payroll-conflict', latest: { ...batch, revision: 2 } }), { status: 409 })) : Promise.resolve(new Response(JSON.stringify(response(String(url))), { status: 200 })));
     render(<QueryClientProvider client={client()}><PayrollPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Ajukan' }));
-    const dialog = screen.getByRole('dialog', { name: 'Ajukan payroll' });
+    const dialog = screen.getByRole('dialog', { name: 'Ajukan penggajian' });
     fireEvent.change(within(dialog).getByLabelText('Alasan tindakan *'), { target: { value: 'Ajukan revision lama' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Ajukan payroll' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Ajukan penggajian' }));
     expect(await within(dialog).findByText('Konflik perubahan')).toBeVisible();
     expect(within(dialog).getByText('Referensi dukungan: trace-payroll-conflict')).toBeVisible();
     expect(within(dialog).getByRole('button', { name: 'Muat data terbaru' })).toBeVisible();
@@ -224,14 +224,14 @@ describe('PayrollPage', () => {
     });
     render(<QueryClientProvider client={client()}><PayrollPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Detail' }));
-    const detail = screen.getByRole('dialog', { name: 'Detail payroll Payroll Oktober' });
+    const detail = screen.getByRole('dialog', { name: 'Detail penggajian Payroll Oktober' });
     fireEvent.click(await within(detail).findByRole('button', { name: 'Buat koreksi' }));
     const dialog = screen.getByRole('dialog', { name: 'Koreksi nominatif final' });
     await within(dialog).findByRole('option', { name: /2026-10-01/ });
     fireEvent.change(within(dialog).getByLabelText('Alasan koreksi *'), { target: { value: 'Koreksi hadir sintetis' } });
     fireEvent.change(within(dialog).getByLabelText('Jumlah hadir *'), { target: { value: '21' } });
-    expect(within(dialog).queryByText('Delta bruto')).not.toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan draft koreksi' }));
+    expect(within(dialog).queryByText('Selisih bruto')).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan draf koreksi' }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) => String(url).includes('/koreksi') && init?.method === 'POST')).toBe(true));
     const request = fetchMock.mock.calls.find(([url, init]) => String(url).includes('/koreksi') && init?.method === 'POST')?.[1];
     expect(new Headers(request?.headers).get('Idempotency-Key')).toBeTruthy();
@@ -250,12 +250,12 @@ describe('PayrollPage', () => {
     });
     render(<QueryClientProvider client={client()}><PayrollPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Detail' }));
-    const detail = screen.getByRole('dialog', { name: 'Detail payroll Payroll Oktober' });
+    const detail = screen.getByRole('dialog', { name: 'Detail penggajian Payroll Oktober' });
     expect((await within(detail).findAllByText(/\+Rp.*100\.000/))[0]).toBeVisible();
     fireEvent.click(within(detail).getByRole('button', { name: 'Bandingkan' }));
     const comparison = screen.getByRole('dialog', { name: 'Detail koreksi 1' });
     expect(within(comparison).getByText('Neto sebelum')).toBeVisible();
-    expect(within(comparison).getByText('Gate tetap tertutup')).toBeVisible();
+    expect(within(comparison).getByText('Proses lanjutan')).toBeVisible();
     fireEvent.click(within(comparison).getByRole('button', { name: 'Tutup detail koreksi' }));
     fireEvent.click(within(detail).getByRole('button', { name: 'Verifikasi' }));
     const action = screen.getByRole('dialog', { name: 'Verifikasi koreksi' });

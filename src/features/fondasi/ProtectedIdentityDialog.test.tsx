@@ -53,9 +53,9 @@ describe('ProtectedIdentityDialog', () => {
   it('menyembunyikan hasil reveal saat tab kehilangan fokus', async () => {
     reveal.mockResolvedValue({ identityType: 'NIK', value: '3312345678901245', expiresIn: 60 });
     setup({ ...basePermissions, identitasReveal: ['V'] });
-    await userEvent.type(screen.getByLabelText('Password aktif'), 'Password-Sintetis!');
-    await userEvent.type(screen.getByLabelText('Alasan reveal'), 'Verifikasi dokumen sintetis');
-    await userEvent.click(screen.getByRole('button', { name: 'Autentikasi dan reveal' }));
+    await userEvent.type(screen.getByLabelText('Kata sandi aktif'), 'Password-Sintetis!');
+    await userEvent.type(screen.getByLabelText('Alasan melihat nilai penuh'), 'Verifikasi dokumen sintetis');
+    await userEvent.click(screen.getByRole('button', { name: 'Autentikasi dan lihat nilai' }));
     expect(await screen.findByText('3312345678901245')).toBeInTheDocument();
     fireEvent.blur(window);
     await waitFor(() => expect(screen.queryByText('3312345678901245')).not.toBeInTheDocument());
@@ -64,27 +64,27 @@ describe('ProtectedIdentityDialog', () => {
   it('membersihkan hasil reveal saat logout atau user switch', async () => {
     reveal.mockResolvedValue({ identityType: 'NIK', value: '3312345678901245', expiresIn: 60 });
     setup({ ...basePermissions, identitasReveal: ['V'] });
-    await userEvent.type(screen.getByLabelText('Password aktif'), 'Password-Sintetis!');
-    await userEvent.type(screen.getByLabelText('Alasan reveal'), 'Verifikasi dokumen sintetis');
-    await userEvent.click(screen.getByRole('button', { name: 'Autentikasi dan reveal' }));
+    await userEvent.type(screen.getByLabelText('Kata sandi aktif'), 'Password-Sintetis!');
+    await userEvent.type(screen.getByLabelText('Alasan melihat nilai penuh'), 'Verifikasi dokumen sintetis');
+    await userEvent.click(screen.getByRole('button', { name: 'Autentikasi dan lihat nilai' }));
     expect(await screen.findByText('3312345678901245')).toBeInTheDocument();
     act(() => useSession.getState().clear());
     await waitFor(() => expect(screen.queryByText('3312345678901245')).not.toBeInTheDocument());
 
     act(() => useSession.getState().setSession('token-2', { id: 'user-2', username: 'ks', name: 'KS Sintetis', role: 'KS', permissions: { ...basePermissions, identitasReveal: ['V'] } }));
-    expect(screen.getByLabelText('Password aktif')).toHaveValue('');
+    expect(screen.getByLabelText('Kata sandi aktif')).toHaveValue('');
   });
 
   it('membuang respons reveal user lama yang tiba setelah user switch', async () => {
     let finish: ((value: { identityType: 'NIK'; value: string; expiresIn: number }) => void) | undefined;
     reveal.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
     setup({ ...basePermissions, identitasReveal: ['V'] });
-    await userEvent.type(screen.getByLabelText('Password aktif'), 'Password-Sintetis!');
-    await userEvent.type(screen.getByLabelText('Alasan reveal'), 'Verifikasi dokumen sintetis');
-    await userEvent.click(screen.getByRole('button', { name: 'Autentikasi dan reveal' }));
+    await userEvent.type(screen.getByLabelText('Kata sandi aktif'), 'Password-Sintetis!');
+    await userEvent.type(screen.getByLabelText('Alasan melihat nilai penuh'), 'Verifikasi dokumen sintetis');
+    await userEvent.click(screen.getByRole('button', { name: 'Autentikasi dan lihat nilai' }));
     act(() => useSession.getState().setSession('token-2', { id: 'user-2', username: 'ks', name: 'KS Sintetis', role: 'KS', permissions: { ...basePermissions, identitasReveal: ['V'] } }));
     await act(async () => finish?.({ identityType: 'NIK', value: '3312345678901245', expiresIn: 60 }));
     expect(screen.queryByText('3312345678901245')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Password aktif')).toHaveValue('');
+    expect(screen.getByLabelText('Kata sandi aktif')).toHaveValue('');
   });
 });

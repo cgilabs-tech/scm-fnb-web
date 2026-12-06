@@ -92,7 +92,7 @@ describe('AttendancePage', () => {
     fireEvent.change(within(dialog).getByLabelText('Jam masuk'), { target: { value: '07:15' } });
     fireEvent.change(within(dialog).getByLabelText('Jam pulang'), { target: { value: '15:10' } });
     fireEvent.change(within(dialog).getByLabelText('Alasan / referensi *'), { target: { value: 'Catatan kehadiran sintetis' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan draft' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan draf' }));
 
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true));
     const request = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')?.[1];

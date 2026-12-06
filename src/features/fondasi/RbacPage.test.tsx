@@ -9,9 +9,9 @@ const resources: RbacResource[] = ['master', 'resep', 'menu', 'pembelian', 'lang
 const matrix = Object.fromEntries(resources.map((resource) => [resource, { KS: ['V'], PG: [], PK: [], GD: [], TM: [], AL: [], PY: resource === 'pengguna' ? ['V', 'U'] : ['V'] }])) as unknown as RbacMatrix;
 const permissions = Object.fromEntries(resources.map((resource) => [resource, matrix[resource].PY])) as RolePermissions;
 async function auditRow() {
-  const label = await screen.findByText('Audit log');
+  const label = await screen.findByText('Riwayat audit');
   const row = label.closest('tr');
-  if (!row) throw new Error('Baris Audit log tidak ditemukan');
+  if (!row) throw new Error('Baris Riwayat audit tidak ditemukan');
   return within(row);
 }
 
@@ -26,7 +26,7 @@ describe('RbacPage', () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ ...matrix, audit: { ...matrix.audit, PG: ['V'] } }), { status: 200 }));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     render(<QueryClientProvider client={client}><RbacPage /></QueryClientProvider>);
-    const checkbox = (await auditRow()).getByLabelText('V Audit log untuk Pengawas Gizi');
+    const checkbox = (await auditRow()).getByLabelText('V Riwayat audit untuk Pengawas Gizi');
     fireEvent.click(checkbox);
     fireEvent.change(screen.getByLabelText('Alasan perubahan'), { target: { value: 'Kebutuhan audit PG' } });
     fireEvent.click(screen.getByRole('button', { name: 'Simpan hak akses' }));
@@ -46,9 +46,9 @@ describe('RbacPage', () => {
     render(<QueryClientProvider client={client}><RbacPage /></QueryClientProvider>);
 
     const row = await auditRow();
-    fireEvent.click(row.getByLabelText('V Audit log untuk Pengawas Gizi'));
-    fireEvent.click(row.getByLabelText('I Audit log untuk Pengawas Gizi'));
-    fireEvent.click(row.getByLabelText('K Audit log untuk Pengawas Gizi'));
+    fireEvent.click(row.getByLabelText('V Riwayat audit untuk Pengawas Gizi'));
+    fireEvent.click(row.getByLabelText('I Riwayat audit untuk Pengawas Gizi'));
+    fireEvent.click(row.getByLabelText('K Riwayat audit untuk Pengawas Gizi'));
     fireEvent.change(screen.getByLabelText('Alasan perubahan'), { target: { value: 'Input dan verifikasi audit' } });
     fireEvent.click(screen.getByRole('button', { name: 'Simpan hak akses' }));
 
@@ -77,7 +77,7 @@ describe('RbacPage', () => {
       .mockResolvedValueOnce(new Response(JSON.stringify([{ code: 'PY', nama: 'Pemilik Yayasan', aktif: true }]), { status: 200 }));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     render(<QueryClientProvider client={client}><RbacPage /></QueryClientProvider>);
-    expect(await screen.findByText('Aturan pembulatan Finance')).toBeVisible();
+    expect(await screen.findByText('Aturan pembulatan keuangan')).toBeVisible();
     expect(screen.getByText('Keputusan aturan pembulatan')).toBeVisible();
   });
 
@@ -101,12 +101,12 @@ describe('RbacPage', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     render(<QueryClientProvider client={client}><RbacPage /></QueryClientProvider>);
 
-    const expectedGroups = ['Dashboard', 'Master data', 'Akses (RBAC)', 'Perencanaan', 'Pengadaan', 'Gudang', 'Produksi', 'Distribusi', 'Keuangan', 'Monitoring', 'Pengaturan'];
+    const expectedGroups = ['Dashboard', 'Master data', 'Akses', 'Perencanaan', 'Pengadaan', 'Gudang', 'Produksi', 'Distribusi', 'Keuangan', 'Pemantauan', 'Pengaturan'];
     await screen.findByRole('rowgroup', { name: 'Dashboard' });
     expect(screen.getAllByRole('rowgroup').map((group) => group.getAttribute('aria-label')).filter(Boolean)).toEqual(expectedGroups);
-    expect(within(screen.getByRole('rowgroup', { name: 'Akses (RBAC)' })).getByText('Pengguna & akses')).toBeVisible();
+    expect(within(screen.getByRole('rowgroup', { name: 'Akses' })).getByText('Pengguna & akses')).toBeVisible();
     expect(within(screen.getByRole('rowgroup', { name: 'Pengaturan' })).getByText('Pengaturan dapur')).toBeVisible();
-    expect(within(screen.getByRole('rowgroup', { name: 'Pengaturan' })).getByText('Audit log')).toBeVisible();
+    expect(within(screen.getByRole('rowgroup', { name: 'Pengaturan' })).getByText('Riwayat audit')).toBeVisible();
   });
 
   it('creates a dynamic role with no client-defined grants', async () => {
@@ -117,9 +117,9 @@ describe('RbacPage', () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ code: 'OP', nama: 'Operator Dapur', aktif: true }), { status: 201 }));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     const { container } = render(<QueryClientProvider client={client}><RbacPage /></QueryClientProvider>);
-    await waitFor(() => expect(container.querySelector<HTMLInputElement>('input[aria-label="Kode role"]')).not.toBeNull());
-    const codeInput = container.querySelector<HTMLInputElement>('input[aria-label="Kode role"]');
-    const nameInput = container.querySelector<HTMLInputElement>('input[aria-label="Nama role"]');
+    await waitFor(() => expect(container.querySelector<HTMLInputElement>('input[aria-label="Kode peran"]')).not.toBeNull());
+    const codeInput = container.querySelector<HTMLInputElement>('input[aria-label="Kode peran"]');
+    const nameInput = container.querySelector<HTMLInputElement>('input[aria-label="Nama peran"]');
     const submit = container.querySelector<HTMLButtonElement>('.role-create-actions button');
     if (!codeInput || !nameInput || !submit) throw new Error('Form role baru tidak tersedia');
     fireEvent.change(codeInput, { target: { value: 'op' } });
@@ -143,10 +143,10 @@ describe('RbacPage', () => {
     render(<QueryClientProvider client={client}><RbacPage /></QueryClientProvider>);
 
     const row = await auditRow();
-    expect(row.getByLabelText('V Audit log untuk Pengawas Gizi')).toBeVisible();
-    expect(row.getByLabelText('V Audit log untuk Kepala SCM')).toBeDisabled();
-    expect(screen.queryByText('Buat role baru')).not.toBeInTheDocument();
-    fireEvent.click(row.getByLabelText('V Audit log untuk Pengawas Gizi'));
+    expect(row.getByLabelText('V Riwayat audit untuk Pengawas Gizi')).toBeVisible();
+    expect(row.getByLabelText('V Riwayat audit untuk Kepala SCM')).toBeDisabled();
+    expect(screen.queryByText('Buat peran baru')).not.toBeInTheDocument();
+    fireEvent.click(row.getByLabelText('V Riwayat audit untuk Pengawas Gizi'));
     fireEvent.change(screen.getByLabelText('Alasan perubahan'), { target: { value: 'Kebutuhan audit PG' } });
     fireEvent.click(screen.getByRole('button', { name: 'Simpan hak akses' }));
 

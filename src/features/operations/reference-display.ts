@@ -12,6 +12,8 @@ const displayKeys: Record<string, string> = {
 };
 
 const relationDisplayKeys: Record<string, string[]> = {
+  profilPorsiId: ['namaProfilPorsi', 'profilPorsiNama'],
+  itemId: ['bahanNama', 'namaItem', 'itemNama'],
   poId: ['nomorPo', 'poNomor', 'poReferensi'],
   sumberId: ['sumber', 'nomorPo', 'sumberReferensi'],
   batchId: ['batchCode', 'kodeBatch', 'batch', 'batchReferensi'],

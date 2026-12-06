@@ -8112,6 +8112,20 @@ export interface components {
             /** Format: date-time */
             dibuatPada?: string;
         };
+        DashboardBudgetDayResponseDto: {
+            /** Format: uuid
+             * @description ID snapshot RAB final yang mewakili anggaran hari tersebut.
+             */
+            id: string;
+            /** Format: date */
+            tanggal: string;
+            /** @enum {string} */
+            hari: "SENIN" | "SELASA" | "RABU" | "KAMIS" | "JUMAT";
+            anggaranRupiah: number;
+            realisasiRupiah: number;
+            /** @enum {string} */
+            status: "SESUAI" | "MELEBIHI_ANGGARAN";
+        };
         OperationalIndicatorResponseDto: {
             key: string;
             label: string;
@@ -8125,6 +8139,7 @@ export interface components {
             actionQueue: components["schemas"]["DashboardActionResponseDto"][];
             notificationCount: number;
             operationalIndicators: components["schemas"]["OperationalIndicatorResponseDto"][];
+            budgetDays: components["schemas"]["DashboardBudgetDayResponseDto"][];
         };
         OperationalIssueResponseDto: {
             key: string;

@@ -18,10 +18,10 @@ test('desktop login, dashboard drill-down, and deep link', async ({ page }) => {
   await expect.poll(() => sidebar.evaluate((element) => getComputedStyle(element).width)).toBe('76px');
   await page.getByRole('button', { name: 'Perluas menu' }).click();
   await page.goto('/pengadaan/po?statusPenerimaan=BELUM');
-  await expect(page.getByRole('heading', { name: 'Purchase order' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pesanan pembelian (PO)' })).toBeVisible();
   await expect(page.getByText('PO-SYN-2607-004')).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Purchase order' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pesanan pembelian (PO)' })).toBeVisible();
 });
 
 test('receipt table keeps the Bahasa Indonesia API contract', async ({ page }) => {
@@ -52,7 +52,11 @@ test('owner can edit the persisted RBAC matrix', async ({ page }) => {
   await page.goto('/akses');
   await expect(page.getByRole('heading', { name: 'Matriks hak akses' })).toBeVisible();
   await expect(page.getByText('Dapat dikelola')).toBeVisible();
-  await expect(page.getByLabel('Audit log untuk Pengawas Gizi')).toHaveValue('X');
+  await expect(page.getByLabel('V Riwayat audit untuk Pengawas Gizi')).not.toBeChecked();
+  await expect(page.getByLabel('I Riwayat audit untuk Pengawas Gizi')).not.toBeChecked();
+  await expect(page.getByLabel('U Riwayat audit untuk Pengawas Gizi')).not.toBeChecked();
+  await expect(page.getByLabel('K Riwayat audit untuk Pengawas Gizi')).not.toBeChecked();
+  await expect(page.getByLabel('A Riwayat audit untuk Pengawas Gizi')).not.toBeChecked();
   await expect(page.getByRole('button', { name: 'Simpan hak akses' })).toBeDisabled();
 });
 
@@ -221,9 +225,9 @@ test('finance category maker-checker journey stays auditable on desktop and tabl
   const activeRow = page.getByRole('row').filter({ hasText: code });
   await expect(activeRow).toContainText('Aktif');
   await activeRow.getByRole('button', { name: 'Detail' }).click();
-  await expect(page.getByRole('heading', { name: 'Timeline keputusan' })).toBeVisible();
-  await expect(page.getByText('AJUKAN', { exact: true })).toBeVisible();
-  await expect(page.getByText('AKTIFKAN', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Riwayat keputusan' })).toBeVisible();
+  await expect(page.getByText('Diajukan', { exact: true })).toBeVisible();
+  await expect(page.getByText('Aktifkan', { exact: true })).toBeVisible();
   const dimensions = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: window.innerWidth }));
   expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
 });

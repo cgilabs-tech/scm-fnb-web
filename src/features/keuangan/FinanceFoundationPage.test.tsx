@@ -63,12 +63,12 @@ describe('FinanceFoundationPage', () => {
     useSession.getState().setSession('token', { id: 'pk', name: 'PK', username: 'pk', role: 'PK', permissions: selectedPermissions({ saldoAwalFinance: ['V', 'I'] }) });
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ items: [], total: 0, limit: 50, offset: 0 }), { status: 200 }));
     render(<QueryClientProvider client={client()}><FinanceFoundationPage /></QueryClientProvider>);
-    expect(await screen.findByText('Pembuatan baseline belum tersedia')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Tambah baseline manual' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Pembuatan nilai awal belum tersedia')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Tambah nilai awal manual' })).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('meminta alasan pengguna saat checker memutus reopening', async () => {
+  it('meminta alasan pengguna saat checker memutus pembukaan kembali', async () => {
     const period = { id: '30000000-0000-4000-8000-000000000001', weekStart: '2026-07-06', weekEnd: '2026-07-12', status: 'DITUTUP', revision: 2, openedAt: '2026-07-06T00:00:00.000Z' };
     const reopening = { id: '40000000-0000-4000-8000-000000000001', periodId: period.id, reason: 'Koreksi bukti', correctionScope: 'Saldo awal', status: 'DIAJUKAN', revision: 1 };
     useSession.getState().setSession('token', { id: 'ks', name: 'KS', username: 'ks', role: 'KS', permissions: selectedPermissions({ periodeFinance: ['V', 'A'] }) });
@@ -78,16 +78,16 @@ describe('FinanceFoundationPage', () => {
       return Promise.resolve(new Response(JSON.stringify({ items: [period], total: 1, limit: 50, offset: 0 }), { status: 200 }));
     });
     render(<QueryClientProvider client={client()}><FinanceFoundationPage /></QueryClientProvider>);
-    fireEvent.click(await screen.findByRole('button', { name: 'Reopening' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Pembukaan kembali' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Setujui' }));
-    const dialog = screen.getByRole('dialog', { name: 'Setujui reopening' });
+    const dialog = screen.getByRole('dialog', { name: 'Setujui pembukaan kembali' });
     fireEvent.change(within(dialog).getByLabelText('Alasan *'), { target: { value: 'Bukti dan scope telah diperiksa' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Setujui' }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
     expect(JSON.parse(String(fetchMock.mock.calls[2][1]?.body))).toEqual({ decision: 'SETUJUI', reason: 'Bukti dan scope telah diperiksa' });
   });
 
-  it('membuka bukti typed pada parent reopening tanpa mengekspos UUID sebagai input', async () => {
+  it('membuka bukti typed pada parent pembukaan kembali tanpa mengekspos UUID sebagai input', async () => {
     const period = { id: '30000000-0000-4000-8000-000000000001', weekStart: '2026-07-06', weekEnd: '2026-07-12', status: 'DITUTUP', revision: 2, openedAt: '2026-07-06T00:00:00.000Z' };
     const reopening = { id: '40000000-0000-4000-8000-000000000001', periodId: period.id, reason: 'Koreksi bukti', correctionScope: 'Saldo awal', status: 'DIAJUKAN', revision: 1 };
     useSession.getState().setSession('token', { id: 'pk', name: 'PK', username: 'pk', role: 'PK', permissions: selectedPermissions({ periodeFinance: ['V', 'U'], jenisBuktiFinance: ['V'], lampiranFinance: ['V', 'I', 'U'] }) });
@@ -98,9 +98,9 @@ describe('FinanceFoundationPage', () => {
       return Promise.resolve(new Response(JSON.stringify({ items: [period], total: 1, limit: 50, offset: 0 }), { status: 200 }));
     });
     render(<QueryClientProvider client={client()}><FinanceFoundationPage /></QueryClientProvider>);
-    fireEvent.click(await screen.findByRole('button', { name: 'Reopening' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Pembukaan kembali' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Bukti' }));
-    expect(await screen.findByRole('dialog', { name: `Bukti Finance · Reopening ${period.weekStart}` })).toBeVisible();
+    expect(await screen.findByRole('dialog', { name: `Bukti keuangan · Pembukaan kembali 06/07/2026` })).toBeVisible();
     expect(screen.queryByPlaceholderText(/UUID/i)).not.toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes(`/lampiran/finance/PERIOD_REOPENING/${reopening.id}`))).toBe(true);
   });
@@ -111,7 +111,7 @@ describe('FinanceFoundationPage', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((_url, init) => Promise.resolve(new Response(JSON.stringify(init?.method === 'PATCH' ? { ...draft, name: 'Bahan Baku Utama', revision: 5 } : { items: [draft], total: 1, limit: 50, offset: 0 }), { status: 200 })));
     render(<QueryClientProvider client={client()}><FinanceFoundationPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Ubah' }));
-    const dialog = screen.getByRole('dialog', { name: 'Ubah draft BAHAN_BAKU' });
+    const dialog = screen.getByRole('dialog', { name: 'Ubah draf BAHAN_BAKU' });
     fireEvent.change(within(dialog).getByLabelText('Nama *'), { target: { value: 'Bahan Baku Utama' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan perubahan' }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
@@ -152,13 +152,13 @@ describe('FinanceFoundationPage', () => {
       : new Response(JSON.stringify({ items: [draft], total: 1, limit: 50, offset: 0 }), { status: 200 })));
     render(<QueryClientProvider client={client()}><FinanceFoundationPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Ubah' }));
-    const dialog = screen.getByRole('dialog', { name: 'Ubah draft BAHAN_BAKU' });
+    const dialog = screen.getByRole('dialog', { name: 'Ubah draf BAHAN_BAKU' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan perubahan' }));
     expect(await within(dialog).findByText('Konflik perubahan')).toBeVisible();
     expect(within(dialog).getByText('Data telah berubah. Muat ulang atau simpan sebagai versi baru.')).toBeVisible();
     expect(within(dialog).getByText('Referensi dukungan: trace-finance-a1')).toBeVisible();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Tutup dan muat data terbaru' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ubah draft BAHAN_BAKU' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ubah draf BAHAN_BAKU' })).not.toBeInTheDocument());
   });
 
   it('menampilkan 403 backend sebagai akses ditolak, bukan galat jaringan', async () => {
@@ -196,14 +196,14 @@ describe('FinanceFoundationPage', () => {
     });
     render(<QueryClientProvider client={client()}><FinanceFoundationPage /></QueryClientProvider>);
     fireEvent.click(screen.getByRole('button', { name: 'Saldo Awal' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Tambah baseline manual' }));
-    const dialog = screen.getByRole('dialog', { name: 'Baseline manual saldo awal' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Tambah nilai awal manual' }));
+    const dialog = screen.getByRole('dialog', { name: 'Nilai awal manual saldo awal' });
     fireEvent.change(within(dialog).getByLabelText('Periode terbuka *'), { target: { value: period.id } });
     fireEvent.change(within(dialog).getByLabelText('Peruntukan per tempat dana *'), { target: { value: pair.id } });
-    fireEvent.change(within(dialog).getByLabelText('Baseline manual (Rp) *'), { target: { value: '1000' } });
+    fireEvent.change(within(dialog).getByLabelText('Nilai awal manual (Rp) *'), { target: { value: '1000' } });
     fireEvent.change(within(dialog).getByLabelText('Alasan *'), { target: { value: 'Baseline sintetis' } });
     expect(within(dialog).queryByLabelText(/Bukti Finance/)).not.toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan draft' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan draf' }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true));
     const call = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST');
     expect(JSON.parse(String(call?.[1]?.body))).not.toHaveProperty('evidenceId');

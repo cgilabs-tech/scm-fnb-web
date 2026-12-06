@@ -35,7 +35,7 @@ describe('FoodCostProposalPanel', () => {
     });
     render(<QueryClientProvider client={client()}><FoodCostProposalPanel calculation={calculation} /></QueryClientProvider>);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Finance meminta revisi');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Pengawas Keuangan meminta revisi');
     const priceInput = await screen.findByLabelText('Harga usulan Beras sintetis');
     expect(priceInput).toHaveValue('25000');
     fireEvent.change(priceInput, { target: { value: '26000' } });

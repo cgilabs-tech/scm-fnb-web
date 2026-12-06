@@ -13,6 +13,32 @@ describe('reference display', () => {
     expect(visibleEntries(item)).toEqual([['bahanNama', 'Beras'], ['quantity', '10.000']]);
   });
 
+  it('uses the ingredient name for a technical receipt item reference', () => {
+    const item = {
+      itemId: '7da65f41-2222-4444-8888-a16082351111',
+      bahanId: '4da65f41-2222-4444-8888-a16082351111',
+      bahanNama: 'Beras',
+      quantity: '10.000',
+    };
+    expect(displayValue(item, 'itemId')).toBe('Beras');
+    expect(visibleEntries(item)).toEqual([['bahanNama', 'Beras'], ['quantity', '10.000']]);
+  });
+
+  it('uses the backend portion-profile name in nested recipe detail', () => {
+    const portion = {
+      profilPorsiId: 'e21b65c7-dfc1-4da0-96ad-62162fc45106',
+      kodeProfilPorsi: 'KECIL',
+      namaProfilPorsi: 'Porsi Kecil',
+      gramBersih: '100',
+    };
+    expect(displayValue(portion, 'profilPorsiId')).toBe('Porsi Kecil');
+    expect(visibleEntries(portion)).toEqual([
+      ['kodeProfilPorsi', 'KECIL'],
+      ['namaProfilPorsi', 'Porsi Kecil'],
+      ['gramBersih', '100'],
+    ]);
+  });
+
   it('uses a safe placeholder when a configured relation has no readable name', () => {
     const record = { pemasokId: 'supplier-1', alasan: 'Koreksi' };
     expect(displayValue(record, 'pemasokId')).toBe('Referensi belum tersedia');
