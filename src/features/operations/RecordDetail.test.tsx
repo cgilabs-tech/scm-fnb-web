@@ -8,6 +8,10 @@ import { screens } from './registry';
 
 afterEach(() => vi.restoreAllMocks());
 
+function mockEmptyMenuNutrition() {
+  vi.spyOn(resourceApi, 'menuNutrition').mockResolvedValue({ menuId: 'menu-empty', menuVersi: 1, profilPorsi: [] });
+}
+
 it('renders normalized invoice detail tabs in stable order with server totals', async () => {
   const invoice = {
     id: '00000000-0000-4000-8000-000000000001', nomor: 'INV-001', status: 'TERCATAT', tanggal: '2026-07-22',
@@ -71,6 +75,7 @@ it.each(['menu', 'jadwal-menu'])('menampilkan riwayat versi untuk objek planning
   ]);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const config = screens.find((item) => item.key === key)!;
+  if (key === 'menu') mockEmptyMenuNutrition();
 
   render(<QueryClientProvider client={client}><RecordDetail screen={config} record={record} onClose={() => undefined} /></QueryClientProvider>);
 
@@ -88,6 +93,7 @@ it('menampilkan detail Menu yang ringkas tanpa ID teknis dan tanggal metadata', 
   };
   vi.spyOn(resourceApi, 'detail').mockResolvedValue(menu);
   vi.spyOn(resourceApi, 'history').mockResolvedValue([]);
+  vi.spyOn(resourceApi, 'menuNutrition').mockResolvedValue({ menuId: menu.id, menuVersi: 2, profilPorsi: [] });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const config = screens.find((item) => item.key === 'menu')!;
 
@@ -107,6 +113,62 @@ it('menampilkan detail Menu yang ringkas tanpa ID teknis dan tanggal metadata', 
   expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
 });
 
+it('menampilkan nilai gizi Menu per profil porsi dari kalkulasi backend', async () => {
+  const menu = { id: 'menu-nutrition-1', nama: 'Menu Bergizi', status: 'DISETUJUI', version: 2, hidangan: [] };
+  vi.spyOn(resourceApi, 'detail').mockResolvedValue(menu);
+  vi.spyOn(resourceApi, 'history').mockResolvedValue([]);
+  const nutrition = vi.spyOn(resourceApi, 'menuNutrition').mockResolvedValue({
+    menuId: menu.id, menuVersi: 2, profilPorsi: [
+      { kode: 'KECIL', nama: 'Porsi kecil', gramasiLengkap: true, kandunganGizi: {
+        energiKkal: { value: '430.690', unit: 'KKAL', complete: true }, proteinG: { value: '17.560', unit: 'G', complete: true }, lemakG: { value: '10.870', unit: 'G', complete: true }, karbohidratG: { value: '67.260', unit: 'G', complete: true }, seratG: { value: null, unit: 'G', complete: false },
+      } },
+      { kode: 'BESAR', nama: 'Porsi besar', gramasiLengkap: true, kandunganGizi: {
+        energiKkal: { value: '657.780', unit: 'KKAL', complete: true }, proteinG: { value: '26.790', unit: 'G', complete: true }, lemakG: { value: '16.380', unit: 'G', complete: true }, karbohidratG: { value: '102.290', unit: 'G', complete: true }, seratG: { value: '3.070', unit: 'G', complete: true },
+      } },
+    ],
+  });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const config = screens.find((item) => item.key === 'menu')!;
+
+  render(<QueryClientProvider client={client}><RecordDetail screen={config} record={menu} onClose={() => undefined} /></QueryClientProvider>);
+
+  expect(await screen.findByRole('heading', { name: 'Nilai gizi pokok per porsi' })).toBeInTheDocument();
+  expect(await screen.findByText('430,69 kkal')).toBeInTheDocument();
+  expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Komponen gizi', 'Porsi kecil', 'Porsi besar']);
+  expect(screen.getByText('657,78 kkal')).toBeInTheDocument();
+  expect(screen.getByText('Belum lengkap')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Lihat nilai gizi selengkapnya' })).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByRole('heading', { name: 'Nilai gizi lainnya' })).not.toBeInTheDocument();
+  expect(screen.getByText('Angka menunjukkan kandungan dalam satu porsi, bukan total kebutuhan produksi.')).toBeInTheDocument();
+  expect(nutrition).toHaveBeenCalledWith(menu.id, expect.any(AbortSignal));
+});
+
+it('menampilkan komponen gizi lainnya hanya setelah diminta', async () => {
+  const menu = { id: 'menu-complete-nutrition', nama: 'Menu Lengkap', status: 'DISETUJUI', version: 1, hidangan: [] };
+  vi.spyOn(resourceApi, 'detail').mockResolvedValue(menu);
+  vi.spyOn(resourceApi, 'history').mockResolvedValue([]);
+  vi.spyOn(resourceApi, 'menuNutrition').mockResolvedValue({ menuId: menu.id, menuVersi: 1, profilPorsi: [{ kode: 'KECIL', nama: 'Porsi kecil', gramasiLengkap: true, kandunganGizi: {
+    energiKkal: { value: '400', unit: 'KKAL', complete: true }, proteinG: { value: '15', unit: 'G', complete: true }, lemakG: { value: '10', unit: 'G', complete: true }, karbohidratG: { value: '60', unit: 'G', complete: true }, seratG: { value: '5', unit: 'G', complete: true },
+    airG: { value: '100', unit: 'G', complete: true }, kalsiumMg: { value: null, unit: 'MG', complete: false }, thiaminMg: { value: '0.75', unit: 'MG', complete: true }, vitaminCMg: { value: '12.5', unit: 'MG', complete: true },
+  } }] });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const config = screens.find((item) => item.key === 'menu')!;
+  const user = userEvent.setup();
+
+  render(<QueryClientProvider client={client}><RecordDetail screen={config} record={menu} onClose={() => undefined} /></QueryClientProvider>);
+  const toggle = await screen.findByRole('button', { name: 'Lihat nilai gizi selengkapnya' });
+  expect(screen.queryByRole('rowheader', { name: 'Air' })).not.toBeInTheDocument();
+
+  await user.click(toggle);
+
+  expect(screen.getByRole('heading', { name: 'Nilai gizi lainnya' })).toBeInTheDocument();
+  expect(screen.getByRole('rowheader', { name: 'Air' })).toBeInTheDocument();
+  expect(screen.getByRole('rowheader', { name: 'Kalsium' })).toBeInTheDocument();
+  expect(screen.getByRole('rowheader', { name: 'Tiamin' })).toBeInTheDocument();
+  expect(screen.getByRole('rowheader', { name: 'Vitamin C' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Sembunyikan nilai gizi lengkap' })).toHaveAttribute('aria-expanded', 'true');
+});
+
 it('menampilkan ingredients bertingkat pada detail Menu sebagai tabel gramasi', async () => {
   const ingredientId = '4da65f41-2222-4444-8888-a16082351111';
   const menu = {
@@ -121,6 +183,7 @@ it('menampilkan ingredients bertingkat pada detail Menu sebagai tabel gramasi', 
   };
   vi.spyOn(resourceApi, 'detail').mockResolvedValue(menu);
   vi.spyOn(resourceApi, 'history').mockResolvedValue([]);
+  mockEmptyMenuNutrition();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const config = screens.find((item) => item.key === 'menu')!;
 
@@ -142,6 +205,7 @@ it('membuka detail Resep saat baris resep pada detail Menu diklik', async () => 
   const recipe = { id: 'recipe-1', nama: 'Nasi Putih', status: 'DISETUJUI', version: 3, ingredients: [{ bahanNama: 'Beras', gramBersihKecil: '50.000' }] };
   const detail = vi.spyOn(resourceApi, 'detail').mockImplementation(async (endpoint) => endpoint === '/perencanaan/resep' ? recipe : menu);
   vi.spyOn(resourceApi, 'history').mockResolvedValue([]);
+  mockEmptyMenuNutrition();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const config = screens.find((item) => item.key === 'menu')!;
   const user = userEvent.setup();

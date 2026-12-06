@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import type { DomainRecord } from '../../lib/contract';
+import type { DomainRecord, MenuNutrition, MenuNutritionValue } from '../../lib/contract';
 import { errorMessage, resourceApi } from '../../lib/api';
 import { screens, type ScreenConfig } from './registry';
 import { StatusChip } from '../../shared/StatusChip';
@@ -190,10 +190,64 @@ function summaryEntries(item: DomainRecord, screenKey: string): Array<[string, u
   return order.flatMap((key): Array<[string, unknown]> => byKey.has(key) ? [[key, byKey.get(key)]] : []);
 }
 
+const primaryNutrients = [
+  ['energiKkal', 'Energi'],
+  ['proteinG', 'Protein'],
+  ['lemakG', 'Lemak'],
+  ['karbohidratG', 'Karbohidrat'],
+  ['seratG', 'Serat'],
+] as const;
+
+const additionalNutrients = [
+  ['airG', 'Air'],
+  ['abuG', 'Abu'],
+  ['kalsiumMg', 'Kalsium'],
+  ['fosforMg', 'Fosfor'],
+  ['besiMg', 'Besi'],
+  ['natriumMg', 'Natrium'],
+  ['kaliumMg', 'Kalium'],
+  ['tembagaMg', 'Tembaga'],
+  ['sengMg', 'Seng'],
+  ['retinolMcg', 'Retinol'],
+  ['betaKarotenMcg', 'Beta karoten'],
+  ['karotenTotalMcg', 'Karoten total'],
+  ['thiaminMg', 'Tiamin'],
+  ['riboflavinMg', 'Riboflavin'],
+  ['niasinMg', 'Niasin'],
+  ['vitaminCMg', 'Vitamin C'],
+] as const;
+
+function nutritionValue(value: MenuNutritionValue | undefined): string {
+  if (!value?.complete || value.value == null) return 'Belum lengkap';
+  const [whole, fraction = ''] = value.value.split('.');
+  const sign = whole.startsWith('-') ? '-' : '';
+  const digits = sign ? whole.slice(1) : whole;
+  const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const usefulFraction = fraction.replace(/0+$/, '');
+  return `${sign}${grouped}${usefulFraction ? `,${usefulFraction}` : ''} ${value.unit.toLowerCase()}`;
+}
+
+function NutritionTable({ nutrition, nutrients, label }: { nutrition: MenuNutrition; nutrients: ReadonlyArray<readonly [string, string]>; label: string }) {
+  return <div className="table-wrap detail-table-wrap"><table className="data-table compact-detail-table menu-nutrition-table" aria-label={label}><thead><tr><th>Komponen gizi</th>{nutrition.profilPorsi.map((profile) => <th key={profile.profilPorsiId ?? profile.kode}>{profile.nama}</th>)}</tr></thead><tbody>{nutrients.map(([key, nutrientLabel]) => <tr key={key}><th scope="row">{nutrientLabel}</th>{nutrition.profilPorsi.map((profile) => { const value = profile.kandunganGizi[key]; return <td className={!value?.complete ? 'incomplete' : undefined} data-label={profile.nama} key={profile.profilPorsiId ?? profile.kode}>{nutritionValue(value)}</td>; })}</tr>)}</tbody></table></div>;
+}
+
+function MenuNutritionSection({ nutrition, loading, error }: { nutrition?: MenuNutrition; loading: boolean; error: unknown }) {
+  const [showAll, setShowAll] = useState(false);
+  return <section className="menu-nutrition-section" aria-labelledby="menu-nutrition-title">
+    <div className="menu-nutrition-heading"><div><h3 id="menu-nutrition-title">Nilai gizi pokok per porsi</h3><p>Dihitung dari gramasi bersih resep dan komposisi gizi bahan. Nilai kosong tidak dianggap nol.</p></div></div>
+    {loading ? <p className="refreshing"><span className="spinner small" /> Menghitung nilai gizi</p>
+      : error ? <div className="inline-alert">Nilai gizi belum dapat ditampilkan. {errorMessage(error)}</div>
+        : !nutrition?.profilPorsi.length ? <p className="empty-value">Profil porsi atau gramasi resep belum tersedia.</p>
+          : <><NutritionTable nutrition={nutrition} nutrients={primaryNutrients} label="Nilai gizi pokok per porsi" /><button type="button" className="menu-nutrition-toggle" aria-expanded={showAll} onClick={() => setShowAll((shown) => !shown)}>{showAll ? 'Sembunyikan nilai gizi lengkap' : 'Lihat nilai gizi selengkapnya'}</button>{showAll && <div className="menu-additional-nutrition"><h4>Nilai gizi lainnya</h4><NutritionTable nutrition={nutrition} nutrients={additionalNutrients} label="Nilai gizi lengkap per porsi" /></div>}</>}
+    <p className="menu-nutrition-note">Angka menunjukkan kandungan dalam satu porsi, bukan total kebutuhan produksi.</p>
+  </section>;
+}
+
 export function RecordDetail({ screen, record, onClose }: { screen: ScreenConfig; record: DomainRecord; onClose: () => void }) {
   const detail = useQuery({ queryKey: ['detail', screen.key, record.id], queryFn: ({ signal }) => resourceApi.detail(screen.endpoint, record.id, signal), enabled: screen.fetchDetail === true, placeholderData: record });
   const supportsHistory = ['bahan', 'gizi', 'penerima', 'het', 'sp-kelompok', 'menu', 'jadwal-menu', 'resep', 'po'].includes(screen.key);
   const history = useQuery({ queryKey: ['history', screen.key, record.id], queryFn: ({ signal }) => resourceApi.history(screen.endpoint, record.id, signal), enabled: supportsHistory });
+  const menuNutrition = useQuery({ queryKey: ['menu-nutrition', record.id, record.version], queryFn: ({ signal }) => resourceApi.menuNutrition(record.id, signal), enabled: screen.key === 'menu' });
   const poProgress = useQuery({ queryKey: ['po-progress', record.id], queryFn: ({ signal }) => resourceApi.poReceiptProgress(record.id, signal), enabled: screen.key === 'po' });
   const supportsTimeline = ['po', 'penerimaan'].includes(screen.key);
   const timeline = useQuery({ queryKey: ['timeline', screen.key, record.id], queryFn: ({ signal }) => resourceApi.timeline(screen.endpoint, record.id, signal), enabled: supportsTimeline });
@@ -215,6 +269,7 @@ export function RecordDetail({ screen, record, onClose }: { screen: ScreenConfig
       {tabs.length > 1 && <nav className="detail-tabs" role="tablist" aria-label={`Detail ${screen.title}`}>{tabs.map((candidate) => <button role="tab" aria-selected={tab === candidate.key} className={tab === candidate.key ? 'active' : ''} key={candidate.key} onClick={() => setTab(candidate.key)}>{candidate.label}</button>)}</nav>}
       {detail.isFetching && <p className="refreshing"><span className="spinner small" /> Memperbarui detail</p>}
       {detail.error ? <div className="inline-alert">{errorMessage(detail.error)}</div> : configuredTabs ? <section className="detail-tab-content" role="tabpanel"><Fields item={item} fields={activeTab?.fields ?? configuredTabs[0].fields} screenKey={screen.key} /></section> : shownConfiguredFields ? <Fields item={item} fields={shownConfiguredFields} screenKey={screen.key} onOpenRecipe={setRelatedRecipe} /> : tab === 'ringkasan' ? <div className="detail-grid">{summaryEntries(item, screen.key).map(([key, value]) => <section className={Array.isArray(value) ? 'detail-list-section' : undefined} key={key}><small>{detailLabel(screen.key, key)}</small><Value field={key} value={value} screenKey={screen.key} /></section>)}</div> : <section className="detail-tab-content" role="tabpanel"><h3>{label(tab)}</h3>{timeline.isLoading ? <p>Memuat timeline...</p> : timeline.error ? <p className="field-error">{errorMessage(timeline.error)}</p> : <Value value={timeline.data?.[tab] ?? []} screenKey={screen.key} />}</section>}
+      {screen.key === 'menu' && <MenuNutritionSection nutrition={menuNutrition.data} loading={menuNutrition.isLoading} error={menuNutrition.error} />}
       {screen.key === 'po' && tab === 'ringkasan' && <section className="po-progress"><h3>Progres penerimaan per item</h3>{poProgress.isLoading ? <p>Memuat progres...</p> : poProgress.error ? <p className="field-error">{errorMessage(poProgress.error)}</p> : <div className="progress-list">{(poProgress.data?.items ?? []).map((progress) => <article key={String(progress.bahanId)}><header><strong>{String(progress.bahanNama ?? 'Nama bahan belum tersedia')}</strong><StatusChip value={String(progress.overReceived ? 'MELEBIHI' : progress.complete ? 'LENGKAP' : 'SEBAGIAN')} /></header><p>{String(progress.receivedQuantity)} / {String(progress.orderedQuantity)} · sisa {String(progress.remainingQuantity)} · {String(progress.persentase)}%</p><div className="bar"><i style={{ width: `${Math.min(Number(progress.persentase), 100)}%` }} /></div><details><summary>{Array.isArray(progress.penerimaan) ? progress.penerimaan.length : 0} penerimaan, {Array.isArray(progress.koreksi) ? progress.koreksi.length : 0} koreksi</summary><Value value={{ penerimaan: progress.penerimaan, koreksi: progress.koreksi }} /></details></article>)}</div>}</section>}
       {supportsHistory && <section className="history-section"><h3>Riwayat versi</h3>{history.isLoading ? <p>Memuat riwayat...</p> : history.error ? <p className="field-error">{errorMessage(history.error)}</p> : <ol>{history.data?.map((version) => <li key={version.id}><span>Versi {version.version}</span><StatusChip value={String(version.status ?? version.recordStatus)} /><time>{version.diperbaruiPada ? formatTimestamp(version.diperbaruiPada) : '-'}</time></li>)}</ol>}</section>}
       {relatedRecipe && recipeScreen && <RecordDetail screen={recipeScreen} record={relatedRecipe} onClose={() => setRelatedRecipe(null)} />}

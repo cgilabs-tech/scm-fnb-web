@@ -215,6 +215,27 @@ export interface DomainRecord {
   [key: string]: unknown;
 }
 
+export interface MenuNutritionValue {
+  value: string | null;
+  unit: string;
+  complete: boolean;
+}
+
+export interface MenuNutritionProfile {
+  profilPorsiId?: string;
+  profilPorsiVersi?: number;
+  kode: string;
+  nama: string;
+  gramasiLengkap: boolean;
+  kandunganGizi: Record<string, MenuNutritionValue>;
+}
+
+export interface MenuNutrition {
+  menuId: string;
+  menuVersi: number;
+  profilPorsi: MenuNutritionProfile[];
+}
+
 export interface MenuCalculationAllocation {
   profilPorsiId?: string;
   profilPorsiVersi?: number;
