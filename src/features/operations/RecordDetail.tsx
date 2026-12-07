@@ -218,7 +218,7 @@ const additionalNutrients = [
 ] as const;
 
 function nutritionValue(value: MenuNutritionValue | undefined): string {
-  if (!value?.complete || value.value == null) return 'Belum lengkap';
+  if (!value?.complete || value.value == null) return '-';
   const [whole, fraction = ''] = value.value.split('.');
   const sign = whole.startsWith('-') ? '-' : '';
   const digits = sign ? whole.slice(1) : whole;

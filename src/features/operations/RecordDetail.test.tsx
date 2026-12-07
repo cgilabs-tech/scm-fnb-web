@@ -136,7 +136,7 @@ it('menampilkan nilai gizi Menu per profil porsi dari kalkulasi backend', async 
   expect(await screen.findByText('430,69 kkal')).toBeInTheDocument();
   expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Komponen gizi', 'Porsi kecil', 'Porsi besar']);
   expect(screen.getByText('657,78 kkal')).toBeInTheDocument();
-  expect(screen.getByText('Belum lengkap')).toBeInTheDocument();
+  expect(screen.getByText('-')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Lihat nilai gizi selengkapnya' })).toHaveAttribute('aria-expanded', 'false');
   expect(screen.queryByRole('heading', { name: 'Nilai gizi lainnya' })).not.toBeInTheDocument();
   expect(screen.getByText('Angka menunjukkan kandungan dalam satu porsi, bukan total kebutuhan produksi.')).toBeInTheDocument();
@@ -164,6 +164,7 @@ it('menampilkan komponen gizi lainnya hanya setelah diminta', async () => {
   expect(screen.getByRole('heading', { name: 'Nilai gizi lainnya' })).toBeInTheDocument();
   expect(screen.getByRole('rowheader', { name: 'Air' })).toBeInTheDocument();
   expect(screen.getByRole('rowheader', { name: 'Kalsium' })).toBeInTheDocument();
+  expect(screen.getByRole('rowheader', { name: 'Kalsium' }).closest('tr')).toHaveTextContent('-');
   expect(screen.getByRole('rowheader', { name: 'Tiamin' })).toBeInTheDocument();
   expect(screen.getByRole('rowheader', { name: 'Vitamin C' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Sembunyikan nilai gizi lengkap' })).toHaveAttribute('aria-expanded', 'true');
