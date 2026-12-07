@@ -126,20 +126,29 @@ it('menampilkan nilai gizi Menu per profil porsi dari kalkulasi backend', async 
         energiKkal: { value: '657.780', unit: 'KKAL', complete: true }, proteinG: { value: '26.790', unit: 'G', complete: true }, lemakG: { value: '16.380', unit: 'G', complete: true }, karbohidratG: { value: '102.290', unit: 'G', complete: true }, seratG: { value: '3.070', unit: 'G', complete: true },
       } },
     ],
+    rincianBahan: [{ urutan: 1, bahanId: 'bahan-beras', bahanNama: 'Beras', kelompokPangan: 'KARBOHIDRAT', porsi: [
+      { kode: 'KECIL', nama: 'Porsi kecil', gramBersih: '50.000', satuanPenukar: null, kandunganGizi: { energiKkal: { value: '180.000', unit: 'KKAL', complete: true }, proteinG: { value: '3.000', unit: 'G', complete: true }, lemakG: { value: '0.300', unit: 'G', complete: true }, karbohidratG: { value: '39.800', unit: 'G', complete: true }, seratG: { value: null, unit: 'G', complete: false } } },
+      { kode: 'BESAR', nama: 'Porsi besar', gramBersih: '87.500', satuanPenukar: null, kandunganGizi: { energiKkal: { value: '315.000', unit: 'KKAL', complete: true }, proteinG: { value: '5.250', unit: 'G', complete: true }, lemakG: { value: '0.530', unit: 'G', complete: true }, karbohidratG: { value: '69.650', unit: 'G', complete: true }, seratG: { value: '0.350', unit: 'G', complete: true } } },
+    ] }],
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const config = screens.find((item) => item.key === 'menu')!;
 
   render(<QueryClientProvider client={client}><RecordDetail screen={config} record={menu} onClose={() => undefined} /></QueryClientProvider>);
 
-  expect(await screen.findByRole('heading', { name: 'Nilai gizi pokok per porsi' })).toBeInTheDocument();
-  expect(await screen.findByText('430,69 kkal')).toBeInTheDocument();
-  expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Komponen gizi', 'Porsi kecil', 'Porsi besar']);
-  expect(screen.getByText('657,78 kkal')).toBeInTheDocument();
-  expect(screen.getByText('-')).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Nilai gizi per bahan dan porsi' })).toBeInTheDocument();
+  const table = await screen.findByRole('table', { name: 'Nilai gizi Menu per bahan dan porsi' });
+  expect(table).toHaveTextContent('Sumber Pangan');
+  expect(table).toHaveTextContent('Nama Bahan Makanan');
+  expect(table).toHaveTextContent('Beras');
+  expect(table).toHaveTextContent('Nilai Gizi Porsi kecil');
+  expect(table).toHaveTextContent('Nilai Gizi Porsi besar');
+  expect(table).toHaveTextContent('430,69');
+  expect(table).toHaveTextContent('657,78');
+  expect(table).toHaveTextContent('-');
   expect(screen.getByRole('button', { name: 'Lihat nilai gizi selengkapnya' })).toHaveAttribute('aria-expanded', 'false');
   expect(screen.queryByRole('heading', { name: 'Nilai gizi lainnya' })).not.toBeInTheDocument();
-  expect(screen.getByText('Angka menunjukkan kandungan dalam satu porsi, bukan total kebutuhan produksi.')).toBeInTheDocument();
+  expect(screen.getByText('Angka menunjukkan kandungan dalam satu porsi. Tanda “-” berarti data belum diisi.')).toBeInTheDocument();
   expect(nutrition).toHaveBeenCalledWith(menu.id, expect.any(AbortSignal));
 });
 
@@ -150,7 +159,7 @@ it('menampilkan komponen gizi lainnya hanya setelah diminta', async () => {
   vi.spyOn(resourceApi, 'menuNutrition').mockResolvedValue({ menuId: menu.id, menuVersi: 1, profilPorsi: [{ kode: 'KECIL', nama: 'Porsi kecil', gramasiLengkap: true, kandunganGizi: {
     energiKkal: { value: '400', unit: 'KKAL', complete: true }, proteinG: { value: '15', unit: 'G', complete: true }, lemakG: { value: '10', unit: 'G', complete: true }, karbohidratG: { value: '60', unit: 'G', complete: true }, seratG: { value: '5', unit: 'G', complete: true },
     airG: { value: '100', unit: 'G', complete: true }, kalsiumMg: { value: null, unit: 'MG', complete: false }, thiaminMg: { value: '0.75', unit: 'MG', complete: true }, vitaminCMg: { value: '12.5', unit: 'MG', complete: true },
-  } }] });
+  } }], rincianBahan: [{ urutan: 1, bahanId: 'bahan-1', bahanNama: 'Bahan lengkap', kelompokPangan: 'LAINNYA', porsi: [{ kode: 'KECIL', nama: 'Porsi kecil', gramBersih: '100', satuanPenukar: null, kandunganGizi: { energiKkal: { value: '400', unit: 'KKAL', complete: true }, proteinG: { value: '15', unit: 'G', complete: true }, lemakG: { value: '10', unit: 'G', complete: true }, karbohidratG: { value: '60', unit: 'G', complete: true }, seratG: { value: '5', unit: 'G', complete: true } } }] }] });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const config = screens.find((item) => item.key === 'menu')!;
   const user = userEvent.setup();

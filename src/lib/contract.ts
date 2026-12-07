@@ -230,10 +230,29 @@ export interface MenuNutritionProfile {
   kandunganGizi: Record<string, MenuNutritionValue>;
 }
 
+export interface MenuNutritionIngredientPortion {
+  profilPorsiId?: string;
+  profilPorsiVersi?: number;
+  kode: string;
+  nama: string;
+  gramBersih: string | null;
+  satuanPenukar: string | null;
+  kandunganGizi: Record<string, MenuNutritionValue>;
+}
+
+export interface MenuNutritionIngredient {
+  urutan: number;
+  bahanId: string;
+  bahanNama: string;
+  kelompokPangan: string;
+  porsi: MenuNutritionIngredientPortion[];
+}
+
 export interface MenuNutrition {
   menuId: string;
   menuVersi: number;
   profilPorsi: MenuNutritionProfile[];
+  rincianBahan?: MenuNutritionIngredient[];
 }
 
 export interface MenuCalculationAllocation {
@@ -248,6 +267,30 @@ export interface MenuCalculationAllocation {
   paguTotalRupiah?: string | null;
   targetGiziStatus?: string;
   targetGizi?: Record<string, { min?: string; max?: string; unit: string }> | null;
+}
+
+export interface MenuNutritionTargetValue {
+  min: string | null;
+  max: string | null;
+  unit: string;
+  complete: boolean;
+}
+
+export interface MenuNutritionFulfillmentValue {
+  terhadapMinimumPersen: string | null;
+  terhadapMaksimumPersen: string | null;
+  complete: boolean;
+}
+
+export interface MenuCalculationNutritionComparison {
+  profilPorsiId?: string;
+  kode: string;
+  nama: string;
+  jumlahPorsi: number;
+  kandunganGizi: Record<string, MenuNutritionValue>;
+  kebutuhanGizi: Record<string, MenuNutritionTargetValue>;
+  pemenuhanGizi: Record<string, MenuNutritionFulfillmentValue>;
+  targetGiziStatus?: string;
 }
 
 export interface MenuCalculationCost {
@@ -292,6 +335,8 @@ export interface MenuCalculation extends DomainRecord {
   items: MenuCalculationItem[];
   rencanaBelanja?: Array<MenuCalculationItem & { status: string; pemasokId: null; purchaseOrderId: null; mengubahStok: false }>;
   kandunganGizi: Record<string, { value: string | null; unit: string; complete: boolean }>;
+  rincianGiziBahan?: MenuNutritionIngredient[];
+  perbandinganGizi?: MenuCalculationNutritionComparison[];
   rabAwal?: {
     status: string;
     label: string;
