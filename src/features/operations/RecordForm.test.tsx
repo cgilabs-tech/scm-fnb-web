@@ -306,36 +306,67 @@ describe('RecordForm structured fields', () => {
 
   it('submits a complete new version for versioned master data',async()=>{const config:ScreenConfig={key:'het-test',group:'Master data',title:'HET',description:'Test',path:'/het',endpoint:'/master/het',permission:'master',columns:[],recordMutation:'VERSION',fields:[{key:'komoditas',label:'Komoditas',required:true},{key:'hargaRupiah',label:'Harga',type:'money',required:true}]};apiRequest.mockResolvedValue({});render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} record={{id:'het-1',version:1,komoditas:'Beras',hargaRupiah:15000}} onSaved={()=>undefined} onCancel={()=>undefined}/></QueryClientProvider>);const user=userEvent.setup();await user.clear(screen.getByLabelText('Harga *'));await user.type(screen.getByLabelText('Harga *'),'16000');await user.click(screen.getByRole('button',{name:'Simpan'}));await waitFor(()=>expect(apiRequest).toHaveBeenCalledWith('/master/het/het-1/versi',{komoditas:'Beras',hargaRupiah:16000}));});
 
-  it('menampilkan seluruh ukuran porsi otomatis dengan nilai awal 0 saat tambah', async () => {
+  it('mengisi dan mengirim rentang kebutuhan zat gizi sebagai objek backend', async () => {
+    const config = screens.find((item) => item.key === 'target-gizi')!;
+    apiRequest.mockImplementation((endpoint: string, body?: unknown) => endpoint.includes('/master/profil-porsi')
+      ? Promise.resolve({ items: [{ id: 'portion-small', nama: 'Porsi kecil', kode: 'KECIL' }], total: 1, limit: 50, offset: 0 })
+      : Promise.resolve(body));
+    render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} record={{ id: 'target-1', version: 1, nama: 'Target kecil', profilPorsiId: 'portion-small', berlakuDari: '2026-07-01', sumber: 'Pedoman sintetis', referensiSumber: 'Dokumen uji', target: { energiKkal: { min: '400', max: '500', unit: 'KKAL' }, proteinG: { min: '10', unit: 'G' } } }} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
+    expect(screen.getByLabelText('Energi minimum')).toHaveValue(400);
+    expect(screen.getByLabelText('Energi maksimum')).toHaveValue(500);
+    expect(screen.getByLabelText('Protein minimum (g)')).toHaveValue(10);
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/master/target-gizi/target-1/versi', expect.objectContaining({
+      target: { energiKkal: { min: '400', max: '500', unit: 'KKAL' }, proteinG: { min: '10', unit: 'G' } },
+    })));
+  });
+
+  it('mengirim beberapa kombinasi profil penerima dan profil porsi', async () => {
     const config = screens.find((item) => item.key === 'penerima')!;
-    apiRequest.mockImplementation((endpoint: string, body?: unknown) => endpoint === '/master/penerima' ? Promise.resolve(body) : Promise.reject(new Error('Unexpected endpoint')));
+    apiRequest.mockImplementation((endpoint: string, body?: unknown) => {
+      if (endpoint === '/master/profil-penerima') return Promise.resolve({ items: [{ id: 'recipient-toddler', nama: 'Balita', kode: 'BALITA' }, { id: 'recipient-school', nama: 'SD kelas 1–3', kode: 'SD_1_3' }], total: 2, limit: 50, offset: 0 });
+      if (endpoint === '/master/profil-porsi') return Promise.resolve({ items: [{ id: 'portion-small', nama: 'Porsi kecil', kode: 'KECIL' }, { id: 'portion-large', nama: 'Porsi besar', kode: 'BESAR' }], total: 2, limit: 50, offset: 0 });
+      if (endpoint === '/master/penerima') return Promise.resolve(body);
+      return Promise.reject(new Error('Unexpected endpoint'));
+    });
     const onSaved = vi.fn();
     render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} onSaved={onSaved} onCancel={() => undefined} /></QueryClientProvider>);
     const user = userEvent.setup();
-    expect(screen.getByText('Porsi Kecil')).toBeInTheDocument();
-    expect(screen.getByText('Porsi Besar')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Tambah ukuran porsi/ })).not.toBeInTheDocument();
+    await screen.findByRole('option', { name: 'Balita - BALITA' });
+    await user.type(screen.getByLabelText('Nama kelompok/lokasi *'), 'Kelompok sintetis');
+    await user.selectOptions(screen.getByLabelText('Waktu makan *'), 'SIANG');
+    await user.type(screen.getByLabelText('Berlaku dari *'), '2026-07-14');
+    await user.selectOptions(screen.getByLabelText('Profil penerima *'), 'recipient-toddler');
+    await user.selectOptions(screen.getByLabelText('Profil porsi *'), 'portion-small');
+    await user.type(screen.getByLabelText('Jumlah terdaftar *'), '40');
+    await user.click(screen.getByRole('button', { name: '+ Tambah profil penerima' }));
+    const recipientProfiles = screen.getAllByLabelText('Profil penerima *');
+    const portionProfiles = screen.getAllByLabelText('Profil porsi *');
     const counts = screen.getAllByLabelText('Jumlah terdaftar *');
-    expect(counts).toHaveLength(2);
-    expect(counts[0]).toHaveValue(0);
-    expect(counts[1]).toHaveValue(0);
-    await user.type(screen.getByLabelText('Kelompok AKG *'), 'SMP'); await user.selectOptions(screen.getByLabelText('Waktu makan *'), 'SIANG'); await user.type(screen.getByLabelText('Berlaku dari *'), '2026-07-14');
-    await user.clear(counts[0]); await user.type(counts[0], '40'); await user.clear(counts[1]); await user.type(counts[1], '60'); await user.click(screen.getByRole('button', { name: 'Simpan' }));
+    await user.selectOptions(recipientProfiles[1], 'recipient-school');
+    await user.selectOptions(portionProfiles[1], 'portion-large');
+    await user.type(counts[1], '60');
+    await user.click(screen.getByRole('button', { name: 'Simpan' }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(apiRequest).toHaveBeenCalledWith('/master/penerima', { kelompok: 'SMP', waktuMakan: 'SIANG', berlakuDari: '2026-07-14', alokasiPorsi: [{ ukuranPorsi: 'KECIL', jumlahTerdaftar: 40 }, { ukuranPorsi: 'BESAR', jumlahTerdaftar: 60 }] });
+    expect(apiRequest).toHaveBeenCalledWith('/master/penerima', { kelompok: 'Kelompok sintetis', waktuMakan: 'SIANG', berlakuDari: '2026-07-14', alokasiPorsi: [
+      { profilPenerimaId: 'recipient-toddler', profilPorsiId: 'portion-small', jumlahTerdaftar: 40 },
+      { profilPenerimaId: 'recipient-school', profilPorsiId: 'portion-large', jumlahTerdaftar: 60 },
+    ] });
   });
 
-  it('melengkapi ukuran yang belum ada dengan 0 saat membuat versi penerima lama', async () => {
+  it('membuka komposisi penerima hasil backfill saat membuat versi data lama', async () => {
     const config = screens.find((item) => item.key === 'penerima')!;
-    apiRequest.mockResolvedValue({});
-    render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} record={{ id: 'recipient-1', version: 1, kelompok: 'SD', waktuMakan: 'SIANG', berlakuDari: '2026-07-01', porsi: 'KECIL', jumlahTerdaftar: 25 }} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
-    const counts = screen.getAllByLabelText('Jumlah terdaftar *');
-    expect(counts[0]).toHaveValue(25);
-    expect(counts[1]).toHaveValue(0);
+    apiRequest.mockImplementation((endpoint: string, body?: unknown) => {
+      if (endpoint === '/master/profil-penerima') return Promise.resolve({ items: [{ id: 'recipient-unclassified', nama: 'Belum diklasifikasikan', kode: 'BELUM_DIKLASIFIKASIKAN' }], total: 1, limit: 50, offset: 0 });
+      if (endpoint === '/master/profil-porsi') return Promise.resolve({ items: [{ id: 'portion-small', nama: 'Porsi kecil', kode: 'KECIL' }], total: 1, limit: 50, offset: 0 });
+      return Promise.resolve(body);
+    });
+    render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} record={{ id: 'recipient-1', version: 1, kelompok: 'SD', waktuMakan: 'SIANG', berlakuDari: '2026-07-01', alokasiPorsi: [{ profilPenerimaId: 'recipient-unclassified', profilPorsiId: 'portion-small', jumlahTerdaftar: 25 }] }} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
+    expect(screen.getByLabelText('Jumlah terdaftar *')).toHaveValue(25);
     await userEvent.click(screen.getByRole('button', { name: 'Simpan' }));
     await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/master/penerima/recipient-1/versi', {
       kelompok: 'SD', waktuMakan: 'SIANG', berlakuDari: '2026-07-01',
-      alokasiPorsi: [{ ukuranPorsi: 'KECIL', jumlahTerdaftar: 25 }, { ukuranPorsi: 'BESAR', jumlahTerdaftar: 0 }],
+      alokasiPorsi: [{ profilPenerimaId: 'recipient-unclassified', profilPorsiId: 'portion-small', jumlahTerdaftar: 25 }],
     }));
   });
 

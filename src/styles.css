@@ -449,3 +449,41 @@ h1, h2, h3, p { margin-top: 0; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }.network-status i, .network-status i::after, .route-content-enter, .data-content-enter, .route-skeleton-heading i, .route-skeleton-panel i, .skeleton-kpi-grid i, .skeleton-dashboard-grid i, .table-skeleton-row i { animation: none !important; transform: none !important; } }
 @media (forced-colors: active) { .chip { border: 1px solid CanvasText; background: Canvas; color: CanvasText; }.data-table th, .data-table td { border-color: CanvasText; }.data-table tbody tr.actions-open, .data-table tbody tr[aria-selected="true"], .data-table tbody tr.is-selected { outline: 2px solid Highlight; outline-offset: -2px; }.permission-checks input:checked + span { border-color: Highlight; color: HighlightText; forced-color-adjust: auto; }.permission-checks input:focus-visible + span { outline-color: Highlight; }.table-skeleton-row i { border: 1px solid CanvasText; background: Canvas; } }
 .outbox-actions { display: flex !important; grid-column: 1 / -1; flex-direction: row !important; gap: 7px; }
+.portion-sheet-wrap {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  border: 1px solid var(--border, #d3dfea);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.portion-sheet-wrap:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--primary, #0056b3) 32%, transparent);
+  outline-offset: 2px;
+}
+
+.portion-sheet {
+  min-width: 1460px;
+  margin: 0;
+}
+
+.portion-sheet thead tr:first-child th {
+  background: var(--primary, #0056b3);
+  color: #fff;
+  text-align: center;
+}
+
+.portion-sheet thead tr:nth-child(2) th {
+  background: var(--soft-blue, #eaf3fe);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .portion-sheet-wrap { max-width: calc(100vw - 32px); }
+  .portion-sheet { display: table; width: max-content; min-width: 1460px; }
+  .portion-sheet thead { display: table-header-group; }
+  .portion-sheet tbody { display: table-row-group; padding: 0; }
+  .portion-sheet tr { display: table-row; padding: 0; border: 0; }
+  .portion-sheet th, .portion-sheet td { display: table-cell; width: auto; padding: 9px; }
+  .portion-sheet td::before { display: none; }
+}

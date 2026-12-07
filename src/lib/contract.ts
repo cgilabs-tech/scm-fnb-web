@@ -236,6 +236,7 @@ export interface MenuNutritionIngredientPortion {
   kode: string;
   nama: string;
   gramBersih: string | null;
+  gramKotor?: string | null;
   satuanPenukar: string | null;
   kandunganGizi: Record<string, MenuNutritionValue>;
 }
@@ -244,7 +245,9 @@ export interface MenuNutritionIngredient {
   urutan: number;
   bahanId: string;
   bahanNama: string;
+  menuNama?: string;
   kelompokPangan: string;
+  bddPersen?: string | null;
   porsi: MenuNutritionIngredientPortion[];
 }
 

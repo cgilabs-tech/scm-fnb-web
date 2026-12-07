@@ -21,8 +21,17 @@ function initialValues(fields: FieldSpec[]) {
 
 function recordValues(fields: FieldSpec[], record?: DomainRecord) {
   if (!record) return initialValues(fields);
+  const target = record.target && typeof record.target === 'object' && !Array.isArray(record.target) ? record.target as Record<string, unknown> : {};
+  const targetField = (key: string): unknown => {
+    const match = /^(energi|protein|lemak|karbohidrat|serat)(Min|Max)$/.exec(key);
+    if (!match) return undefined;
+    const nutrientKey = `${match[1]}${match[1] === 'energi' ? 'Kkal' : 'G'}`;
+    const range = target[nutrientKey];
+    if (!range || typeof range !== 'object' || Array.isArray(range)) return undefined;
+    return (range as Record<string, unknown>)[match[2].toLowerCase()];
+  };
   return Object.fromEntries(fields.filter((field) => field.type !== 'file').map((field) => {
-    const value = record[field.key];
+    const value = record[field.key] ?? targetField(field.key);
     if (field.type === 'checkbox') return [field.key, Boolean(value)];
     if (field.type === 'multi-lookup') return [field.key, Array.isArray(value) ? value.map(String) : []];
     return [field.key, value == null ? field.defaultValue ?? '' : String(value)];
@@ -204,6 +213,18 @@ function serializeRow(repeater: RepeaterSpec, row: RowValue): Record<string, unk
   return Object.fromEntries(repeater.fields.map((field) => [field.key, serializeField(field, row[field.key] ?? '')]).filter(([, value]) => value !== undefined));
 }
 
+function nutritionTarget(values: Record<string, FieldValue>): Record<string, unknown> {
+  const entries = [
+    ['energiKkal', 'energi', 'KKAL'], ['proteinG', 'protein', 'G'], ['lemakG', 'lemak', 'G'],
+    ['karbohidratG', 'karbohidrat', 'G'], ['seratG', 'serat', 'G'],
+  ] as const;
+  return Object.fromEntries(entries.flatMap(([key, prefix, unit]) => {
+    const min = values[`${prefix}Min`];
+    const max = values[`${prefix}Max`];
+    return min || max ? [[key, { ...(min ? { min: String(min) } : {}), ...(max ? { max: String(max) } : {}), unit }]] : [];
+  }));
+}
+
 export function RecordForm(props: { screen: ScreenConfig; record?: DomainRecord; onSaved: () => void; onCancel: () => void }) {
   if (props.screen.key === 'setting' || props.screen.key === 'stock-minimum') return <SettingForm {...props} />;
   return <GenericRecordForm {...props} />;
@@ -256,6 +277,10 @@ function GenericRecordForm({ screen, record, onSaved, onCancel }: { screen: Scre
     try {
       const fieldByKey = new Map(fields.map((field) => [field.key, field]));
       const body = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, fieldByKey.has(key) ? serializeField(fieldByKey.get(key)!, value) : value]).filter(([, value]) => value !== undefined && value !== '')) as Record<string, unknown>;
+      if (screen.key === 'target-gizi') {
+        body.target = nutritionTarget(values);
+        for (const key of Object.keys(body)) if (/^(energi|protein|lemak|karbohidrat|serat)(Min|Max)$/.test(key)) delete body[key];
+      }
       for (const repeater of screen.repeaters ?? []) body[repeater.key] = repeaters[repeater.key].map((row) => serializeRow(repeater, row));
       for (const [key, file] of Object.entries(files)) {
         if (!file) continue;

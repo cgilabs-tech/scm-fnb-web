@@ -33,9 +33,9 @@ const calculation: MenuCalculation = {
       pemenuhanGizi: { energiKkal: { terhadapMinimumPersen: '112.000', terhadapMaksimumPersen: '93.333', complete: true }, proteinG: { terhadapMinimumPersen: '111.111', terhadapMaksimumPersen: '90.909', complete: true }, lemakG: { terhadapMinimumPersen: '90.000', terhadapMaksimumPersen: '72.000', complete: true }, karbohidratG: { terhadapMinimumPersen: '88.889', terhadapMaksimumPersen: '72.727', complete: true }, seratG: { terhadapMinimumPersen: null, terhadapMaksimumPersen: null, complete: false } } },
   ],
   rincianGiziBahan: [
-    { urutan: 1, bahanId: '40000000-0000-4000-8000-000000000001', bahanNama: 'Beras sintetis', kelompokPangan: 'KARBOHIDRAT', porsi: [
-      { profilPorsiId: '30000000-0000-4000-8000-000000000001', kode: 'KECIL', nama: 'Porsi kecil', gramBersih: '50.000', satuanPenukar: null, kandunganGizi: { energiKkal: { value: '180.000', unit: 'KKAL', complete: true }, proteinG: { value: '3.000', unit: 'G', complete: true }, lemakG: { value: '0.300', unit: 'G', complete: true }, karbohidratG: { value: '39.800', unit: 'G', complete: true }, seratG: { value: '0.200', unit: 'G', complete: true } }, profilPorsiVersi: 1 },
-      { profilPorsiId: '30000000-0000-4000-8000-000000000002', kode: 'BESAR', nama: 'Porsi besar', gramBersih: '87.500', satuanPenukar: null, kandunganGizi: { energiKkal: { value: '315.000', unit: 'KKAL', complete: true }, proteinG: { value: '5.250', unit: 'G', complete: true }, lemakG: { value: '0.530', unit: 'G', complete: true }, karbohidratG: { value: '69.650', unit: 'G', complete: true }, seratG: { value: '0.350', unit: 'G', complete: true } }, profilPorsiVersi: 1 },
+    { urutan: 1, bahanId: '40000000-0000-4000-8000-000000000001', bahanNama: 'Beras sintetis', menuNama: 'Nasi putih', kelompokPangan: 'KARBOHIDRAT', bddPersen: '80', porsi: [
+      { profilPorsiId: '30000000-0000-4000-8000-000000000001', kode: 'KECIL', nama: 'Porsi kecil', gramBersih: '50.000', gramKotor: '62.500', satuanPenukar: '1/2 centong', kandunganGizi: { energiKkal: { value: '180.000', unit: 'KKAL', complete: true }, proteinG: { value: '3.000', unit: 'G', complete: true }, lemakG: { value: '0.300', unit: 'G', complete: true }, karbohidratG: { value: '39.800', unit: 'G', complete: true }, seratG: { value: '0.200', unit: 'G', complete: true } }, profilPorsiVersi: 1 },
+      { profilPorsiId: '30000000-0000-4000-8000-000000000002', kode: 'BESAR', nama: 'Porsi besar', gramBersih: '87.500', gramKotor: '109.375', satuanPenukar: '1 centong', kandunganGizi: { energiKkal: { value: '315.000', unit: 'KKAL', complete: true }, proteinG: { value: '5.250', unit: 'G', complete: true }, lemakG: { value: '0.530', unit: 'G', complete: true }, karbohidratG: { value: '69.650', unit: 'G', complete: true }, seratG: { value: '0.350', unit: 'G', complete: true } }, profilPorsiVersi: 1 },
     ] },
     { urutan: 2, bahanId: '40000000-0000-4000-8000-000000000002', bahanNama: 'Tempe sintetis', kelompokPangan: 'PROTEIN_NABATI', porsi: [
       { profilPorsiId: '30000000-0000-4000-8000-000000000001', kode: 'KECIL', nama: 'Porsi kecil', gramBersih: '20.000', satuanPenukar: null, kandunganGizi: { energiKkal: { value: '40.000', unit: 'KKAL', complete: true }, proteinG: { value: null, unit: 'G', complete: false }, lemakG: { value: '1.760', unit: 'G', complete: true }, karbohidratG: { value: '2.700', unit: 'G', complete: true }, seratG: { value: null, unit: 'G', complete: false } }, profilPorsiVersi: 1 },
@@ -240,6 +240,20 @@ describe('MenuCalculationPage', () => {
     expect(screen.getByRole('rowheader', { name: 'Vitamin C' })).toBeVisible();
     expect(screen.getByRole('table', { name: 'Nilai gizi lainnya per porsi' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Sembunyikan nilai gizi lengkap' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('menampilkan sheet Porsi dari hasil backend tanpa menghitung ulang di browser', async () => {
+    setup({ menu: ['V'], rab: ['V'] });
+    expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: 'Porsi' }));
+    const portionTable = screen.getByRole('table', { name: 'Kebutuhan bahan per profil porsi' });
+    expect(portionTable).toHaveTextContent('Kebutuhan bahan makanan untuk Porsi kecil');
+    expect(portionTable).toHaveTextContent('Kebutuhan bahan makanan untuk Porsi besar');
+    expect(portionTable).toHaveTextContent('Nasi putih');
+    expect(portionTable).toHaveTextContent('1/2 centong');
+    expect(portionTable).toHaveTextContent('62,5 g');
+    expect(portionTable).toHaveTextContent('109,375 g');
+    expect(portionTable).toHaveTextContent('80%');
   });
 
   it('memuat rincian bahan untuk snapshot lama yang hanya memiliki perbandingan gizi', async () => {

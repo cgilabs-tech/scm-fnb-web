@@ -8,4 +8,9 @@ describe('format kategori bahan', () => {
     expect(formatCell('BAHAN', 'ingredientGroup')).toBe('Bahan Pokok');
     expect(formatCell('BUMBU', 'ingredientGroup')).toBe('Bumbu');
   });
+
+  it('menampilkan komposisi penerima dan alamat kosong dengan label yang jelas', () => {
+    expect(formatCell([{ profilPenerimaNama: 'Balita', profilPorsiNama: 'Porsi kecil', jumlahTerdaftar: 20 }], 'portionAllocations')).toBe('Balita · Porsi kecil: 20');
+    expect(formatCell('', undefined, 'alamatPengiriman')).toBe('Belum dilengkapi');
+  });
 });

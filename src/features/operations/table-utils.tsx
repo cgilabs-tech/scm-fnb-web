@@ -18,9 +18,12 @@ export function formatCell(value: unknown, format?: ColumnSpec['format'], field?
     return value.map((item) => {
       if (!item || typeof item !== 'object') return String(item);
       const allocation = item as Record<string, unknown>;
-      return `${humanize(allocation.ukuranPorsi)}: ${String(allocation.jumlahTerdaftar ?? 0)}`;
+      const recipientProfile = allocation.profilPenerimaNama ?? allocation.profilPenerimaKode;
+      const portionProfile = allocation.profilPorsiNama ?? allocation.ukuranPorsi;
+      return `${recipientProfile ? `${String(recipientProfile)} · ` : ''}${humanize(portionProfile)}: ${String(allocation.jumlahTerdaftar ?? 0)}`;
     }).join(' · ');
   }
+  if (field === 'alamatPengiriman') return value === null || value === undefined || value === '' ? 'Belum dilengkapi' : String(value);
   if (field && /(?:Nama|nama|_name)$/.test(field)) return value === null || value === undefined || value === '' ? 'Belum ada data' : String(value);
   return humanize(value);
 }
