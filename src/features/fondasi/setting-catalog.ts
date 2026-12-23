@@ -4,7 +4,6 @@ export interface SettingCatalogItem { key: string; label: string; description: s
 
 export const settingCatalog = [
   { key: 'defaultBufferPercent', label: 'Buffer kebutuhan default', description: 'Menentukan persentase tambahan kebutuhan bahan saat pengadaan agar tersedia cadangan operasional.', unit: '%' },
-  { key: 'seasoningPercent', label: 'Estimasi biaya bumbu', description: 'Menentukan persentase estimasi biaya bumbu yang digunakan dalam perhitungan biaya makanan.', unit: '%' },
   { key: 'serviceDays', label: 'Hari layanan', description: 'Menentukan hari yang dihitung sebagai hari layanan dapur dalam anggaran dan kegiatan operasional.' },
   { key: 'crossSubsidyLimitRupiah', label: 'Batas cross-subsidi', description: 'Menentukan batas nominal perpindahan sisa anggaran antarhari layanan.' },
   { key: 'sampleStorageMaxCelsius', label: 'Batas suhu penyimpanan sampel', description: 'Menentukan suhu maksimum penyimpanan sampel makanan sesuai SOP dapur.', unit: '°C' },

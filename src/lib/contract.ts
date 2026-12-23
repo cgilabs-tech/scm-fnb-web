@@ -215,10 +215,56 @@ export interface DomainRecord {
   [key: string]: unknown;
 }
 
+export interface NavigationItem {
+  key: string;
+  label: string;
+  routeKey?: string;
+  iconKey?: string;
+  placement: 'MAIN' | 'FOOTER';
+  sortOrder: number;
+  children: NavigationItem[];
+}
+
+export interface EffectiveNavigation {
+  revision: number;
+  landingRouteKey: string | null;
+  items: NavigationItem[];
+}
+
+export interface ManagedNavigationItem extends NavigationItem {
+  assigned?: boolean;
+  eligible?: boolean;
+  requiredResources?: RbacResource[];
+  children: ManagedNavigationItem[];
+}
+
+export interface RoleNavigationConfiguration {
+  role: Role;
+  revision: number;
+  items: ManagedNavigationItem[];
+}
+
 export interface MenuNutritionValue {
   value: string | null;
   unit: string;
   complete: boolean;
+  source?: 'PENYESUAIAN_MENU' | string;
+  nilaiDasar?: string | null;
+}
+
+export interface MenuNutritionAdjustment {
+  urutan: number;
+  bahanId: string;
+  bahanVersi?: number;
+  profilPorsiId: string;
+  profilPorsiVersi?: number;
+  kodeProfilPorsi?: string;
+  namaProfilPorsi?: string;
+  komponen: string;
+  nilai: string;
+  unit: string;
+  sumber: string;
+  alasan: string;
 }
 
 export interface MenuNutritionProfile {
@@ -228,6 +274,7 @@ export interface MenuNutritionProfile {
   nama: string;
   gramasiLengkap: boolean;
   kandunganGizi: Record<string, MenuNutritionValue>;
+  penyesuaianGizi?: MenuNutritionAdjustment[];
 }
 
 export interface MenuNutritionIngredientPortion {
@@ -256,6 +303,8 @@ export interface MenuNutrition {
   menuVersi: number;
   profilPorsi: MenuNutritionProfile[];
   rincianBahan?: MenuNutritionIngredient[];
+  penyesuaianGizi?: MenuNutritionAdjustment[];
+  sumber?: string;
 }
 
 export interface MenuCalculationAllocation {
@@ -268,6 +317,7 @@ export interface MenuCalculationAllocation {
   paguStatus?: string;
   paguRupiahPerPorsi?: string | null;
   paguTotalRupiah?: string | null;
+  paguCatatan?: string | null;
   targetGiziStatus?: string;
   targetGizi?: Record<string, { min?: string; max?: string; unit: string }> | null;
 }
@@ -325,7 +375,22 @@ export interface MenuCalculationItem {
   bufferPersen: string;
   bufferSumber: string;
   bufferAlasan?: string | null;
+  bddEfektifPersen?: string;
+  bddSumber?: string;
   estimasiBiaya?: MenuCalculationCost;
+}
+
+export interface BddOperationalRecord extends DomainRecord {
+  bahanId: string;
+  bahanRootId: string;
+  bahanNama: string;
+  bahanVersi: number;
+  bddReferensiPersen: string;
+  bddOperasionalPersen: string;
+  berlakuDari: string;
+  sumber: string;
+  alasan: string;
+  aktif: boolean;
 }
 
 export interface MenuCalculation extends DomainRecord {
@@ -338,6 +403,7 @@ export interface MenuCalculation extends DomainRecord {
   items: MenuCalculationItem[];
   rencanaBelanja?: Array<MenuCalculationItem & { status: string; pemasokId: null; purchaseOrderId: null; mengubahStok: false }>;
   kandunganGizi: Record<string, { value: string | null; unit: string; complete: boolean }>;
+  sumberGizi?: string;
   rincianGiziBahan?: MenuNutritionIngredient[];
   perbandinganGizi?: MenuCalculationNutritionComparison[];
   rabAwal?: {
@@ -345,6 +411,9 @@ export interface MenuCalculation extends DomainRecord {
     label: string;
     biayaDasarExactRupiah: string | null;
     biayaBufferExactRupiah: string | null;
+    biayaBahanUtamaExactRupiah?: string | null;
+    biayaBumbuExactRupiah?: string | null;
+    bumbuPersen?: string;
     biayaTotalExactRupiah: string | null;
     biayaDibulatkanRupiah: number | null;
     selisihPembulatanRupiah: number | null;
@@ -361,9 +430,10 @@ export interface MenuCalculation extends DomainRecord {
     sumberPenerima?: string;
     harga?: Array<{ id: string; versi: number; berlakuDari: string; sumber: string; referensiSumber?: string; catatan?: string; tanggalAcuan?: string; hargaRupiahPerSatuan: string; satuan: string }>;
     konversi?: Array<{ id: string; versi: number; berlakuDari: string; bahanId: string; satuanBeli: string; gramPerSatuan: string; urt?: Record<string, unknown> }>;
-    pagu?: Array<{ id: string; versi: number; berlakuDari: string; profilPorsiId: string; paguRupiah: string; sumber: string; referensiSumber: string }>;
-    targetGizi?: Array<{ id: string; versi: number; berlakuDari: string; profilPorsiId: string; nama: string; target: Record<string, unknown>; sumber: string; referensiSumber: string }>;
+    pagu?: Array<{ id: string; versi: number; berlakuDari: string; profilPorsiId: string; paguRupiah: string; catatan?: string }>;
+    targetGizi?: Array<{ id: string; versi: number; berlakuDari: string; profilPorsiId: string; nama: string; target: Record<string, unknown>; sumber: string; referensiSumber: string; dicatatPada?: string; backdate?: boolean }>;
     buffer?: Array<{ bahanId: string; persen: string; sumber: string; alasan?: string | null; settingId?: string | null; settingVersi?: number | null; berlakuDari?: string | null }>;
+    bddOperasional?: Array<{ bahanId: string; bddPersen: string; sumber: string; referensiPersen?: string; penyesuaianId?: string; penyesuaianVersi?: number; berlakuDari?: string; alasan?: string }>;
   };
   snapshotStatus?: string;
   snapshotVersion?: number;
@@ -385,7 +455,9 @@ export interface FoodCostReviewItem {
 }
 export interface FoodCostReview extends DomainRecord {
   proposalId: string; status: 'DISETUJUI_FINANCE' | 'PERLU_REVISI_AG'; totalUsulanExactRupiah: string;
+  jumlahPorsiTotal?: number | null; foodCostDisetujuiPerPorsiExactRupiah?: string | null;
   totalDisetujuiExactRupiah?: string; selisihTotalExactRupiah?: string; paguTotalRupiah?: string; statusPagu?: string;
+  totalBahanUtamaDisetujuiExactRupiah?: string; biayaBumbuDisetujuiExactRupiah?: string;
   catatan?: string; direviewOleh: string; direviewOlehNama?: string; direviewPada: string; items: FoodCostReviewItem[];
   proyeksiFinal?: {
     status: 'DISETUJUI_FINANCE' | 'BELUM_LENGKAP'; sumber: 'REVIEW_FOOD_COST_FINANCE'; reviewId: string; proposalId: string;
@@ -396,9 +468,13 @@ export interface FoodCostReview extends DomainRecord {
 }
 export interface FoodCostProposal extends DomainRecord {
   snapshotKalkulasiId: string; snapshotKalkulasiVersi: number; jadwalMenuId: string; jadwalMenuVersi: number; tanggalLayanan: string;
-  totalUsulanExactRupiah: string; statusProposal: 'DRAFT_AG' | 'DIAJUKAN_KE_FINANCE'; statusReview: string;
+  totalBahanUtamaUsulanExactRupiah?: string; bumbuPersen?: string; biayaBumbuUsulanExactRupiah?: string;
+  totalUsulanExactRupiah: string; jumlahPorsiTotal?: number | null; foodCostUsulanPerPorsiExactRupiah?: string | null;
+  statusProposal: 'DRAFT_AG' | 'DIAJUKAN_KE_FINANCE'; statusReview: string;
   parentId?: string; aktif: boolean; dibuatOleh: string; dibuatOlehNama?: string; dibuatPada: string; diajukanPada?: string;
-  items: FoodCostProposalItem[]; reviewTerbaru?: FoodCostReview | null; riwayatProposal?: DomainRecord[];
+  items: FoodCostProposalItem[];
+  perbandinganPaguUsulan?: { status: string; paguTotalRupiah: string | null; totalUsulanExactRupiah: string; selisihExactRupiah: string | null; kekurangan?: string[] };
+  reviewTerbaru?: FoodCostReview | null; riwayatProposal?: DomainRecord[];
 }
 export interface FoodCostPublication {
   id: string; reviewId: string; proposalId: string; tanggalLayanan: string; awalMinggu: string; sourceFingerprint: string;

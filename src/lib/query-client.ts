@@ -18,6 +18,8 @@ export const queryKeys = {
   weeklyReport: (from: string, to: string) => ['monitoring', 'weekly-report', from, to] as const,
   supplierScorecard: (from: string, to: string) => ['monitoring', 'supplier-scorecard', from, to] as const,
   rbac: ['fondasi', 'rbac'] as const,
+  navigation: ['auth', 'navigation'] as const,
+  roleNavigation: (role: string) => ['fondasi', 'navigation', role] as const,
   audit: (params: object) => ['fondasi', 'audit', params] as const,
   expenditureCategories: (params: object) => ['keuangan', 'kategori-pengeluaran', params] as const,
   expenditureCategoryHistory: (id: string) => ['keuangan', 'kategori-pengeluaran', id, 'riwayat'] as const,

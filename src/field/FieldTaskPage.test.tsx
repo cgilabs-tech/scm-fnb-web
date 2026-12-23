@@ -48,7 +48,7 @@ describe('FieldTaskPage reference labels', () => {
 
     const { container } = renderTask('langsung');
 
-    expect(await screen.findByRole('option', { name: 'Beras medium' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText('Bahan *')).toHaveTextContent('Beras medium'));
     expect(screen.getByLabelText('Bahan *')).toBeInstanceOf(HTMLSelectElement);
     expect(container).not.toHaveTextContent(ingredientId);
     expect(container).not.toHaveTextContent('BHN-001');
@@ -60,9 +60,9 @@ describe('FieldTaskPage reference labels', () => {
 
     const { container } = renderTask('penerimaan');
 
-    expect(await screen.findByRole('option', { name: 'PO-2026-001 · Pemasok Sintetis' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText('Nomor PO / sumber *')).toHaveTextContent('PO-2026-001 · Pemasok Sintetis'));
     await userEvent.selectOptions(screen.getByLabelText('Nomor PO / sumber *'), purchaseOrderId);
-    expect(screen.getByRole('option', { name: 'Beras medium' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Bahan *')).toHaveTextContent('Beras medium');
     await waitFor(() => expect(container).not.toHaveTextContent(purchaseOrderId));
     expect(container).not.toHaveTextContent(ingredientId);
   });

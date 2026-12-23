@@ -7,12 +7,15 @@ import { FoodCostProposalPanel } from './FoodCostProposalPanel';
 
 const calculation: MenuCalculation = {
   id: '10000000-0000-4000-8000-000000000001', version: 1, status: 'TERCATAT', jadwalMenuId: '20000000-0000-4000-8000-000000000001', jadwalMenuVersi: 1,
-  tanggalLayanan: ['2099-01-01'], jumlahPorsiTotal: 1, alokasiPorsi: [], labelHarga: 'Estimasi', kandunganGizi: {},
+  tanggalLayanan: ['2099-01-01'], jumlahPorsiTotal: 3, alokasiPorsi: [], labelHarga: 'Estimasi', kandunganGizi: {},
   items: [{ bahanId: '30000000-0000-4000-8000-000000000001', bahanNama: 'Beras sintetis', bahanVersi: 1, kebutuhanBersihGram: '80.000', kebutuhanKotorGram: '100.000', kebutuhanBufferGram: '2.000', kebutuhanDenganBufferGram: '102.000', kebutuhanPoGram: '102.000', bufferPersen: '2', bufferSumber: 'SETTING' }],
 };
 const proposal: FoodCostProposal = {
   id: '40000000-0000-4000-8000-000000000001', version: 2, status: 'PERLU_REVISI_AG', snapshotKalkulasiId: calculation.id, snapshotKalkulasiVersi: 1,
-  jadwalMenuId: calculation.jadwalMenuId, jadwalMenuVersi: 1, tanggalLayanan: '2099-01-01', totalUsulanExactRupiah: '2550.000000',
+  jadwalMenuId: calculation.jadwalMenuId, jadwalMenuVersi: 1, tanggalLayanan: '2099-01-01', totalBahanUtamaUsulanExactRupiah: '2550.000000',
+  bumbuPersen: '5', biayaBumbuUsulanExactRupiah: '127.500000', totalUsulanExactRupiah: '2677.500000',
+  jumlahPorsiTotal: 3, foodCostUsulanPerPorsiExactRupiah: '892.500000',
+  perbandinganPaguUsulan: { status: 'DALAM_PAGU', paguTotalRupiah: '15000', totalUsulanExactRupiah: '2677.500000', selisihExactRupiah: '12322.500000', kekurangan: [] },
   statusProposal: 'DIAJUKAN_KE_FINANCE', statusReview: 'PERLU_REVISI_AG', aktif: true, dibuatOleh: 'pg', dibuatPada: '2098-12-01T00:00:00Z',
   items: [{ id: '50000000-0000-4000-8000-000000000001', bahanId: calculation.items[0].bahanId, bahanVersi: 1, bahanNama: 'Beras sintetis', kebutuhanKotorGram: '100.000', kebutuhanBufferGram: '2.000', kebutuhanDenganBufferGram: '102.000', hargaUsulanRupiah: '25000', satuanHarga: 'kg', gramPerSatuan: '1000', sumberHarga: 'Pemasok sintetis', referensiSumber: 'REF-1', biayaUsulanExactRupiah: '2550.000000' }],
   reviewTerbaru: { id: '60000000-0000-4000-8000-000000000001', version: 1, status: 'PERLU_REVISI_AG', proposalId: '40000000-0000-4000-8000-000000000001', totalUsulanExactRupiah: '2550.000000', direviewOleh: 'pk', direviewOlehNama: 'Finance sintetis', direviewPada: '2098-12-02T00:00:00Z', items: [{ id: '70000000-0000-4000-8000-000000000001', bahanId: calculation.items[0].bahanId, bahanNama: 'Beras sintetis', keputusan: 'PERLU_KONVERSI', hargaUsulanRupiah: '25000', satuanUsulan: 'kg', biayaUsulanExactRupiah: '2550.000000', alasan: 'Konversi perlu diperjelas' }] },
@@ -36,6 +39,19 @@ describe('FoodCostProposalPanel', () => {
     render(<QueryClientProvider client={client()}><FoodCostProposalPanel calculation={calculation} /></QueryClientProvider>);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Pengawas Keuangan meminta revisi');
+    expect(await screen.findByText('Bahan utama usulan')).toBeVisible();
+    expect(screen.getByRole('complementary', { name: 'Total harga Food Cost' })).toHaveTextContent('Rp 2.677,5');
+    expect(screen.getByText('Biaya bumbu (5%)')).toBeVisible();
+    expect(screen.getByText('Total paket usulan')).toBeVisible();
+    expect(screen.getAllByText('Food Cost usulan per porsi')).toHaveLength(2);
+    expect(screen.getAllByText('Rp 892,5')).toHaveLength(2);
+    expect(screen.getByText('Food Cost disetujui per porsi')).toBeVisible();
+    expect(screen.getByText('Selisih review vs usulan')).toBeVisible();
+    expect(screen.getAllByText('Tersedia setelah review Finance')).toHaveLength(2);
+    expect(screen.getByText('Selisih terhadap pagu')).toBeVisible();
+    expect(screen.getByText('Rp 12.322,5')).toBeVisible();
+    expect(screen.getByText('Status pagu')).toBeVisible();
+    expect(screen.getByText('Dalam pagu')).toBeVisible();
     const priceInput = await screen.findByLabelText('Harga usulan Beras sintetis');
     expect(priceInput).toHaveValue('25000');
     fireEvent.change(priceInput, { target: { value: '26000' } });
@@ -44,5 +60,39 @@ describe('FoodCostProposalPanel', () => {
     await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) => String(url).endsWith('/perencanaan/food-cost') && init?.method === 'POST')).toBe(true));
     const call = fetchMock.mock.calls.find(([url, init]) => String(url).endsWith('/perencanaan/food-cost') && init?.method === 'POST');
     expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({ snapshotKalkulasiId: calculation.id, items: [{ bahanId: calculation.items[0].bahanId, hargaUsulanRupiah: '26000', satuanHarga: 'kg', gramPerSatuan: '1000', sumberHarga: 'Pemasok sintetis' }] });
+  });
+
+  it('menjelaskan bahwa total authoritative muncul setelah draft disimpan', async () => {
+    useSession.getState().setSession('token', { id: 'pg', name: 'Ahli Gizi', username: 'pg', role: 'PG', permissions: { foodCost: ['V', 'I'] } });
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      if (String(input).includes('/perencanaan/food-cost?')) return response({ items: [], total: 0, limit: 50, offset: 0 });
+      throw new Error(`Request test tidak dikenali: GET ${String(input)}`);
+    });
+    render(<QueryClientProvider client={client()}><FoodCostProposalPanel calculation={calculation} /></QueryClientProvider>);
+
+    const total = await screen.findByRole('complementary', { name: 'Total harga Food Cost' });
+    expect(total).toHaveTextContent('Belum tersedia');
+    expect(total).toHaveTextContent('simpan draft');
+  });
+
+  it('menjelaskan profil porsi yang membuat perbandingan pagu belum lengkap', async () => {
+    useSession.getState().setSession('token', { id: 'pg', name: 'Ahli Gizi', username: 'pg', role: 'PG', permissions: { foodCost: ['V'] } });
+    const incomplete = { ...proposal, perbandinganPaguUsulan: {
+      status: 'BELUM_LENGKAP', paguTotalRupiah: null, totalUsulanExactRupiah: proposal.totalUsulanExactRupiah,
+      selisihExactRupiah: null, kekurangan: ['Pagu efektif Porsi besar'],
+    } };
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes('/perencanaan/food-cost?')) return response({ items: [incomplete], total: 1, limit: 50, offset: 0 });
+      if (url.endsWith(`/perencanaan/food-cost/${proposal.id}`)) return response(incomplete);
+      throw new Error(`Request test tidak dikenali: GET ${url}`);
+    });
+
+    render(<QueryClientProvider client={client()}><FoodCostProposalPanel calculation={calculation} /></QueryClientProvider>);
+
+    expect(await screen.findByText('Status pagu')).toBeVisible();
+    expect(screen.getByText('Belum lengkap')).toBeVisible();
+    expect(screen.getAllByText('Pagu efektif Porsi besar')).toHaveLength(2);
+    expect(screen.getByText('Selisih terhadap pagu').parentElement).toHaveTextContent('Belum tersedia');
   });
 });

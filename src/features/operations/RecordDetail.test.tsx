@@ -148,7 +148,7 @@ it('menampilkan nilai gizi Menu per profil porsi dari kalkulasi backend', async 
   expect(table).toHaveTextContent('-');
   expect(screen.getByRole('button', { name: 'Lihat nilai gizi selengkapnya' })).toHaveAttribute('aria-expanded', 'false');
   expect(screen.queryByRole('heading', { name: 'Nilai gizi lainnya' })).not.toBeInTheDocument();
-  expect(screen.getByText('Angka menunjukkan kandungan dalam satu porsi. Tanda “-” berarti data belum diisi.')).toBeInTheDocument();
+  expect(screen.getByText(/Angka menunjukkan kandungan dalam satu porsi\. Tanda “-” berarti data belum diisi\./)).toBeInTheDocument();
   expect(nutrition).toHaveBeenCalledWith(menu.id, expect.any(AbortSignal));
 });
 

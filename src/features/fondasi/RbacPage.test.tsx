@@ -26,7 +26,7 @@ describe('RbacPage', () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ ...matrix, audit: { ...matrix.audit, PG: ['V'] } }), { status: 200 }));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     render(<QueryClientProvider client={client}><RbacPage /></QueryClientProvider>);
-    const checkbox = (await auditRow()).getByLabelText('V Riwayat audit untuk Pengawas Gizi');
+    const checkbox = (await auditRow()).getByLabelText('V Riwayat audit untuk Ahli Gizi');
     fireEvent.click(checkbox);
     fireEvent.change(screen.getByLabelText('Alasan perubahan'), { target: { value: 'Kebutuhan audit PG' } });
     fireEvent.click(screen.getByRole('button', { name: 'Simpan hak akses' }));
@@ -46,9 +46,9 @@ describe('RbacPage', () => {
     render(<QueryClientProvider client={client}><RbacPage /></QueryClientProvider>);
 
     const row = await auditRow();
-    fireEvent.click(row.getByLabelText('V Riwayat audit untuk Pengawas Gizi'));
-    fireEvent.click(row.getByLabelText('I Riwayat audit untuk Pengawas Gizi'));
-    fireEvent.click(row.getByLabelText('K Riwayat audit untuk Pengawas Gizi'));
+    fireEvent.click(row.getByLabelText('V Riwayat audit untuk Ahli Gizi'));
+    fireEvent.click(row.getByLabelText('I Riwayat audit untuk Ahli Gizi'));
+    fireEvent.click(row.getByLabelText('K Riwayat audit untuk Ahli Gizi'));
     fireEvent.change(screen.getByLabelText('Alasan perubahan'), { target: { value: 'Input dan verifikasi audit' } });
     fireEvent.click(screen.getByRole('button', { name: 'Simpan hak akses' }));
 
@@ -143,14 +143,68 @@ describe('RbacPage', () => {
     render(<QueryClientProvider client={client}><RbacPage /></QueryClientProvider>);
 
     const row = await auditRow();
-    expect(row.getByLabelText('V Riwayat audit untuk Pengawas Gizi')).toBeVisible();
-    expect(row.getByLabelText('V Riwayat audit untuk Kepala SCM')).toBeDisabled();
+    expect(row.getByLabelText('V Riwayat audit untuk Ahli Gizi')).toBeVisible();
+    expect(row.getByLabelText('V Riwayat audit untuk Kepala SPPG')).toBeDisabled();
     expect(screen.queryByText('Buat peran baru')).not.toBeInTheDocument();
-    fireEvent.click(row.getByLabelText('V Riwayat audit untuk Pengawas Gizi'));
+    fireEvent.click(row.getByLabelText('V Riwayat audit untuk Ahli Gizi'));
     fireEvent.change(screen.getByLabelText('Alasan perubahan'), { target: { value: 'Kebutuhan audit PG' } });
     fireEvent.click(screen.getByRole('button', { name: 'Simpan hak akses' }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
     expect(JSON.parse(String(fetchMock.mock.calls[2][1]?.body))).toEqual({ changes: [{ role: 'PG', resource: 'audit', permissions: ['V'] }], reason: 'Kebutuhan audit PG' });
+  }, 30_000);
+
+  it('mengatur assignment sidebar per role dan menandai menu tanpa izin lihat', async () => {
+    useSession.getState().setSession('token', { id: 'owner', name: 'Pemilik', username: 'pemilik.py', role: 'PY', permissions });
+    const navigation = {
+      role: 'PG', revision: 3, items: [
+        { key: 'group.planning', label: 'Perencanaan', placement: 'MAIN', sortOrder: 10, children: [
+          { key: 'planning.menu', label: 'Menu', routeKey: 'planning.menu', placement: 'MAIN', sortOrder: 10, assigned: true, eligible: true, requiredResources: ['menu'], children: [] },
+          { key: 'planning.recipe', label: 'Resep', routeKey: 'planning.recipe', placement: 'MAIN', sortOrder: 20, assigned: false, eligible: false, requiredResources: ['resep'], children: [] },
+        ] },
+      ],
+    };
+    const updated = { ...navigation, revision: 4, items: [{ ...navigation.items[0], children: navigation.items[0].children.map((item) => item.key === 'planning.menu' ? { ...item, assigned: false } : item) }] };
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify(matrix), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ code: 'PY', nama: 'Pemilik Yayasan', aktif: true }, { code: 'PG', nama: 'Pengawas Gizi', aktif: true }]), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(navigation), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(updated), { status: 200 }));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    render(<QueryClientProvider client={client}><RbacPage /></QueryClientProvider>);
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Menu per role' }));
+    const menu = await screen.findByRole('checkbox', { name: 'Menu' });
+    expect(menu).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Resep' })).toBeDisabled();
+    expect(screen.getByText('Belum memiliki izin Lihat')).toBeVisible();
+    fireEvent.click(menu);
+    fireEvent.change(screen.getByLabelText('Alasan perubahan menu'), { target: { value: 'Sederhanakan sidebar PG' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan menu role' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+    expect(new Headers(fetchMock.mock.calls[3][1]?.headers).get('If-Match')).toBe('3');
+    expect(JSON.parse(String(fetchMock.mock.calls[3][1]?.body))).toEqual({ navigationKeys: [], reason: 'Sederhanakan sidebar PG' });
+  }, 30_000);
+
+  it('mengoperasikan tab pengaturan akses dengan keyboard', async () => {
+    useSession.getState().setSession('token', { id: 'owner', name: 'Pemilik', username: 'pemilik.py', role: 'PY', permissions });
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify(matrix), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ code: 'PY', nama: 'Pemilik Yayasan', aktif: true }, { code: 'PG', nama: 'Pengawas Gizi', aktif: true }]), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ role: 'PG', revision: 1, items: [] }), { status: 200 }));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    render(<QueryClientProvider client={client}><RbacPage /></QueryClientProvider>);
+
+    const accessTab = await screen.findByRole('tab', { name: 'Hak akses aksi' });
+    accessTab.focus();
+    fireEvent.keyDown(accessTab, { key: 'ArrowRight' });
+    const navigationTab = screen.getByRole('tab', { name: 'Menu per role' });
+    expect(navigationTab).toHaveFocus();
+    expect(navigationTab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', navigationTab.id);
+    fireEvent.keyDown(navigationTab, { key: 'Home' });
+    expect(accessTab).toHaveFocus();
+    expect(accessTab).toHaveAttribute('aria-selected', 'true');
   });
 });

@@ -65,7 +65,7 @@ export function DashboardPage() {
   const today = useOperationalDate();
   const query = useQuery({ queryKey: queryKeys.dashboard(today), queryFn: ({ signal }) => apiRequest<DashboardResponse>(`/monitoring/dashboard?tanggal=${today}`, { signal }) });
   return <div className="page-stack dashboard-page">
-    <DashboardHeader date={today} refreshing={query.isFetching && Boolean(query.data)} />
+    <DashboardHeader date={today} data={query.data} refreshing={query.isFetching && Boolean(query.data)} />
     {query.isLoading ? <DashboardSkeleton /> : !query.data && query.error ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : query.data ? <div className="dashboard-content data-content-enter">
       {query.error && <div className="dashboard-refresh-warning" role="alert"><span>Data terbaru belum dapat dimuat. Data sebelumnya tetap ditampilkan.</span><button type="button" onClick={() => void query.refetch()}>Coba lagi</button></div>}
       <KpiGrid indicators={query.data.indicators} />
@@ -92,13 +92,42 @@ function useOperationalDate() {
   return date;
 }
 
-function DashboardHeader({ date, refreshing }: { date: string; refreshing: boolean }) {
-  return <div className="page-heading dashboard-heading"><div><span className="eyebrow">Ringkasan dapur</span><h1>Dashboard operasional</h1><p>Enam indikator utama untuk keputusan hari ini. Nilai dan status dihitung otomatis dari data operasional.</p></div><div className="dashboard-heading-meta">{refreshing && <span className="dashboard-refreshing" role="status"><span className="spinner small" /> Memperbarui data</span>}<div className="dashboard-operational-date"><span className="dashboard-date-icon" aria-hidden="true"><CalendarIcon /></span><span className="dashboard-date-copy"><small>Tanggal operasional</small><strong>{formatOperationalDate(date)}</strong></span></div></div></div>;
+function DashboardHeader({ date, data, refreshing }: { date: string; data?: DashboardResponse; refreshing: boolean }) {
+  const summary = dashboardSummary(data);
+  return <header className={`dashboard-command-hero status-${summary.tone}`}>
+    <div className="dashboard-hero-pattern" aria-hidden="true" />
+    <div className="dashboard-hero-main">
+      <div className="dashboard-hero-status"><span aria-hidden="true" /><strong>Pusat kendali dapur</strong><small>Data operasional hari ini</small></div>
+      <h1>Dashboard operasional</h1>
+      <p>Pantau kesiapan, keputusan, dan posisi pekerjaan dapur dalam satu pandangan.</p>
+      <nav className="dashboard-hero-nav" aria-label="Bagian dashboard">
+        <a href="#dashboard-indicators-title">Indikator utama</a>
+        <a href="#dashboard-actions-title">Antrean tindakan</a>
+        <a href="#dashboard-risk-title">Posisi operasional</a>
+      </nav>
+    </div>
+    <div className="dashboard-hero-brief" aria-label="Briefing operasional">
+      <div className="dashboard-hero-date">
+        <span className="dashboard-date-icon" aria-hidden="true"><CalendarIcon /></span>
+        <span className="dashboard-date-copy"><small>Tanggal operasional</small><strong>{formatOperationalDate(date)}</strong></span>
+        {refreshing && <span className="dashboard-refreshing" role="status"><span className="spinner small" /> Memperbarui</span>}
+      </div>
+      <div className="dashboard-hero-readiness">
+        <div><small>Status hari ini</small><strong>{summary.label}</strong><span>{summary.detail}</span></div>
+        <span className="dashboard-readiness-mark" aria-hidden="true"><ReadinessIcon tone={summary.tone} /></span>
+      </div>
+      <dl className="dashboard-hero-metrics">
+        <div><dt>Perlu keputusan</dt><dd>{summary.actions}</dd></div>
+        <div><dt>Exception aktif</dt><dd>{summary.exceptions}</dd></div>
+        <div><dt>Notifikasi</dt><dd>{summary.notifications}</dd></div>
+      </dl>
+    </div>
+  </header>;
 }
 
 function KpiGrid({ indicators }: { indicators: DashboardIndicator[] }) {
   if (!indicators.length) return <EmptyState title="Tidak ada indikator untuk peran ini" detail="Indikator dashboard mengikuti hak akses modul yang aktif." />;
-  return <section className="dashboard-kpi-grid" aria-label="Indikator operasional">{indicators.map((item) => <article className={`dashboard-kpi-card tone-${item.tone ?? 'neutral'}`} key={item.key}><div className="dashboard-card-top"><span className="dashboard-icon" aria-hidden="true"><DashboardIcon name={item.key} /></span>{item.value !== null && <StatusChip value={item.status} tone={item.tone} />}</div><span className="dashboard-kpi-label">{item.label}</span><strong>{formatIndicatorValue(item.value)}</strong><small>{indicatorNote(item)}</small></article>)}</section>;
+  return <section className="dashboard-kpi-section" aria-labelledby="dashboard-indicators-title"><header className="dashboard-section-heading"><div><span className="eyebrow">Sinyal utama</span><h2 id="dashboard-indicators-title">Indikator operasional</h2></div><p>Snapshot otomatis dari aktivitas dapur hari ini.</p></header><div className="dashboard-kpi-grid">{indicators.map((item, index) => <article className={`dashboard-kpi-card tone-${item.tone ?? 'neutral'}`} key={item.key}><div className="dashboard-card-top"><span className="dashboard-icon" aria-hidden="true"><DashboardIcon name={item.key} /></span><span className="dashboard-kpi-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>{item.value !== null && <StatusChip value={item.status} tone={item.tone} />}</div><span className="dashboard-kpi-label">{item.label}</span><strong>{formatIndicatorValue(item.value)}</strong><small>{indicatorNote(item)}</small><span className="dashboard-kpi-accent" aria-hidden="true" /></article>)}</div></section>;
 }
 
 function ActionQueue({ actions }: { actions: DashboardAction[] }) {
@@ -111,11 +140,11 @@ function ActionQueue({ actions }: { actions: DashboardAction[] }) {
   useEffect(() => {
     if (effectiveFilter !== activeFilter) setActiveFilter(effectiveFilter);
   }, [activeFilter, effectiveFilter]);
-  return <section className="panel dashboard-action-panel" aria-labelledby="dashboard-actions-title"><div className="panel-title dashboard-panel-title"><div><span className="eyebrow">Perlu keputusan</span><h2 id="dashboard-actions-title">Antrian tindakan</h2></div><StatusChip value={`${displayActions.length} item`} tone={displayActions.length ? 'warn' : 'ok'} /></div>{displayActions.length ? <><div className="dashboard-action-filters" aria-label="Filter antrean tindakan">{availableFilters.map((filter) => <button key={filter.key} type="button" aria-label={`${filter.label}, ${counts[filter.key]} item`} aria-pressed={effectiveFilter === filter.key} onClick={() => startTransition(() => setActiveFilter(filter.key))}>{filter.label}<span aria-hidden="true">{counts[filter.key]}</span></button>)}</div><p className="sr-only" aria-live="polite">{visibleActions.length} tindakan ditampilkan</p>{visibleActions.length ? <div className="dashboard-action-list">{visibleActions.map((item) => <ActionRow key={item.id} item={item} />)}</div> : <EmptyState title="Tidak ada tindakan pada kategori ini" detail="Pilih kategori lain untuk melihat antrean." />}</> : <EmptyState title="Tidak ada antrean" detail="Semua keputusan operasional sudah ditangani." />}</section>;
+  return <section className={`panel dashboard-action-panel${displayActions.length ? '' : ' is-empty'}`} aria-labelledby="dashboard-actions-title"><div className="panel-title dashboard-panel-title"><div><span className="eyebrow">Prioritas saya</span><h2 id="dashboard-actions-title">Antrean tindakan</h2><p>Mulai dari item teratas yang dapat Anda putuskan sesuai kewenangan.</p></div><StatusChip value={`${displayActions.length} item`} tone={displayActions.length ? 'warn' : 'ok'} /></div>{displayActions.length ? <><div className="dashboard-action-filters" aria-label="Filter antrean tindakan">{availableFilters.map((filter) => <button key={filter.key} type="button" aria-label={`${filter.label}, ${counts[filter.key]} item`} aria-pressed={effectiveFilter === filter.key} onClick={() => startTransition(() => setActiveFilter(filter.key))}>{filter.label}<span aria-hidden="true">{counts[filter.key]}</span></button>)}</div><p className="sr-only" aria-live="polite">{visibleActions.length} tindakan ditampilkan</p>{visibleActions.length ? <div className="dashboard-action-list">{visibleActions.map((item) => <ActionRow key={item.id} item={item} />)}</div> : <EmptyState title="Tidak ada tindakan pada kategori ini" detail="Pilih kategori lain untuk melihat antrean." />}</> : <EmptyState title="Tidak ada antrean" detail="Semua keputusan operasional sudah ditangani." />}</section>;
 }
 
 function ActionRow({ item }: { item: DashboardActionDisplay }) {
-  return <article className="dashboard-action-row"><span className="dashboard-icon" aria-hidden="true"><DashboardIcon name={item.jenis} /></span><div className="dashboard-action-copy"><strong>{item.typeLabel}</strong><span>{item.summary}</span><div className="dashboard-action-badges"><StatusChip value={item.status} />{item.warning && <StatusChip value={item.warning} tone="warn" />}</div></div><Link className="dashboard-open-link" to={item.route} aria-label={`${item.actionLabel}: ${item.summary}`}><span>Buka</span><span className="dashboard-navigation-icon" aria-hidden="true"><ChevronRightIcon /></span></Link></article>;
+  return <article className="dashboard-action-row"><span className="dashboard-icon" aria-hidden="true"><DashboardIcon name={item.jenis} /></span><div className="dashboard-action-copy"><strong>{item.typeLabel}</strong><span>{item.summary}</span><div className="dashboard-action-badges"><StatusChip value={item.status} />{item.warning && <StatusChip value={item.warning} tone="warn" />}</div></div><Link className="dashboard-open-link" to={item.route} aria-label={`${item.actionLabel}: ${item.summary}`}><span>{item.actionLabel}</span><span className="dashboard-navigation-icon" aria-hidden="true"><ChevronRightIcon /></span></Link></article>;
 }
 
 function BudgetPanel({ days }: { days: DashboardResponse['budgetDays'] }) {
@@ -144,7 +173,7 @@ function RiskGrid({ indicators }: { indicators: DashboardResponse['operationalIn
 
 function OperationalFlowItem({ item, index }: { item: OperationalIndicator; index: number }) {
   const metadata = operationalFlowMetadata[item.key];
-  return <Link className="dashboard-flow-item" to={item.route} aria-label={`${item.value} ${item.label}, buka daftar terfilter`}><span className="dashboard-flow-step" aria-hidden="true">{index + 1}</span><span><strong>{item.label}</strong><small>{metadata.detail}</small></span><b>{item.value}</b><ChevronRightIcon /></Link>;
+  return <Link className="dashboard-flow-item" to={item.route} aria-label={`${item.value} ${item.label}, buka daftar terfilter`}><span className="dashboard-flow-step" aria-hidden="true">{index + 1}</span><span><strong>{item.label}</strong><small aria-hidden="true">{metadata.detail}</small></span><b>{item.value}</b><ChevronRightIcon /></Link>;
 }
 
 function OperationalIssueItem({ item, indicators }: { item: OperationalIndicator; indicators: OperationalIndicator[] }) {
@@ -154,7 +183,7 @@ function OperationalIssueItem({ item, indicators }: { item: OperationalIndicator
   const detail = item.key === 'overdueClaims' && openClaims ? `${item.value} dari ${openClaims.value} klaim terbuka telah lewat tenggat`
     : item.key === 'openClaims' && overdueClaims ? `${overdueClaims.value} dari ${item.value} klaim telah lewat tenggat`
       : metadata.detail;
-  return <Link className={`dashboard-issue-item severity-${metadata.severity}`} to={item.route} aria-label={`${item.value} ${item.label}, buka daftar terfilter`}><span className="dashboard-issue-marker" aria-hidden="true"/><span><strong>{item.label}</strong><small>{detail}</small></span><b>{item.value}</b><ChevronRightIcon /></Link>;
+  return <Link className={`dashboard-issue-item severity-${metadata.severity}`} to={item.route} aria-label={`${item.value} ${item.label}, buka daftar terfilter`}><span className="dashboard-issue-marker" aria-hidden="true"/><span><strong>{item.label}</strong><small aria-hidden="true">{detail}</small></span><b>{item.value}</b><ChevronRightIcon /></Link>;
 }
 
 function issueMetadata(item: OperationalIndicator) {
@@ -187,6 +216,23 @@ function AttentionIcon() {
 
 function CalendarIcon() {
   return <svg viewBox="0 0 24 24"><path d="M6 3v3M18 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/><path d="M8 13h3v3H8z"/></svg>;
+}
+
+function ReadinessIcon({ tone }: { tone: 'ok' | 'warn' | 'bad' | 'info' }) {
+  if (tone === 'ok') return <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>;
+  if (tone === 'info') return <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>;
+  return <svg viewBox="0 0 24 24"><path d="M12 3 3 20h18L12 3Z"/><path d="M12 9v5M12 17h.01"/></svg>;
+}
+
+function dashboardSummary(data?: DashboardResponse) {
+  if (!data) return { label: 'Menyiapkan ringkasan', detail: 'Mengambil data operasional terbaru', tone: 'info' as const, actions: '—', exceptions: '—', notifications: '—' };
+  const actions = data.actionQueue.map(normalizeAction).filter((item) => item !== null).length;
+  const activeIssues = data.operationalIndicators.filter((item) => !operationalFlowMetadata[item.key] && item.value > 0);
+  const exceptions = activeIssues.length;
+  const blocking = activeIssues.some((item) => issueMetadata(item).severity === 'blocking');
+  if (blocking) return { label: 'Ada yang lewat tenggat', detail: 'Prioritaskan exception yang menghambat operasi', tone: 'bad' as const, actions, exceptions, notifications: data.notificationCount };
+  if (actions || exceptions) return { label: 'Perlu perhatian', detail: 'Tindakan prioritas siap untuk ditinjau', tone: 'warn' as const, actions, exceptions, notifications: data.notificationCount };
+  return { label: 'Operasi terkendali', detail: 'Tidak ada exception atau keputusan tertunda', tone: 'ok' as const, actions, exceptions, notifications: data.notificationCount };
 }
 
 function normalizeAction(item: DashboardAction): DashboardActionDisplay | null {

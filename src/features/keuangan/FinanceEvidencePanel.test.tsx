@@ -69,7 +69,7 @@ describe('FinanceEvidenceDialog selector sumber', () => {
     renderDialog();
     const dialog = await selectSourceKind('SUPPLIER');
     fireEvent.click(await within(dialog).findByRole('button', { name: 'Coba lagi' }));
-    expect(await within(dialog).findByRole('option', { name: /PT Pangan Sintetis/ })).toBeVisible();
+    expect(await within(dialog).findByRole('option', { name: /PT Pangan Sintetis/, hidden: true })).toBeInTheDocument();
     expect(attempts).toBe(2);
   });
 
@@ -81,15 +81,15 @@ describe('FinanceEvidenceDialog selector sumber', () => {
     });
     renderDialog();
     const dialog = await selectSourceKind('SUPPLIER');
-    await within(dialog).findByRole('option', { name: 'PT Pangan Sintetis' });
+    await within(dialog).findByRole('option', { name: 'PT Pangan Sintetis', hidden: true });
     fireEvent.change(within(dialog).getByLabelText('Cari sumber resmi'), { target: { value: 'Pangan' } });
     await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).includes('sourceKind=SUPPLIER') && String(url).includes('q=Pangan'))).toBe(true));
-    await within(dialog).findByRole('option', { name: 'PT Pangan Sintetis' });
+    await within(dialog).findByRole('option', { name: 'PT Pangan Sintetis', hidden: true });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Halaman berikutnya' }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).includes('sourceKind=SUPPLIER') && String(url).includes('offset=10') && String(url).includes('q=Pangan'))).toBe(true));
     fireEvent.change(within(dialog).getByLabelText('Jenis sumber resmi *'), { target: { value: 'CASH_SOURCE' } });
     expect(within(dialog).getByLabelText('Cari sumber resmi')).toHaveValue('');
     await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).includes('sourceKind=CASH_SOURCE') && String(url).includes('offset=0') && !String(url).includes('&q='))).toBe(true));
-    expect(await within(dialog).findByRole('option', { name: 'BANK_DEMO — Bank Sintetis' })).toBeVisible();
+    expect(await within(dialog).findByRole('option', { name: 'BANK_DEMO — Bank Sintetis', hidden: true })).toBeInTheDocument();
   });
 });

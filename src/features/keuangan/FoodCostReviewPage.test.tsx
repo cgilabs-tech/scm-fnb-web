@@ -8,16 +8,18 @@ import { FoodCostReviewPage } from './FoodCostReviewPage';
 const reviewId = '10000000-0000-4000-8000-000000000001';
 const proposal: FoodCostProposal = {
   id: '20000000-0000-4000-8000-000000000001', version: 2, status: 'DISETUJUI_FINANCE', snapshotKalkulasiId: '30000000-0000-4000-8000-000000000001', snapshotKalkulasiVersi: 1,
-  jadwalMenuId: '40000000-0000-4000-8000-000000000001', jadwalMenuVersi: 1, tanggalLayanan: '2099-08-03', totalUsulanExactRupiah: '1000.000000',
+  jadwalMenuId: '40000000-0000-4000-8000-000000000001', jadwalMenuVersi: 1, tanggalLayanan: '2099-08-03',
+  totalBahanUtamaUsulanExactRupiah: '1000.000000', bumbuPersen: '5', biayaBumbuUsulanExactRupiah: '50.000000', totalUsulanExactRupiah: '1050.000000', jumlahPorsiTotal: 10, foodCostUsulanPerPorsiExactRupiah: '105.000000',
   statusProposal: 'DIAJUKAN_KE_FINANCE', statusReview: 'DISETUJUI_FINANCE', aktif: true, dibuatOleh: 'pg', dibuatOlehNama: 'Ahli Gizi Sintetis', dibuatPada: '2099-08-01T00:00:00Z',
   items: [{ bahanId: '50000000-0000-4000-8000-000000000001', bahanVersi: 1, bahanNama: 'Beras sintetis', kebutuhanKotorGram: '50.000', kebutuhanBufferGram: '0.000', kebutuhanDenganBufferGram: '50.000', hargaUsulanRupiah: '20000', satuanHarga: 'kg', gramPerSatuan: '1000', sumberHarga: 'Pemasok sintetis', biayaUsulanExactRupiah: '1000.000000' }],
-  reviewTerbaru: { id: reviewId, version: 1, status: 'DISETUJUI_FINANCE', proposalId: '20000000-0000-4000-8000-000000000001', totalUsulanExactRupiah: '1000.000000', totalDisetujuiExactRupiah: '1000.000000', selisihTotalExactRupiah: '0.000000', direviewOleh: 'pk', direviewOlehNama: 'Finance Sintetis', direviewPada: '2099-08-02T00:00:00Z', items: [] },
+  reviewTerbaru: { id: reviewId, version: 1, status: 'DISETUJUI_FINANCE', proposalId: '20000000-0000-4000-8000-000000000001', totalUsulanExactRupiah: '1050.000000', jumlahPorsiTotal: 10, foodCostDisetujuiPerPorsiExactRupiah: '105.000000', totalBahanUtamaDisetujuiExactRupiah: '1000.000000', biayaBumbuDisetujuiExactRupiah: '50.000000', totalDisetujuiExactRupiah: '1050.000000', selisihTotalExactRupiah: '0.000000', statusPagu: 'DALAM_PAGU', paguTotalRupiah: '15000', direviewOleh: 'pk', direviewOlehNama: 'Finance Sintetis', direviewPada: '2099-08-02T00:00:00Z', items: [] },
 };
 const publication: FoodCostPublication = {
   id: '60000000-0000-4000-8000-000000000001', reviewId, proposalId: proposal.id, tanggalLayanan: proposal.tanggalLayanan, awalMinggu: proposal.tanggalLayanan,
   sourceFingerprint: 'a'.repeat(64), publishedBy: 'pk', publishedAt: '2099-08-02T00:00:00Z', procurement: { status: 'DIPUBLIKASIKAN', jumlahBahan: 1 },
   rabFinal: { status: 'DIBLOKIR_PEMBULATAN', exactTotalRupiah: '1000.000000', realRupiah: null, roundedRupiah: null, roundingDifferenceRupiah: null, roundingRuleId: null, roundingRuleVersion: null },
 };
+const pendingProposal: FoodCostProposal = { ...proposal, status: 'MENUNGGU_REVIEW', statusReview: 'MENUNGGU_REVIEW', reviewTerbaru: null };
 function response(body: unknown, status = 200) { return Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })); }
 function client() { return new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } }); }
 
@@ -38,10 +40,39 @@ describe('FoodCostReviewPage publication', () => {
     render(<QueryClientProvider client={client()}><FoodCostReviewPage /></QueryClientProvider>);
 
     expect(await screen.findByText(/Kebutuhan pengadaan: Dipublikasikan \(1 bahan\)/)).toBeVisible();
+    expect(screen.getByText('Bahan utama disetujui')).toBeVisible();
+    expect(screen.getByText('Biaya bumbu (5%)')).toBeVisible();
+    expect(screen.getByText('Total paket disetujui')).toBeVisible();
+    expect(screen.getByText('Food Cost usulan per porsi')).toBeVisible();
+    expect(screen.getByText('Food Cost disetujui per porsi')).toBeVisible();
+    expect(screen.getAllByText('Rp 105')).toHaveLength(2);
+    expect(screen.getByText('Dalam pagu')).toBeVisible();
+    expect(screen.getByText(/Biaya bumbu tidak menjadi item PO/)).toBeVisible();
     expect(screen.getByText(/RAB: Terblokir karena aturan pembulatan/)).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Unduh PDF' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Bangun RAB final' }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) => String(url).endsWith('/bangun-rab-final') && init?.method === 'POST')).toBe(true));
     expect(await screen.findByText('DITOLAK: aturan pembulatan belum tersedia')).toBeVisible();
+  });
+
+  it('tidak memilih keputusan bahan secara otomatis', async () => {
+    useSession.getState().setSession('token', { id: 'pk', name: 'Finance', username: 'pk', role: 'PK', permissions: { foodCostReview: ['V', 'K'] } });
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes('/keuangan/review-food-cost?')) return response({ items: [pendingProposal], total: 1, limit: 50, offset: 0 });
+      if (url.endsWith(`/keuangan/review-food-cost/${pendingProposal.id}`)) return response(pendingProposal);
+      if (url.includes('/keuangan/mapping-het?')) return response({ items: [], total: 0, limit: 50, offset: 0 });
+      if (url.includes('/keuangan/food-cost-publikasi?')) return response({ items: [], total: 0, limit: 50, offset: 0 });
+      throw new Error(`Request test tidak dikenali: ${url}`);
+    });
+    render(<QueryClientProvider client={client()}><FoodCostReviewPage /></QueryClientProvider>);
+
+    const decision = await screen.findByLabelText('Keputusan Beras sintetis');
+    expect(decision).toHaveValue('');
+    expect(screen.getByText('0 dari 1 bahan diperiksa')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Simpan review Finance' })).toBeDisabled();
+    fireEvent.change(decision, { target: { value: 'DISETUJUI_SESUAI_USULAN' } });
+    expect(screen.getByText('1 dari 1 bahan diperiksa')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Simpan review Finance' })).toBeEnabled();
   });
 });

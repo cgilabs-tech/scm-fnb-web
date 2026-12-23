@@ -7,7 +7,7 @@ import type {
   MenuNutritionValue,
 } from '../lib/contract';
 
-const primaryNutrients = [
+export const primaryNutrients = [
   ['energiKkal', 'Energi', 'kkal'],
   ['proteinG', 'Protein', 'g'],
   ['lemakG', 'Lemak', 'g'],
@@ -23,19 +23,19 @@ export function decimalValue(value: string): string {
 }
 
 function nutrientValue(value: MenuNutritionValue | undefined): string {
-  return !value?.complete || value.value == null ? '-' : decimalValue(value.value);
+  return value?.value == null ? '-' : decimalValue(value.value);
 }
 
-function targetValue(value: MenuNutritionTargetValue | undefined): string {
-  if (!value?.complete) return '-';
+function targetValue(value: MenuNutritionTargetValue | undefined, unavailable = false): string {
+  if (!value?.complete) return unavailable ? 'Target belum tersedia' : 'Tidak ditetapkan';
   if (value.min !== null && value.max !== null) return value.min === value.max ? decimalValue(value.min) : `${decimalValue(value.min)}–${decimalValue(value.max)}`;
   if (value.min !== null) return `≥ ${decimalValue(value.min)}`;
   if (value.max !== null) return `≤ ${decimalValue(value.max)}`;
   return '-';
 }
 
-function fulfillmentValue(value: MenuNutritionFulfillmentValue | undefined): string {
-  if (!value?.complete) return '-';
+function fulfillmentValue(value: MenuNutritionFulfillmentValue | undefined, unavailable = false): string {
+  if (!value?.complete) return unavailable ? 'Target belum tersedia' : 'Tidak dinilai';
   if (value.terhadapMinimumPersen !== null && value.terhadapMaksimumPersen !== null) {
     const lower = decimalValue(value.terhadapMaksimumPersen);
     const upper = decimalValue(value.terhadapMinimumPersen);
@@ -74,18 +74,28 @@ function comparisonForProfile(comparisons: MenuCalculationNutritionComparison[] 
   ) || comparison.kode === profile.kode);
 }
 
+function effectiveNutritionValue(comparisons: MenuCalculationNutritionComparison[] | undefined, profile: SheetProfile, key: string) {
+  return comparisonForProfile(comparisons, profile)?.kandunganGizi[key] ?? profile.kandunganGizi[key];
+}
+
 export function MenuNutritionSheet({
   title,
   profiles,
   ingredients,
   comparisons,
   label = 'Nilai gizi menu per bahan dan porsi',
+  editable = false,
+  drafts = {},
+  onDraftChange,
 }: {
   title: string;
   profiles: SheetProfile[];
   ingredients: MenuNutritionIngredient[];
   comparisons?: MenuCalculationNutritionComparison[];
   label?: string;
+  editable?: boolean;
+  drafts?: Record<string, string>;
+  onDraftChange?: (ingredient: MenuNutritionIngredient, profile: SheetProfile, component: string, value: string, baseline: string | null) => void;
 }) {
   const orderedProfiles = [...profiles].sort((left, right) => {
     const order = (code: string) => code === 'KECIL' ? 0 : code === 'BESAR' ? 1 : 2;
@@ -114,14 +124,22 @@ export function MenuNutritionSheet({
               <td>{ingredient.bahanNama}</td>
               {orderedProfiles.map((profile) => { const portion = ingredientPortion(ingredient, profile); return <td key={`weight-${profile.profilPorsiId ?? profile.kode}`}>{portion?.gramBersih ? decimalValue(portion.gramBersih) : '-'}</td>; })}
               {orderedProfiles.map((profile) => { const portion = ingredientPortion(ingredient, profile); return <td key={`exchange-${profile.profilPorsiId ?? profile.kode}`}>{portion?.satuanPenukar || '-'}</td>; })}
-              {orderedProfiles.flatMap((profile) => { const portion = ingredientPortion(ingredient, profile); return primaryNutrients.map(([key]) => <td className={!portion?.kandunganGizi[key]?.complete ? 'incomplete' : undefined} key={`${profile.profilPorsiId ?? profile.kode}-${key}`}>{nutrientValue(portion?.kandunganGizi[key])}</td>); })}
+              {orderedProfiles.flatMap((profile) => { const portion = ingredientPortion(ingredient, profile); return primaryNutrients.map(([key, name, unit]) => {
+                const value = portion?.kandunganGizi[key];
+                const draftKey = `${ingredient.urutan}::${ingredient.bahanId}::${profile.profilPorsiId ?? profile.kode}::${key}`;
+                const change = editable && profile.profilPorsiId ? onDraftChange : undefined;
+                return <td className={`${!value?.complete ? 'incomplete ' : ''}${value?.source === 'PENYESUAIAN_MENU' ? 'menu-adjusted-nutrition' : ''}`.trim() || undefined} key={draftKey}>{change ? <label className="nutrition-ingredient-field"><span className="sr-only">{name} {ingredient.bahanNama} {profile.nama}</span><input aria-label={`${name} ${ingredient.bahanNama} ${profile.nama}`} inputMode="decimal" pattern="\d+(\.\d+)?" min="0" value={drafts[draftKey] ?? value?.value ?? ''} placeholder="-" onChange={(event) => change(ingredient, profile, key, event.target.value, value?.value ?? null)} /><small>{unit}</small></label> : nutrientValue(value)}{value?.source === 'PENYESUAIAN_MENU' && <small>Penyesuaian menu</small>}</td>;
+              }); })}
             </tr>;
           })}
         </tbody>
         <tfoot>
-          <tr><th aria-hidden="true" /><th colSpan={summarySpan - 1}>Total Zat Gizi</th>{orderedProfiles.flatMap((profile) => primaryNutrients.map(([key]) => { const comparison = comparisonForProfile(comparisons, profile); return <td key={`${profile.profilPorsiId ?? profile.kode}-${key}`}>{nutrientValue(comparison?.kandunganGizi[key] ?? profile.kandunganGizi[key])}</td>; }))}</tr>
-          <tr><th aria-hidden="true" /><th colSpan={summarySpan - 1}>Kebutuhan zat gizi</th>{orderedProfiles.flatMap((profile) => primaryNutrients.map(([key]) => <td key={`${profile.profilPorsiId ?? profile.kode}-${key}`}>{targetValue(comparisonForProfile(comparisons, profile)?.kebutuhanGizi[key])}</td>))}</tr>
-          <tr className="nutrition-fulfillment-row"><th aria-hidden="true" /><th colSpan={summarySpan - 1}>% Pemenuhan zat gizi</th>{orderedProfiles.flatMap((profile) => primaryNutrients.map(([key]) => <td key={`${profile.profilPorsiId ?? profile.kode}-${key}`}>{fulfillmentValue(comparisonForProfile(comparisons, profile)?.pemenuhanGizi[key])}</td>))}</tr>
+          <tr className="nutrition-total-row"><th aria-hidden="true" /><th colSpan={summarySpan - 1}>Total gizi menu</th>{orderedProfiles.flatMap((profile) => primaryNutrients.map(([key]) => {
+            const value = effectiveNutritionValue(comparisons, profile, key);
+            return <td className={value?.source === 'PENYESUAIAN_MENU' ? 'menu-adjusted-nutrition' : undefined} title={value?.source === 'PENYESUAIAN_MENU' ? 'Dihitung otomatis dari nilai gizi bahan yang disesuaikan' : undefined} key={`${profile.profilPorsiId ?? profile.kode}-${key}`}>{nutrientValue(value)}{value?.value != null && !value.complete && <small>Data sebagian</small>}{value?.source === 'PENYESUAIAN_MENU' && <small>Dihitung dari bahan</small>}</td>;
+          }))}</tr>
+          <tr><th aria-hidden="true" /><th colSpan={summarySpan - 1}>Kebutuhan zat gizi</th>{orderedProfiles.flatMap((profile) => primaryNutrients.map(([key]) => { const comparison = comparisonForProfile(comparisons, profile); return <td key={`${profile.profilPorsiId ?? profile.kode}-${key}`}>{targetValue(comparison?.kebutuhanGizi[key], comparison?.targetGiziStatus === 'BELUM_LENGKAP')}</td>; }))}</tr>
+          <tr className="nutrition-fulfillment-row"><th aria-hidden="true" /><th colSpan={summarySpan - 1}>% Pemenuhan zat gizi</th>{orderedProfiles.flatMap((profile) => primaryNutrients.map(([key]) => { const comparison = comparisonForProfile(comparisons, profile); return <td key={`${profile.profilPorsiId ?? profile.kode}-${key}`}>{fulfillmentValue(comparison?.pemenuhanGizi[key], comparison?.targetGiziStatus === 'BELUM_LENGKAP')}</td>; }))}</tr>
         </tfoot>
       </table>
     </div>

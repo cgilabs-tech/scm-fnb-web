@@ -9,7 +9,8 @@ import { AppShell } from './AppShell';
 const { logout } = vi.hoisted(() => ({ logout: vi.fn() }));
 vi.mock('../lib/api', async (importOriginal) => {
   const original = await importOriginal<typeof import('../lib/api')>();
-  return { ...original, apiRequest: vi.fn().mockResolvedValue({ belumDibaca: 0 }), authApi: { ...original.authApi, logout } };
+  const navigation = { revision: 1, landingRouteKey: 'dashboard', items: [{ key: 'dashboard', label: 'Dashboard', routeKey: 'dashboard', iconKey: 'dashboard', placement: 'MAIN', sortOrder: 10, children: [] }] };
+  return { ...original, apiRequest: vi.fn().mockResolvedValue({ belumDibaca: 0 }), authApi: { ...original.authApi, logout, navigation: vi.fn().mockResolvedValue(navigation) } };
 });
 
 describe('AppShell mobile navigation', () => {
@@ -59,7 +60,7 @@ describe('AppShell mobile navigation', () => {
     const user = userEvent.setup();
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><Routes><Route path="/login" element={<h1>Masuk kembali</h1>} /><Route element={<AppShell />}><Route index element={<h1>Konten</h1>} /></Route></Routes></MemoryRouter></QueryClientProvider>);
 
-    const account = screen.getByRole('button', { name: 'Buka menu akun Kepala SCM' });
+    const account = screen.getByRole('button', { name: 'Kepala SCM Kepala SPPG' });
     expect(account).toHaveAttribute('aria-expanded', 'false');
     await user.click(account);
     expect(account).toHaveAttribute('aria-expanded', 'true');
@@ -75,7 +76,7 @@ describe('AppShell mobile navigation', () => {
   it('menu akun dapat ditutup dengan Escape dan mengembalikan focus', async () => {
     const user = userEvent.setup();
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><Routes><Route element={<AppShell />}><Route index element={<h1>Konten</h1>} /></Route></Routes></MemoryRouter></QueryClientProvider>);
-    const account = screen.getByRole('button', { name: 'Buka menu akun Kepala SCM' });
+    const account = screen.getByRole('button', { name: 'Kepala SCM Kepala SPPG' });
 
     await user.click(account);
     expect(screen.getByRole('dialog', { name: 'Menu akun' })).toBeInTheDocument();

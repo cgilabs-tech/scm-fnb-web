@@ -1,3 +1,4 @@
+import { SearchableSelect } from '../../shared/ui/SearchableSelect';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useDeferredValue, useState } from 'react';
 import { auditApi, errorMessage } from '../../lib/api';
@@ -46,7 +47,7 @@ export function AuditPage() {
     <section className="panel">
       <div className="audit-filters">
         <label className="field"><span>Pencarian</span><input aria-label="Cari audit" placeholder="Pengguna, aksi, entitas, alasan..." value={search} onChange={(event) => { setSearch(event.target.value); resetPage(); }} /></label>
-        <label className="field"><span>Modul</span><select aria-label="Filter modul" value={modul} onChange={(event) => { setModul(event.target.value); resetPage(); }}>{modules.map((item) => <option key={item} value={item}>{item ? humanize(item) : 'Semua modul'}</option>)}</select></label>
+        <label className="field"><span>Modul</span><SearchableSelect aria-label="Filter modul" value={modul} onChange={(event) => { setModul(event.target.value); resetPage(); }}>{modules.map((item) => <option key={item} value={item}>{item ? humanize(item) : 'Semua modul'}</option>)}</SearchableSelect></label>
         <label className="field"><span>Aksi</span><input aria-label="Filter aksi" placeholder="Contoh: SETUJUI" value={aksi} onChange={(event) => { setAksi(event.target.value); resetPage(); }} /></label>
         <label className="field"><span>Dari tanggal</span><input aria-label="Dari tanggal" type="date" value={dari} onChange={(event) => { setDari(event.target.value); resetPage(); }} /></label>
         <label className="field"><span>Sampai tanggal</span><input aria-label="Sampai tanggal" type="date" value={sampai} onChange={(event) => { setSampai(event.target.value); resetPage(); }} /></label>

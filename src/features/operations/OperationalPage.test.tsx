@@ -8,11 +8,11 @@ import { useSession } from '../../lib/session';
 import { OperationalPage } from './OperationalPage';
 import { screens, type ScreenConfig } from './registry';
 
-const { detail, list, syncHet } = vi.hoisted(() => ({ detail: vi.fn(), list: vi.fn(), syncHet: vi.fn() }));
+const { activeForIngredient, bddSave, detail, list, syncHet } = vi.hoisted(() => ({ activeForIngredient: vi.fn(), bddSave: vi.fn(), detail: vi.fn(), list: vi.fn(), syncHet: vi.fn() }));
 
 vi.mock('../../lib/api', async (importOriginal) => {
   const original = await importOriginal<typeof import('../../lib/api')>();
-  return { ...original, resourceApi: { ...original.resourceApi, detail, list }, hetApi: { sync: syncHet } };
+  return { ...original, resourceApi: { ...original.resourceApi, detail, list }, hetApi: { sync: syncHet }, bddOperationalApi: { activeForIngredient, save: bddSave } };
 });
 
 const permissions = {
@@ -40,6 +40,9 @@ describe('OperationalPage row actions', () => {
     detail.mockResolvedValue({ id: 'recipient-1', kelompok: 'SMP', status: 'AKTIF', version: 1 });
     syncHet.mockReset();
     syncHet.mockResolvedValue({ runId: 'run-1', status: 'BERHASIL', sudahDiproses: false, periodeSumber: '15 OKTOBER 2026', berlakuDari: '2026-10-15', jumlahDitemukan: 80, jumlahDipublikasikan: 80, jumlahTidakBerubah: 0 });
+    activeForIngredient.mockReset();
+    activeForIngredient.mockResolvedValue(null);
+    bddSave.mockReset();
     useSession.setState({ accessToken: 'token', user: { id: 'pg', name: 'PG', username: 'pg', role: 'PG', permissions } });
   });
 
@@ -161,6 +164,33 @@ describe('OperationalPage row actions', () => {
       expect(params.get('overdue')).toBe('true');
       expect(params.has('tidakDikenal')).toBe(false);
     });
+    expect(screen.getByLabelText('Filter aktif')).toHaveTextContent('Status: Menunggu Penggantian');
+    expect(screen.getByLabelText('Filter aktif')).toHaveTextContent('Lewat tenggat: Ya');
+  });
+  it('menyediakan master pagu efektif per profil porsi', () => {
+    const budgetCap = screens.find((candidate) => candidate.key === 'pagu-porsi')!;
+    expect(budgetCap.path).toBe('/master/pagu-porsi');
+    expect(budgetCap.endpoint).toBe('/master/pagu-porsi');
+    expect(budgetCap.recordMutation).toBe('VERSION');
+    expect(budgetCap.fields).toEqual(expect.arrayContaining([
+      expect.objectContaining({ key: 'profilPorsiId', lockOnEdit: true }),
+      expect.objectContaining({ key: 'paguRupiah', type: 'money', required: true }),
+      expect.objectContaining({ key: 'berlakuDari', type: 'date', required: true }),
+    ]));
+  });
+  it('mengelola kandungan gizi dan BDD operasional dari baris Bahan Pokok', async () => {
+    const ingredientScreen = screens.find((candidate) => candidate.key === 'bahan')!;
+    list.mockResolvedValueOnce({ items: [{ id: 'ingredient-1', kodeInternal: 'BHN-001', nama: 'Beras', bddPersen: '80', kelengkapanGizi: 'LENGKAP', sumberGizi: 'TKPI', version: 2 }], total: 1, limit: 10, offset: 0 });
+    const user = userEvent.setup();
+    renderPage(ingredientScreen);
+
+    await user.click(await screen.findByRole('button', { name: 'Buka aksi untuk Beras' }));
+
+    expect(screen.getByRole('menuitem', { name: 'Ubah bahan dan kandungan gizi' })).toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', { name: 'Atur BDD operasional' }));
+    expect(await screen.findByRole('heading', { name: 'Ubah BDD Beras' })).toBeVisible();
+    expect(screen.getByLabelText('BDD operasional baru (%)')).toHaveValue('80');
+    expect(activeForIngredient).toHaveBeenCalledWith('ingredient-1', expect.any(AbortSignal));
   });
 
   it('membuka detail record dari parameter URL dashboard', async () => {

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiBlobRequest, apiRequest, errorMessage, financeEvidenceApi, hetApi, parseApiError, protectedIdentityApi, resourceApi } from './api';
+import { ApiError, apiBlobRequest, apiRequest, errorMessage, financeEvidenceApi, hetApi, parseApiError, protectedIdentityApi, resourceApi, restoreSession } from './api';
 import { useSession } from './session';
 
 describe('API errors', () => {
@@ -26,6 +26,17 @@ describe('API errors', () => {
     expect(headers.get('Authorization')).toBe('Bearer access-1');
     expect(headers.get('Idempotency-Key')).toBe('idem-1');
     expect(headers.get('If-Match')).toBe('4');
+  });
+
+  it('memulihkan sesi setelah refresh halaman melalui cookie HttpOnly', async () => {
+    const user = { id: 'u1', name: 'User', username: 'user', role: 'KS' };
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ accessToken: 'access-restored', user }), { status: 201, headers: { 'Content-Type': 'application/json' } }));
+
+    await expect(restoreSession()).resolves.toBe('access-restored');
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/auth/refresh', expect.objectContaining({ method: 'POST', credentials: 'include', body: '{}' }));
+    expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get('Content-Type')).toBe('application/json');
+    expect(useSession.getState()).toMatchObject({ accessToken: 'access-restored', user });
   });
 
   it('wraps generic record creates while preserving direct specialized contracts', async () => {

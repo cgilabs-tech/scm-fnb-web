@@ -4,28 +4,16 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { apiRequest, authApi } from "../lib/api";
 import {
   canView,
-  canViewAny,
-  financeFoundationPermissions,
   roleLabel,
 } from "../lib/permissions";
 import { queryClient, queryKeys } from "../lib/query-client";
 import { useSession } from "../lib/session";
 import { screens } from "../features/operations/registry";
+import type { NavigationItem } from "../lib/contract";
 import { useSystemStatus, type SystemStatus } from "../shared/useSystemStatus";
 import { RouteContentFallback } from "../shared/RouteLoading";
+import { navigationPath } from "./navigation-routes";
 
-const groups = [
-  "Master data",
-  "Akses (RBAC)",
-  "Perencanaan",
-  "Pengadaan",
-  "Gudang",
-  "Produksi",
-  "Distribusi",
-  "Keuangan",
-  "Monitoring",
-  "Pengaturan",
-];
 type NavIconName =
   | "dashboard"
   | "database"
@@ -41,18 +29,15 @@ type NavIconName =
   | "notification"
   | "field"
   | "logout";
-const groupIcons: Record<string, NavIconName> = {
-  "Master data": "database",
-  "Akses (RBAC)": "access",
-  Perencanaan: "planning",
-  Pengadaan: "procurement",
-  Gudang: "warehouse",
-  Produksi: "production",
-  Distribusi: "distribution",
-  Keuangan: "finance",
-  Monitoring: "monitoring",
-  Pengaturan: "settings",
-};
+const navIconNames = new Set<NavIconName>(['dashboard', 'database', 'access', 'planning', 'procurement', 'warehouse', 'production', 'distribution', 'finance', 'monitoring', 'settings', 'notification', 'field', 'logout']);
+
+function navIcon(name?: string): NavIconName {
+  return name && navIconNames.has(name as NavIconName) ? name as NavIconName : 'dashboard';
+}
+
+function flattenNavigation(items: NavigationItem[]): NavigationItem[] {
+  return items.flatMap((item) => [item, ...flattenNavigation(item.children)]);
+}
 
 export function AppShell() {
   const user = useSession((state) => state.user)!;
@@ -86,8 +71,15 @@ export function AppShell() {
       ),
     enabled: canOpenDashboard,
   });
+  const navigation = useQuery({
+    queryKey: queryKeys.navigation,
+    queryFn: ({ signal }) => authApi.navigation(signal),
+  });
+  const navigationItems = navigation.data?.items ?? [];
+  const flatNavigation = flattenNavigation(navigationItems);
+  const activeNavigation = flatNavigation.find((item) => navigationPath(item.routeKey) === location.pathname);
   const active =
-    location.pathname === "/"
+    activeNavigation?.label ?? (location.pathname === "/"
       ? "Dashboard"
       : (screens.find((screen) => screen.path === location.pathname)?.title ??
         {
@@ -112,7 +104,7 @@ export function AppShell() {
           "/monitoring/laporan": "Laporan operasional",
           "/monitoring/pemasok": "Evaluasi pemasok",
         }[location.pathname] ??
-        "SCM");
+        "SCM"));
 
   useEffect(() => {
     const media = window.matchMedia?.("(max-width: 820px)");
@@ -197,11 +189,16 @@ export function AppShell() {
       >
         <div className="sidebar-brand">
           <div className="brand-symbol" aria-hidden="true">
-            <span>SC</span>
+            <svg viewBox="0 0 32 32" focusable="false">
+              <rect x="5" y="5" width="9" height="9" rx="2.5" />
+              <rect x="18" y="5" width="9" height="9" rx="2.5" />
+              <rect x="5" y="18" width="9" height="9" rx="2.5" />
+              <path d="M18 22.5h9M22.5 18v9" />
+            </svg>
           </div>
           <div className="brand-copy">
-            <strong>SCM</strong>
-            <small>Operasional Dapur</small>
+            <strong>SCM SPPG</strong>
+            <small>Rantai pasok dapur</small>
           </div>
           <button
             className="collapse-button"
@@ -220,178 +217,37 @@ export function AppShell() {
           </div>
         </div>
         <nav className="sidebar-nav" aria-label="Navigasi utama">
-          {canView("dashboard", user.permissions) && (
-            <NavLink
-              end
-              to="/"
-              className="nav-dashboard"
-              title="Dashboard"
-              onClick={() => setMobileOpen(false)}
-            >
-              <span className="nav-mark" aria-hidden="true">
-                <NavIcon name="dashboard" />
-              </span>
-              <span>Dashboard</span>
-            </NavLink>
-          )}
-          {groups.map((group) => {
-            const custom =
-              group === "Akses (RBAC)"
-                ? [
-                    {
-                      title: "Matriks hak akses",
-                      path: "/akses",
-                      permission: "users" as const,
-                    },
-                  ]
-                : group === "Perencanaan"
-                  ? [
-                      {
-                        title: "Kalkulasi Menu",
-                        path: "/perencanaan/kalkulasi-menu",
-                        permission: "menu" as const,
-                      },
-                    ]
-                  : group === "Gudang"
-                    ? [
-                        {
-                          title: "Stok opname",
-                          path: "/gudang/stok-opname",
-                          permission: "stockOpname" as const,
-                        },
-                      ]
-                    : group === "Keuangan"
-                      ? [
-                          {
-                            title: "Absensi harian",
-                            path: "/keuangan/absensi",
-                            permission: "attendance" as const,
-                          },
-                          {
-                            title: "Pemetaan Bahan–HET",
-                            path: "/keuangan/mapping-het",
-                            permission: "mappingHet" as const,
-                          },
-                          {
-                            title: "Pemeriksaan biaya menu",
-                            path: "/keuangan/review-food-cost",
-                            permission: "foodCostReview" as const,
-                          },
-                          {
-                            title: "Kategori pengeluaran",
-                            path: "/keuangan/kategori-pengeluaran",
-                            permission: "expenseCategory" as const,
-                          },
-                          {
-                            title: "Penerimaan dana",
-                            path: "/keuangan/top-up",
-                            permission: "financeTopUp" as const,
-                          },
-                          {
-                            title: "Pembayaran kewajiban",
-                            path: "/keuangan/payment",
-                            permission: "financePayment" as const,
-                          },
-                          {
-                            title: "Penggajian",
-                            path: "/keuangan/payroll",
-                            permission: "payroll" as const,
-                          },
-                        ]
-                      : group === "Monitoring"
-                        ? [
-                            {
-                              title: "Kesiapan operasional",
-                              path: "/monitoring/kesiapan",
-                              permission: "dashboard" as const,
-                            },
-                            {
-                              title: "Notifikasi",
-                              path: "/monitoring/notifikasi",
-                              permission: "dashboard" as const,
-                            },
-                            {
-                              title: "Kualitas data",
-                              path: "/monitoring/kualitas-data",
-                              permission: "dashboard" as const,
-                            },
-                            {
-                              title: "Stok & FEFO",
-                              path: "/monitoring/stok",
-                              permission: "dashboard" as const,
-                            },
-                            {
-                              title: "Penutupan hari",
-                              path: "/monitoring/tutup-hari",
-                              permission: "dashboard" as const,
-                            },
-                            {
-                              title: "Laporan operasional",
-                              path: "/monitoring/laporan",
-                              permission: "dashboard" as const,
-                            },
-                            {
-                              title: "Evaluasi pemasok",
-                              path: "/monitoring/pemasok",
-                              permission: "dashboard" as const,
-                            },
-                          ]
-                        : group === "Pengaturan"
-                          ? [
-                              {
-                                title: "Daftar pengguna",
-                                path: "/pengaturan/pengguna",
-                                permission: "users" as const,
-                              },
-                              {
-                                title: "Pusat audit",
-                                path: "/pengaturan/audit",
-                                permission: "audit" as const,
-                              },
-                            ]
-                          : [];
-            const financeFoundation =
-              group === "Keuangan" &&
-              canViewAny(financeFoundationPermissions, user.permissions)
-                ? [{ title: "Pengaturan Keuangan", path: "/keuangan/fondasi" }]
-                : [];
-            const entries = [
-              ...financeFoundation,
-              ...custom.filter((item) =>
-                canView(item.permission, user.permissions),
-              ),
-              ...screens.filter(
-                (screen) =>
-                  screen.group === group &&
-                  canView(screen.permission, user.permissions),
-              ),
-            ];
+          {navigation.isLoading && <p className="sidebar-nav-state">Memuat menu...</p>}
+          {navigation.isError && <div className="sidebar-nav-state" role="alert"><span>Menu belum dapat dimuat.</span><button type="button" onClick={() => void navigation.refetch()}>Coba lagi</button></div>}
+          {navigation.isSuccess && navigationItems.filter((item) => item.placement === 'MAIN').length === 0 && <p className="sidebar-nav-state">Belum ada menu yang ditugaskan untuk peran Anda.</p>}
+          {navigationItems.filter((item) => item.placement === 'MAIN').map((item) => {
+            const path = navigationPath(item.routeKey);
+            if (path) return <NavLink end={path === '/'} to={path} className={path === '/' ? 'nav-dashboard' : undefined} title={item.label} key={item.key} onClick={() => setMobileOpen(false)}><span className="nav-mark" aria-hidden="true"><NavIcon name={navIcon(item.iconKey)} /></span><span>{item.label}</span></NavLink>;
+            const entries = item.children.flatMap((child) => navigationPath(child.routeKey) ? [child] : []);
             if (!entries.length) return null;
-            const isActive = entries.some(
-              (entry) => location.pathname === entry.path,
-            );
-            const isOpen = openGroup === group || isActive;
+            const isActive = entries.some((entry) => location.pathname === navigationPath(entry.routeKey));
+            const isOpen = openGroup === item.key || isActive;
             return (
-              <div className={`nav-group ${isOpen ? "open" : ""}`} key={group}>
+              <div className={`nav-group ${isOpen ? "open" : ""}`} key={item.key}>
                 <button
                   aria-expanded={isOpen}
-                  onClick={() => setOpenGroup(openGroup === group ? "" : group)}
-                  title={group}
+                  onClick={() => setOpenGroup(openGroup === item.key ? "" : item.key)}
+                  title={item.label}
                 >
                   <span className="nav-mark" aria-hidden="true">
-                    <NavIcon name={groupIcons[group]} />
+                    <NavIcon name={navIcon(item.iconKey)} />
                   </span>
-                  <span>{group}</span>
+                  <span>{item.label}</span>
                   <i aria-hidden="true">›</i>
                 </button>
                 <div className="nav-children">
                   {entries.map((entry) => (
                     <NavLink
-                      to={entry.path}
-                      key={entry.path}
+                      to={navigationPath(entry.routeKey)!}
+                      key={entry.key}
                       onClick={() => setMobileOpen(false)}
                     >
-                      {entry.title}
+                      {entry.label}
                     </NavLink>
                   ))}
                 </div>
@@ -400,15 +256,16 @@ export function AppShell() {
           })}
         </nav>
         <div className="sidebar-foot">
-          <NavLink
+          {navigationItems.filter((item) => item.placement === 'FOOTER' && navigationPath(item.routeKey)).map((item) => <NavLink
             className="sidebar-user"
-            to="/field"
+            to={navigationPath(item.routeKey)!}
+            key={item.key}
             onClick={() => setMobileOpen(false)}
-            title="Mode lapangan"
+            title={item.label}
           >
-            <NavIcon name="field" />
-            <span>Mode lapangan</span>
-          </NavLink>
+            <NavIcon name={navIcon(item.iconKey)} />
+            <span>{item.label}</span>
+          </NavLink>)}
           <NavLink
             className="sidebar-user"
             to="/profil"
@@ -430,10 +287,10 @@ export function AppShell() {
             aria-controls="app-sidebar"
             onClick={() => setMobileOpen(true)}
           >
-            ☰
+            <span className="menu-bars" aria-hidden="true"><i /><i /><i /></span>
           </button>
           <div>
-            <span className="breadcrumb">SCM Pilot / {active}</span>
+            <span className="breadcrumb"><span>SCM SPPG</span><i aria-hidden="true">/</i><span>{active}</span></span>
             <strong>{active}</strong>
           </div>
           <div className="topbar-actions">
@@ -467,10 +324,10 @@ export function AppShell() {
                 ref={accountTrigger}
                 type="button"
                 className="account-trigger"
-                aria-label={`Buka menu akun ${user.name}`}
                 aria-haspopup="dialog"
                 aria-expanded={accountOpen}
                 aria-controls="account-popover"
+                title="Buka menu akun"
                 onClick={() => setAccountOpen((open) => !open)}
               >
                 <span className="account-avatar" aria-hidden="true">
@@ -478,6 +335,7 @@ export function AppShell() {
                 </span>
                 <span className="account-copy">
                   <strong>{user.name}</strong>
+                  {' '}
                   <small>{roleLabel(user.role)}</small>
                 </span>
                 <span className="account-chevron" aria-hidden="true">

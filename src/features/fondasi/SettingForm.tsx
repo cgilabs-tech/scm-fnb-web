@@ -52,7 +52,7 @@ export function SettingForm({ screen, record, onSaved, onCancel }: SettingFormPr
     } finally { setPending(false); }
   }
 
-  const textLabel = kind === 'defaultBufferPercent' || kind === 'seasoningPercent' ? 'Persentase'
+  const textLabel = kind === 'defaultBufferPercent' ? 'Persentase'
     : kind === 'crossSubsidyLimitRupiah' ? 'Batas nominal'
       : kind === 'sampleStorageMaxCelsius' ? 'Suhu maksimum'
         : kind === 'sampleRetentionHours' ? 'Masa simpan'
@@ -74,7 +74,7 @@ export function SettingForm({ screen, record, onSaved, onCancel }: SettingFormPr
 
           {kind === 'stockMinimum' && <label className="field full"><span>Bahan</span><input readOnly aria-readonly="true" value={String(record?.bahanNama ?? '')} /></label>}
 
-          {kind && kind !== 'serviceDays' && <label className="field"><span>{textLabel} <span className="required-marker">*</span></span><span className="setting-value-control"><input required type="number" min={kind === 'sampleStorageMaxCelsius' ? undefined : kind === 'financeEvidenceRetention' ? '10' : '0'} max={kind === 'defaultBufferPercent' || kind === 'seasoningPercent' ? '100' : kind === 'expiryAlertDays' ? '365' : kind === 'financeEvidenceRetention' ? '100' : undefined} step={integer ? '1' : 'any'} value={textValue} onChange={(event) => setTextValue(event.target.value)} />{selected && 'unit' in selected && selected.unit && <span>{kind === 'crossSubsidyLimitRupiah' ? 'Rp' : selected.unit}</span>}</span>{kind === 'financeEvidenceRetention' && <small className="field-help">Minimal 10 tahun dan maksimal 100 tahun setelah akhir tahun kalender.</small>}{fieldErrors.nilai && <small className="field-error" role="alert">{fieldErrors.nilai}</small>}</label>}
+          {kind && kind !== 'serviceDays' && <label className="field"><span>{textLabel} <span className="required-marker">*</span></span><span className="setting-value-control"><input required type="number" min={kind === 'sampleStorageMaxCelsius' ? undefined : kind === 'financeEvidenceRetention' ? '10' : '0'} max={kind === 'defaultBufferPercent' ? '100' : kind === 'expiryAlertDays' ? '365' : kind === 'financeEvidenceRetention' ? '100' : undefined} step={integer ? '1' : 'any'} value={textValue} onChange={(event) => setTextValue(event.target.value)} />{selected && 'unit' in selected && selected.unit && <span>{kind === 'crossSubsidyLimitRupiah' ? 'Rp' : selected.unit}</span>}</span>{kind === 'financeEvidenceRetention' && <small className="field-help">Minimal 10 tahun dan maksimal 100 tahun setelah akhir tahun kalender.</small>}{fieldErrors.nilai && <small className="field-error" role="alert">{fieldErrors.nilai}</small>}</label>}
 
           <label className="field"><span>Berlaku dari <span className="required-marker">*</span></span><input required type="date" value={effectiveFrom} onChange={(event) => setEffectiveFrom(event.target.value)} />{fieldErrors.berlakuDari && <small className="field-error" role="alert">{fieldErrors.berlakuDari}</small>}</label>
           <label className="field full"><span>Alasan perubahan <span className="required-marker">*</span></span><textarea required maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} placeholder={kind === 'stockMinimum' ? 'Jelaskan dasar penetapan ambang persediaan bahan ini.' : 'Jelaskan dasar perubahan pengaturan ini.'} />{fieldErrors.alasan && <small className="field-error" role="alert">{fieldErrors.alasan}</small>}</label>

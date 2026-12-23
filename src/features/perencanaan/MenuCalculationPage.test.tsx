@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MenuCalculation, RolePermissions } from '../../lib/contract';
 import { useSession } from '../../lib/session';
@@ -16,7 +16,7 @@ const calculation: MenuCalculation = {
     { profilPorsiId: '30000000-0000-4000-8000-000000000001', kode: 'KECIL', nama: 'Porsi kecil', jumlahPorsi: 2, sumber: 'MASTER_PENERIMA', paguStatus: 'LENGKAP', paguRupiahPerPorsi: '15000', paguTotalRupiah: '30000', targetGiziStatus: 'LENGKAP' },
     { profilPorsiId: '30000000-0000-4000-8000-000000000002', kode: 'BESAR', nama: 'Porsi besar', jumlahPorsi: 1, sumber: 'MASTER_PENERIMA', paguStatus: 'LENGKAP', paguRupiahPerPorsi: '15000', paguTotalRupiah: '15000', targetGiziStatus: 'LENGKAP' },
   ],
-  items: [{ bahanId: '40000000-0000-4000-8000-000000000001', bahanNama: 'Beras sintetis', bahanVersi: 1, kebutuhanBersihGram: '120.000', kebutuhanKotorGram: '150.000', kebutuhanBufferGram: '3.000', kebutuhanDenganBufferGram: '153.000', kebutuhanPoGram: '153.000', bufferPersen: '2', bufferSumber: 'SETTING_AKTIF', estimasiBiaya: { status: 'LENGKAP', hargaRupiahPerSatuan: '14800', satuanHarga: 'kg', gramPerSatuan: '1000', biayaDasarExactRupiah: '2220.000000', biayaBufferExactRupiah: '44.400000', biayaTotalExactRupiah: '2264.400000', biayaDibulatkanRupiah: null, statusPembulatan: 'BELUM_DITETAPKAN' } }],
+  items: [{ bahanId: '40000000-0000-4000-8000-000000000001', bahanNama: 'Beras sintetis', bahanVersi: 1, kebutuhanBersihGram: '120.000', kebutuhanKotorGram: '150.000', kebutuhanBufferGram: '3.000', kebutuhanDenganBufferGram: '153.000', kebutuhanPoGram: '153.000', bufferPersen: '2', bufferSumber: 'SETTING_AKTIF', bddEfektifPersen: '80', bddSumber: 'BDD_REFERENSI_TKPI', estimasiBiaya: { status: 'LENGKAP', hargaRupiahPerSatuan: '14800', satuanHarga: 'kg', gramPerSatuan: '1000', biayaDasarExactRupiah: '2220.000000', biayaBufferExactRupiah: '44.400000', biayaTotalExactRupiah: '2264.400000', biayaDibulatkanRupiah: null, statusPembulatan: 'BELUM_DITETAPKAN' } }],
   rencanaBelanja: [], kandunganGizi: {
     energiKkal: { value: '420.000', unit: 'KKAL', complete: true }, proteinG: { value: null, unit: 'G', complete: false },
     lemakG: { value: '12.000', unit: 'G', complete: true }, karbohidratG: { value: '65.000', unit: 'G', complete: true }, seratG: { value: '4.000', unit: 'G', complete: true },
@@ -42,26 +42,48 @@ const calculation: MenuCalculation = {
       { profilPorsiId: '30000000-0000-4000-8000-000000000002', kode: 'BESAR', nama: 'Porsi besar', gramBersih: '40.000', satuanPenukar: null, kandunganGizi: { energiKkal: { value: '80.000', unit: 'KKAL', complete: true }, proteinG: { value: '8.320', unit: 'G', complete: true }, lemakG: { value: '3.520', unit: 'G', complete: true }, karbohidratG: { value: '5.400', unit: 'G', complete: true }, seratG: { value: null, unit: 'G', complete: false } }, profilPorsiVersi: 1 },
     ] },
   ],
-  rabAwal: { status: 'LENGKAP', label: 'Estimasi—belum direview Keuangan', biayaDasarExactRupiah: '2220.000000', biayaBufferExactRupiah: '44.400000', biayaTotalExactRupiah: '2264.400000', biayaDibulatkanRupiah: null, selisihPembulatanRupiah: null, statusPembulatan: 'BELUM_DITETAPKAN' },
+  rabAwal: { status: 'LENGKAP', label: 'Estimasi—belum direview Keuangan', biayaDasarExactRupiah: '2220.000000', biayaBufferExactRupiah: '44.400000', bumbuPersen: '5', biayaTotalExactRupiah: '2264.400000', biayaDibulatkanRupiah: null, selisihPembulatanRupiah: null, statusPembulatan: 'BELUM_DITETAPKAN' },
   perbandinganPagu: { status: 'DALAM_PAGU', paguTotalRupiah: '45000', estimasiBiayaExactRupiah: '2264.400000', selisihExactRupiah: '42735.600000' },
   snapshotReferensi: { jadwal: { id: scheduleId, versi: 3, data: schedule }, menu: [{ id: menuId, versi: 1, data: { nama: 'Menu sintetis' } }], resep: [], bahan: [], profilPorsi: [], penerima: [], sumberPenerima: 'MASTER_PENERIMA' },
 };
 
 function response(body: unknown, status = 200) { return Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })); }
-function setup(permissions: RolePermissions, options: { saved?: MenuCalculation; approvedFoodCost?: boolean; scheduleDate?: string; scheduleError?: boolean; calculateStatus?: number; delayed?: boolean; noSchedules?: boolean } = {}) {
+function setup(permissions: RolePermissions, options: { saved?: MenuCalculation; approvedFoodCost?: boolean; scheduleDate?: string; schedules?: Array<typeof schedule>; scheduleError?: boolean; calculateStatus?: number; delayed?: boolean; noSchedules?: boolean; existingBdd?: boolean; bddSaveStatus?: number; recalculateBddPercent?: string; stayOnCostTab?: boolean } = {}) {
   const activeSchedule = { ...schedule, items: [{ tanggalLayanan: options.scheduleDate ?? '2099-08-03' }] };
+  const schedules = options.schedules ?? [activeSchedule];
   const saved = options.saved ? { ...options.saved, tanggalLayanan: [options.scheduleDate ?? options.saved.tanggalLayanan[0]] } : undefined;
+  let bddSaved = false;
   useSession.getState().setSession('token', { id: 'user', name: 'Pengguna sintetis', username: 'synthetic', role: 'PG', permissions });
   vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const url = String(input);
     if (options.delayed) return new Promise(() => undefined);
     if (url.includes('/perencanaan/jadwal-menu?')) return options.scheduleError
       ? response({ statusCode: 403, code: 'TIDAK_DIIZINKAN', message: 'Ditolak', details: [], traceId: 'trace-synthetic' }, 403)
-      : response({ items: options.noSchedules ? [] : [activeSchedule], total: options.noSchedules ? 0 : 1, limit: 50, offset: 0 });
+      : response({ items: options.noSchedules ? [] : schedules, total: options.noSchedules ? 0 : schedules.length, limit: 50, offset: 0 });
     if (url.includes(`/perencanaan/menu/${menuId}/gizi`)) return response({ menuId, menuVersi: 1, profilPorsi: [
       { profilPorsiId: '30000000-0000-4000-8000-000000000001', kode: 'KECIL', nama: 'Porsi kecil', gramasiLengkap: true, kandunganGizi: calculation.kandunganGizi },
       { profilPorsiId: '30000000-0000-4000-8000-000000000002', kode: 'BESAR', nama: 'Porsi besar', gramasiLengkap: true, kandunganGizi: { ...calculation.kandunganGizi, energiKkal: { value: '560.000', unit: 'KKAL', complete: true } } },
     ], rincianBahan: calculation.rincianGiziBahan });
+    if (url.endsWith(`/perencanaan/menu/${menuId}/versi`) && init?.method === 'POST') return response({ id: '25000000-0000-4000-8000-000000000002', nama: 'Menu sintetis', version: 2, recordStatus: 'DRAFT' }, 201);
+    if (url.includes('/master/bdd-operasional/bahan/') && url.endsWith('/aktif')) return response(options.existingBdd ? {
+      id: '70000000-0000-4000-8000-000000000001', bahanId: calculation.items[0].bahanId, bahanRootId: calculation.items[0].bahanId,
+      bahanNama: calculation.items[0].bahanNama, bahanVersi: 1, bddReferensiPersen: '80', bddOperasionalPersen: '88',
+      berlakuDari: '2099-07-01', sumber: 'Uji sebelumnya', alasan: 'Susut sebelumnya', version: 2, aktif: true,
+    } : null);
+    if (url.endsWith('/master/bdd-operasional/70000000-0000-4000-8000-000000000001/versi') && init?.method === 'POST') return response({
+      id: '70000000-0000-4000-8000-000000000002', bahanId: calculation.items[0].bahanId, bahanRootId: calculation.items[0].bahanId,
+      bahanNama: calculation.items[0].bahanNama, bahanVersi: 1, bddReferensiPersen: '80', bddOperasionalPersen: '92',
+      berlakuDari: '2099-08-03', sumber: 'Uji timbang ulang', alasan: 'Susut terbaru', version: 3, aktif: true,
+    }, 201);
+    if (url.endsWith('/master/bdd-operasional') && init?.method === 'POST') {
+      if (options.bddSaveStatus) return response({ statusCode: options.bddSaveStatus, code: 'ATURAN_BISNIS', message: 'DITOLAK: BDD operasional gagal disimpan', details: [], traceId: 'trace-bdd' }, options.bddSaveStatus);
+      bddSaved = true;
+      return response({
+      id: '70000000-0000-4000-8000-000000000001', bahanId: calculation.items[0].bahanId, bahanRootId: calculation.items[0].bahanId,
+      bahanNama: calculation.items[0].bahanNama, bahanVersi: 1, bddReferensiPersen: '80', bddOperasionalPersen: '90',
+      berlakuDari: '2099-08-03', sumber: 'Uji timbang dapur', alasan: 'Susut aktual sepuluh persen', version: 1, aktif: true,
+      }, 201);
+    }
     if (url.includes('/pengadaan/kalkulasi-menu?')) return response({ items: saved ? [saved] : [], total: saved ? 1 : 0, limit: 50, offset: 0 });
     if (url.includes(`/pengadaan/kalkulasi-menu/${snapshotId}`)) return response(saved ?? calculation);
     if (url.includes('/perencanaan/food-cost?')) return response({
@@ -76,11 +98,13 @@ function setup(permissions: RolePermissions, options: { saved?: MenuCalculation;
     });
     if (url.includes('/pengadaan/kebutuhan/hitung')) return options.calculateStatus
       ? response({ statusCode: options.calculateStatus, code: 'TIDAK_DIIZINKAN', message: 'Ditolak', details: [], traceId: 'trace-calculate' }, options.calculateStatus)
-      : response({ ...calculation, id: '', snapshotStatus: undefined });
+      : response({ ...calculation, id: '', snapshotStatus: undefined, items: bddSaved && options.recalculateBddPercent ? calculation.items.map((item) => ({ ...item, bddEfektifPersen: options.recalculateBddPercent, bddSumber: 'BDD_OPERASIONAL', kebutuhanKotorGram: '133.333' })) : calculation.items });
     if (url.includes('/pengadaan/kalkulasi-menu/snapshot')) return response(calculation, 201);
     return response({ items: [], total: 0, limit: 50, offset: 0 });
   });
-  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><MenuCalculationPage /></QueryClientProvider>);
+  const view = render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><MenuCalculationPage /></QueryClientProvider>);
+  if (!saved && !options.delayed && !options.scheduleError && !options.noSchedules && options.stayOnCostTab) void screen.findByRole('tab', { name: 'Biaya menu' }).then((costTab) => fireEvent.click(costTab));
+  return view;
 }
 
 describe('MenuCalculationPage', () => {
@@ -88,13 +112,13 @@ describe('MenuCalculationPage', () => {
 
   it('menghitung otomatis setelah jadwal dan tanggal tersedia', async () => {
     setup({ menu: ['V', 'I'], rab: ['V'] });
-    await waitFor(() => expect(screen.getByLabelText(/Tanggal layanan/)).toHaveValue('2099-08-03'));
+    await waitFor(() => expect(screen.getByLabelText('Tanggal layanan')).toHaveValue('2099-08-03'));
     expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
     expect(screen.getAllByText('Belum ditetapkan').length).toBeGreaterThan(0);
     expect(screen.getByText('Estimasi—belum direview Keuangan')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Simpan hasil kalkulasi' })).toBeEnabled();
     const call = vi.mocked(globalThis.fetch).mock.calls.find(([url]) => String(url).endsWith('/pengadaan/kebutuhan/hitung'));
-    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ data: { jadwalMenuId: scheduleId, tanggalLayanan: '2099-08-03', items: [] } });
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ data: { jadwalMenuId: scheduleId, tanggalLayanan: '2099-08-03', items: [], seasoningPercent: '5' } });
   });
 
   it('tetap dapat meminta hitung ulang secara manual', async () => {
@@ -110,34 +134,42 @@ describe('MenuCalculationPage', () => {
   it('menerapkan buffer per bahan beserta alasan melalui kalkulasi backend', async () => {
     setup({ menu: ['V', 'I'], rab: ['V'] });
     expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
-    fireEvent.click(screen.getByRole('tab', { name: 'Resep & bahan' }));
-    fireEvent.change(screen.getByLabelText('Cadangan baru Beras sintetis'), { target: { value: '5.5' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Bahan & BDD' }));
+    expect(screen.queryByRole('columnheader', { name: 'Cadangan baru (%)' })).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Total kebutuhan bahan' })).toBeVisible();
+    const ingredientTable = screen.getByRole('table', { name: 'Kebutuhan bahan menu' });
+    const ingredientRow = within(ingredientTable).getByText('Beras sintetis').closest('tr');
+    expect(ingredientRow).toHaveTextContent('153.000 g');
+    expect(ingredientRow).toHaveTextContent('Kotor + cadangan');
+    fireEvent.click(screen.getByRole('button', { name: 'Sesuaikan cadangan Beras sintetis' }));
+    fireEvent.change(screen.getByLabelText('Cadangan Beras sintetis'), { target: { value: '5.5' } });
     expect(screen.getByLabelText('Keterangan cadangan Beras sintetis')).not.toBeRequired();
     fireEvent.change(screen.getByLabelText('Keterangan cadangan Beras sintetis'), { target: { value: 'Susut saat pencucian' } });
     fireEvent.click(screen.getByRole('button', { name: 'Terapkan cadangan' }));
 
     await waitFor(() => {
       const calls = vi.mocked(globalThis.fetch).mock.calls.filter(([url]) => String(url).endsWith('/pengadaan/kebutuhan/hitung'));
-      expect(JSON.parse(String(calls.at(-1)?.[1]?.body))).toEqual({ data: { jadwalMenuId: scheduleId, tanggalLayanan: '2099-08-03', items: [{ bahanId: '40000000-0000-4000-8000-000000000001', bufferPercent: '5.5', bufferReason: 'Susut saat pencucian' }] } });
+      expect(JSON.parse(String(calls.at(-1)?.[1]?.body))).toEqual({ data: { jadwalMenuId: scheduleId, tanggalLayanan: '2099-08-03', items: [{ bahanId: '40000000-0000-4000-8000-000000000001', bufferPercent: '5.5', bufferReason: 'Susut saat pencucian' }], seasoningPercent: '5' } });
     });
     expect(await screen.findByText('Cadangan diterapkan dan hasil kalkulasi telah diperbarui.')).toBeVisible();
     expect(screen.queryByText('Buffer per bahan diterapkan dan kalkulasi sedang diperbarui oleh server.')).not.toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: 'Simpan hasil kalkulasi' }));
     await waitFor(() => {
       const saveCall = vi.mocked(globalThis.fetch).mock.calls.find(([url]) => String(url).endsWith('/pengadaan/kalkulasi-menu/snapshot'));
-      expect(JSON.parse(String(saveCall?.[1]?.body))).toEqual({ data: { jadwalMenuId: scheduleId, tanggalLayanan: '2099-08-03', items: [{ bahanId: '40000000-0000-4000-8000-000000000001', bufferPercent: '5.5', bufferReason: 'Susut saat pencucian' }] } });
+      expect(JSON.parse(String(saveCall?.[1]?.body))).toEqual({ data: { jadwalMenuId: scheduleId, tanggalLayanan: '2099-08-03', items: [{ bahanId: '40000000-0000-4000-8000-000000000001', bufferPercent: '5.5', bufferReason: 'Susut saat pencucian' }], seasoningPercent: '5' } });
     });
   });
 
   it('menerima override buffer tanpa keterangan', async () => {
     setup({ menu: ['V', 'I'], rab: ['V'] });
     expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
-    fireEvent.click(screen.getByRole('tab', { name: 'Resep & bahan' }));
-    fireEvent.change(screen.getByLabelText('Cadangan baru Beras sintetis'), { target: { value: '4' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Bahan & BDD' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sesuaikan cadangan Beras sintetis' }));
+    fireEvent.change(screen.getByLabelText('Cadangan Beras sintetis'), { target: { value: '4' } });
     fireEvent.click(screen.getByRole('button', { name: 'Terapkan cadangan' }));
     await waitFor(() => {
       const calls = vi.mocked(globalThis.fetch).mock.calls.filter(([url]) => String(url).endsWith('/pengadaan/kebutuhan/hitung'));
-      expect(JSON.parse(String(calls.at(-1)?.[1]?.body))).toEqual({ data: { jadwalMenuId: scheduleId, tanggalLayanan: '2099-08-03', items: [{ bahanId: '40000000-0000-4000-8000-000000000001', bufferPercent: '4' }] } });
+      expect(JSON.parse(String(calls.at(-1)?.[1]?.body))).toEqual({ data: { jadwalMenuId: scheduleId, tanggalLayanan: '2099-08-03', items: [{ bahanId: '40000000-0000-4000-8000-000000000001', bufferPercent: '4' }], seasoningPercent: '5' } });
     });
   });
 
@@ -168,6 +200,7 @@ describe('MenuCalculationPage', () => {
     expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
     fireEvent.click(await screen.findByRole('tab', { name: 'Biaya menu' }));
     fireEvent.click(await screen.findByRole('button', { name: '+ Koreksi Pengawas Keuangan' }));
+    expect(screen.getByRole('button', { name: 'Tutup' })).toHaveTextContent('×');
     expect(screen.getByRole('heading', { name: 'Koreksi perkiraan biaya menu' })).toBeVisible();
     expect(screen.getByText('Koreksi disimpan sebagai catatan baru. Resep, gramasi, dan catatan sebelumnya tidak berubah.')).toBeVisible();
     expect(screen.getAllByText('- Kolom bertanda', { exact: false })).toHaveLength(2);
@@ -182,7 +215,7 @@ describe('MenuCalculationPage', () => {
   it('membedakan empty state dari nilai nol', async () => {
     setup({ menu: ['V'], rab: ['V'] }, { noSchedules: true });
     expect(await screen.findByText('Pilih jadwal dan tanggal layanan')).toBeVisible();
-    expect(screen.getByText(/Kalkulasi akan muncul otomatis/)).toBeVisible();
+    expect(screen.getByText(/isi persentase bumbu pada tab Biaya menu/)).toBeVisible();
   });
 
   it('menampilkan denied state dan traceId dari backend', async () => {
@@ -200,12 +233,153 @@ describe('MenuCalculationPage', () => {
     expect(screen.getAllByText('Belum lengkap').length).toBeGreaterThan(0);
   });
 
+  it('mencari, menavigasi, dan mengganti Jadwal Menu dari banyak pilihan', async () => {
+    const secondSchedule = {
+      ...schedule,
+      id: '10000000-0000-4000-8000-000000000002',
+      nama: 'Jadwal Balita Pekan Dua',
+      version: 4,
+      items: [{ tanggalLayanan: '2099-08-10' }],
+    };
+    setup({ menu: ['V', 'I'], rab: ['V'] }, { schedules: [schedule, secondSchedule] });
+    const input = await screen.findByRole('combobox', { name: 'Cari dan pilih Jadwal Menu' });
+    await waitFor(() => expect((input as HTMLInputElement).value).toContain('Jadwal sintetis'));
+
+    fireEvent.change(input, { target: { value: 'tidak ada' } });
+    expect(screen.getByText('Pilihan tidak ditemukan.')).toBeVisible();
+
+    fireEvent.change(input, { target: { value: 'balita pekan' } });
+    const options = within(screen.getByRole('listbox'));
+    expect(options.queryByRole('option', { name: /Jadwal sintetis/ })).not.toBeInTheDocument();
+    expect(options.getByRole('option', { name: /Jadwal Balita Pekan Dua/ })).toBeVisible();
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    await waitFor(() => expect((input as HTMLInputElement).value).toContain('Jadwal Balita Pekan Dua'));
+    await waitFor(() => expect(screen.getByLabelText('Tanggal layanan')).toHaveValue('2099-08-10'));
+    await waitFor(() => {
+      const calls = vi.mocked(globalThis.fetch).mock.calls.filter(([url]) => String(url).endsWith('/pengadaan/kebutuhan/hitung'));
+      expect(JSON.parse(String(calls.at(-1)?.[1]?.body))).toEqual(expect.objectContaining({ data: expect.objectContaining({ jadwalMenuId: secondSchedule.id, tanggalLayanan: '2099-08-10' }) }));
+    });
+  });
+
+  it('membuat BDD operasional dari bahan menu lalu meminta kalkulasi ulang', async () => {
+    setup({ menu: ['V', 'I'], master: ['V', 'I'], rab: ['V'] }, { recalculateBddPercent: '90' });
+    expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Ubah BDD Beras sintetis' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Bahan & BDD' }));
+    expect(screen.getByRole('heading', { name: 'Kebutuhan bahan dan BDD' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Ubah BDD Beras sintetis' }));
+
+    expect(await screen.findByRole('heading', { name: 'Ubah BDD Beras sintetis' })).toBeVisible();
+    expect(await screen.findByDisplayValue('80% · BDD referensi TKPI')).toHaveAttribute('readonly');
+    fireEvent.change(screen.getByLabelText('BDD operasional baru (%)'), { target: { value: '90' } });
+    fireEvent.change(screen.getByLabelText('Sumber pengukuran *'), { target: { value: 'Uji timbang dapur' } });
+    fireEvent.change(screen.getByLabelText('Alasan penyesuaian *'), { target: { value: 'Susut aktual sepuluh persen' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan BDD operasional' }));
+
+    await waitFor(() => {
+      const call = vi.mocked(globalThis.fetch).mock.calls.find(([url, init]) => String(url).endsWith('/master/bdd-operasional') && init?.method === 'POST');
+      expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+        bahanId: calculation.items[0].bahanId, bddOperasionalPersen: '90', berlakuDari: '2099-08-03',
+        sumber: 'Uji timbang dapur', alasan: 'Susut aktual sepuluh persen',
+      });
+      expect(new Headers(call?.[1]?.headers).get('idempotency-key')).toBeTruthy();
+    });
+    expect(await screen.findByText(/BDD operasional Beras sintetis versi 1 disimpan dan kalkulasi diperbarui/)).toBeVisible();
+    const ingredientTable = screen.getByRole('table', { name: 'Kebutuhan bahan menu' });
+    const ingredientRow = within(ingredientTable).getByText('Beras sintetis').closest('tr');
+    expect(ingredientRow).toHaveTextContent('90%');
+    expect(ingredientRow).toHaveTextContent('BDD operasional');
+    expect(ingredientRow).toHaveTextContent('133.333 g');
+  });
+
+  it('memvalidasi persentase BDD dan mempertahankan idempotency key saat retry gagal', async () => {
+    setup({ menu: ['V', 'I'], master: ['V', 'I'], rab: ['V'] }, { bddSaveStatus: 422 });
+    expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: 'Bahan & BDD' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ubah BDD Beras sintetis' }));
+
+    const percent = await screen.findByLabelText('BDD operasional baru (%)');
+    const saveButton = screen.getByRole('button', { name: 'Simpan BDD operasional' });
+    fireEvent.change(screen.getByLabelText('Sumber pengukuran *'), { target: { value: 'Uji timbang dapur' } });
+    fireEvent.change(screen.getByLabelText('Alasan penyesuaian *'), { target: { value: 'Susut aktual' } });
+    fireEvent.change(percent, { target: { value: '0' } });
+    expect(percent).toHaveAttribute('aria-invalid', 'true');
+    expect(saveButton).toBeDisabled();
+    fireEvent.change(percent, { target: { value: '100.01' } });
+    expect(saveButton).toBeDisabled();
+    fireEvent.change(percent, { target: { value: '90' } });
+    expect(saveButton).toBeEnabled();
+
+    fireEvent.click(saveButton);
+    expect(await screen.findByText(/BDD operasional gagal disimpan/)).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Ubah BDD Beras sintetis' })).toBeVisible();
+    fireEvent.click(saveButton);
+    await waitFor(() => expect(vi.mocked(globalThis.fetch).mock.calls.filter(([url, init]) => String(url).endsWith('/master/bdd-operasional') && init?.method === 'POST')).toHaveLength(2));
+    const calls = vi.mocked(globalThis.fetch).mock.calls.filter(([url, init]) => String(url).endsWith('/master/bdd-operasional') && init?.method === 'POST');
+    expect(new Headers(calls[0][1]?.headers).get('idempotency-key')).toBeTruthy();
+    expect(new Headers(calls[1][1]?.headers).get('idempotency-key')).toBe(new Headers(calls[0][1]?.headers).get('idempotency-key'));
+  });
+
+  it('menampilkan BDD baca-saja tanpa izin input master', async () => {
+    setup({ menu: ['V', 'I'], master: ['V'], rab: ['V'] });
+    expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
+    expect(screen.queryByRole('table', { name: 'Kebutuhan bahan menu' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Bahan & BDD' }));
+    expect(screen.getByRole('heading', { name: 'Kebutuhan bahan dan BDD' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Ubah BDD Beras sintetis' })).not.toBeInTheDocument();
+    expect(screen.getByText('Hanya dapat dilihat')).toBeVisible();
+  });
+
+  it('mengedit BDD yang sudah ada sebagai versi baru tanpa menimpa lineage', async () => {
+    setup({ menu: ['V', 'I'], master: ['V', 'I'], rab: ['V'] }, { existingBdd: true });
+    expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: 'Bahan & BDD' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ubah BDD Beras sintetis' }));
+
+    expect(await screen.findByText(/Versi lineage terbaru: 88% berlaku mulai/)).toBeVisible();
+    expect(screen.getByLabelText('BDD operasional baru (%)')).toHaveValue('80');
+    fireEvent.change(screen.getByLabelText('BDD operasional baru (%)'), { target: { value: '92' } });
+    fireEvent.change(screen.getByLabelText('Sumber pengukuran *'), { target: { value: 'Uji timbang ulang' } });
+    fireEvent.change(screen.getByLabelText('Alasan penyesuaian *'), { target: { value: 'Susut terbaru' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan versi BDD' }));
+
+    await waitFor(() => {
+      const call = vi.mocked(globalThis.fetch).mock.calls.find(([url, init]) => String(url).endsWith('/master/bdd-operasional/70000000-0000-4000-8000-000000000001/versi') && init?.method === 'POST');
+      expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+        bahanId: calculation.items[0].bahanId, bddOperasionalPersen: '92', berlakuDari: '2099-08-03', sumber: 'Uji timbang ulang', alasan: 'Susut terbaru',
+      });
+    });
+    expect(await screen.findByText(/BDD operasional Beras sintetis versi 3 disimpan dan kalkulasi diperbarui/)).toBeVisible();
+  });
+
+  it('memakai default 5 persen dan tetap mewajibkan satu persentase alokasi bumbu', async () => {
+    setup({ menu: ['V', 'I'], rab: ['V'] }, { stayOnCostTab: true });
+    const input = await screen.findByLabelText('Persentase alokasi bumbu');
+    expect(screen.getByRole('region', { name: 'Alokasi biaya bumbu' })).toContainElement(input);
+    expect(document.querySelector('.calculation-controls')).not.toContainElement(input);
+    expect(input).toHaveValue('5');
+    expect(screen.getByText(/Nilai awal 5%/)).toBeVisible();
+    fireEvent.change(input, { target: { value: '' } });
+    expect(screen.getByRole('button', { name: 'Hitung ulang' })).toBeDisabled();
+    expect(screen.queryByLabelText(/alasan override/i)).not.toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: '7.5' } });
+    await waitFor(() => {
+      const calls = vi.mocked(globalThis.fetch).mock.calls.filter(([url]) => String(url).endsWith('/pengadaan/kebutuhan/hitung'));
+      expect(JSON.parse(String(calls.at(-1)?.[1]?.body))).toEqual({ data: { jadwalMenuId: scheduleId, tanggalLayanan: '2099-08-03', items: [], seasoningPercent: '7.5' } });
+    });
+    expect(await screen.findByRole('button', { name: 'Simpan hasil kalkulasi' })).toBeEnabled();
+  });
+
   it('menampilkan lima gizi pokok dan membuka kandungan lainnya saat diminta', async () => {
     setup({ menu: ['V'], rab: ['V'] });
     expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
     fireEvent.click(screen.getByRole('tab', { name: 'Gizi' }));
 
     expect(screen.getByRole('heading', { name: 'Nilai gizi dan persen pemenuhan zat gizi (AKG)' })).toBeVisible();
+    expect(screen.queryByText(/Gizi memakai snapshot versi Menu/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Angka kebutuhan harian dapat diubah per komponen/)).not.toBeInTheDocument();
     const nutritionTable = await screen.findByRole('table', { name: 'Nilai gizi menu per bahan dan porsi' });
     expect(nutritionTable).toHaveTextContent('Sumber Pangan');
     expect(nutritionTable).toHaveTextContent('Nama Bahan Makanan');
@@ -216,7 +390,7 @@ describe('MenuCalculationPage', () => {
     const headers = Array.from(nutritionTable.querySelectorAll('thead th')).map((header) => header.textContent);
     expect(headers.indexOf('Nilai Gizi Porsi kecil')).toBeLessThan(headers.indexOf('Nilai Gizi Porsi besar'));
     for (const label of ['Energi (kkal)', 'Protein (g)', 'Lemak (g)', 'Karbohidrat (g)', 'Serat (g)']) expect(nutritionTable).toHaveTextContent(label);
-    for (const row of ['Total Zat Gizi', 'Kebutuhan zat gizi', '% Pemenuhan zat gizi']) expect(nutritionTable).toHaveTextContent(row);
+    for (const row of ['Total gizi menu', 'Kebutuhan zat gizi', '% Pemenuhan zat gizi']) expect(nutritionTable).toHaveTextContent(row);
     expect(nutritionTable).toHaveTextContent('Sumber Karbohidrat');
     expect(nutritionTable).toHaveTextContent('Beras sintetis');
     expect(nutritionTable).toHaveTextContent('Protein Nabati');
@@ -240,6 +414,68 @@ describe('MenuCalculationPage', () => {
     expect(screen.getByRole('rowheader', { name: 'Vitamin C' })).toBeVisible();
     expect(screen.getByRole('table', { name: 'Nilai gizi lainnya per porsi' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Sembunyikan nilai gizi lengkap' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('mengedit nilai gizi bahan dan menyimpannya agar total dihitung backend pada versi Menu baru', async () => {
+    setup({ menu: ['V', 'I'], rab: ['V'] });
+    expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: 'Gizi' }));
+
+    expect(screen.queryByLabelText('Energi total Porsi kecil')).not.toBeInTheDocument();
+    const energy = screen.getByLabelText('Energi Beras sintetis Porsi kecil');
+    expect(energy).toHaveValue('180.000');
+    fireEvent.change(energy, { target: { value: '185.5' } });
+    fireEvent.change(screen.getByLabelText('Alasan perubahan *'), { target: { value: 'Hasil uji menu matang sintetis' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan sebagai versi Menu baru' }));
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Menu versi 2 berstatus draf'));
+    const call = vi.mocked(globalThis.fetch).mock.calls.find(([url]) => String(url).endsWith(`/perencanaan/menu/${menuId}/versi`));
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ data: { penyesuaianGizi: [{
+      urutan: 1, bahanId: '40000000-0000-4000-8000-000000000001', profilPorsiId: '30000000-0000-4000-8000-000000000001', komponen: 'energiKkal', nilai: '185.5', unit: '', sumber: 'Kalkulasi Menu', alasan: 'Hasil uji menu matang sintetis',
+    }] } });
+  });
+
+  it('menampilkan total parsial dan alasan kebutuhan zat gizi belum tersedia', async () => {
+    const withoutTarget: MenuCalculation = {
+      ...calculation,
+      perbandinganGizi: (calculation.perbandinganGizi ?? []).map((comparison, index) => index === 0 ? {
+        ...comparison,
+        targetGiziStatus: 'BELUM_LENGKAP',
+        kandunganGizi: { ...comparison.kandunganGizi, proteinG: { value: '3.000', unit: 'G', complete: false } },
+        kebutuhanGizi: { ...comparison.kebutuhanGizi, proteinG: { min: null, max: null, unit: 'G', complete: false } },
+        pemenuhanGizi: { ...comparison.pemenuhanGizi, proteinG: { terhadapMinimumPersen: null, terhadapMaksimumPersen: null, complete: false } },
+      } : comparison),
+    };
+    setup({ menu: ['V'], rab: ['V'] }, { saved: withoutTarget });
+    expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: 'Gizi' }));
+
+    expect(screen.getByText('Target gizi efektif belum tersedia')).toBeVisible();
+    expect(screen.getByText(/Lengkapi master Kebutuhan zat gizi untuk Porsi kecil/)).toBeVisible();
+    const table = screen.getByRole('table', { name: 'Nilai gizi menu per bahan dan porsi' });
+    const totalRow = Array.from(table.querySelectorAll('tfoot tr')).find((row) => row.textContent?.includes('Total gizi menu'));
+    expect(totalRow).toHaveTextContent('3');
+    expect(totalRow).toHaveTextContent('Data sebagian');
+    const targetRow = Array.from(table.querySelectorAll('tfoot tr')).find((row) => row.textContent?.includes('Kebutuhan zat gizi'));
+    expect(targetRow).toHaveTextContent('Target belum tersedia');
+    const fulfillmentRow = Array.from(table.querySelectorAll('tfoot tr')).find((row) => row.textContent?.includes('% Pemenuhan zat gizi'));
+    expect(fulfillmentRow).toHaveTextContent('Target belum tersedia');
+  });
+
+  it('memindahkan pilihan dan fokus tab dengan tombol panah, Home, dan End', async () => {
+    setup({ menu: ['V'], rab: ['V'] });
+    expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
+    const summary = screen.getByRole('tab', { name: 'Ringkasan' });
+    summary.focus();
+
+    fireEvent.keyDown(summary, { key: 'ArrowRight' });
+    expect(screen.getByRole('tab', { name: 'Porsi' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Porsi' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Porsi' }), { key: 'End' });
+    expect(screen.getByRole('tab', { name: 'Riwayat versi' })).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Riwayat versi' }), { key: 'Home' });
+    expect(summary).toHaveFocus();
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', summary.id);
   });
 
   it('menampilkan sheet Porsi dari hasil backend tanpa menghitung ulang di browser', async () => {
@@ -280,6 +516,9 @@ describe('MenuCalculationPage', () => {
   it('menangani backend denial saat kalkulasi tanpa menampilkan hasil palsu', async () => {
     setup({ menu: ['V'], rab: ['V'] }, { calculateStatus: 403 });
     expect(await screen.findByText('Anda tidak memiliki izin untuk tindakan ini.')).toBeVisible();
-    expect(screen.getByText('Pilih jadwal dan tanggal layanan')).toBeVisible();
+    expect(screen.getByText('Referensi dukungan: trace-calculate')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Coba lagi' })).toBeVisible();
+    expect(screen.queryByText('Menghitung menu...')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Anda tidak memiliki izin untuk tindakan ini.')).toHaveLength(1);
   });
 });

@@ -81,8 +81,9 @@ describe('FinancePaymentPage', () => {
     render(<QueryClientProvider client={client()}><FinancePaymentPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Buat draf pembayaran' }));
     const dialog = screen.getByRole('dialog', { name: 'Draf pembayaran baru' });
-    await within(dialog).findByRole('option', { name: /BANK_SYN/ });
-    fireEvent.change(within(dialog).getByRole('combobox', { name: /Peruntukan per tempat dana/ }), { target: { value: pairId } });
+    await within(dialog).findByRole('option', { name: /BANK_SYN/, hidden: true });
+    fireEvent.focus(within(dialog).getByRole('combobox', { name: /Peruntukan per tempat dana/ }));
+    fireEvent.click(within(dialog).getByRole('option', { name: /BANK_SYN/ }));
     fireEvent.change(within(dialog).getByLabelText('Referensi bank *'), { target: { value: 'SYN-BANK-002' } });
     fireEvent.change(within(dialog).getByLabelText('Total pembayaran (Rp) *'), { target: { value: '1000' } });
     fireEvent.change(within(dialog).getByLabelText('Alasan *'), { target: { value: 'Payment browser sintetis' } });

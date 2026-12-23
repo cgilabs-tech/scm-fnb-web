@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { useSession } from '../lib/session';
 import { ProtectedRoute } from './ProtectedRoute';
@@ -14,7 +14,23 @@ function renderRoute() {
 }
 
 describe('ProtectedRoute anyPermission', () => {
-  afterEach(() => useSession.getState().clear());
+  afterEach(() => { vi.restoreAllMocks(); useSession.getState().clear(); });
+
+  it('tetap membuka halaman aktif setelah refresh browser ketika cookie sesi masih valid', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+      accessToken: 'access-restored',
+      user: { id: 'ks', name: 'KS', username: 'ks', role: 'KS', permissions: { sumberKasFinance: ['V'] } },
+    }), { status: 201, headers: { 'Content-Type': 'application/json' } }));
+
+    render(<MemoryRouter initialEntries={['/keuangan/fondasi']}><Routes>
+      <Route path="/login" element={<div>Halaman login</div>} />
+      <Route path="/keuangan/fondasi" element={<ProtectedRoute anyPermission={[...foundationPermissions]}><div>Fondasi dipulihkan</div></ProtectedRoute>} />
+    </Routes></MemoryRouter>);
+
+    expect(screen.getByText(/Memulihkan sesi/)).toBeVisible();
+    expect(await screen.findByText('Fondasi dipulihkan')).toBeVisible();
+    expect(screen.queryByText('Halaman login')).not.toBeInTheDocument();
+  });
 
   it('membuka pusat fondasi bila satu resource A1/A2 memiliki capability V', () => {
     useSession.getState().setSession('token', { id: 'pk', name: 'PK', username: 'pk', role: 'PK', permissions: { sumberKasFinance: ['V'] } });

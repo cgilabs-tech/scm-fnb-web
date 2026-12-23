@@ -76,7 +76,7 @@ describe('PayrollPage', () => {
     render(<QueryClientProvider client={client()}><PayrollPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Buat draf penggajian' }));
     const dialog = screen.getByRole('dialog', { name: 'Draf penggajian baru' });
-    await within(dialog).findByRole('option', { name: /Pegawai Sintetis/ });
+    await within(dialog).findByRole('option', { name: /Pegawai Sintetis/, hidden: true });
     fireEvent.change(within(dialog).getByLabelText('Nama daftar penggajian *'), { target: { value: 'Payroll Oktober' } });
     fireEvent.change(within(dialog).getByLabelText('Alasan / referensi *'), { target: { value: 'Payroll browser sintetis' } });
     fireEvent.change(within(dialog).getByLabelText('Pegawai *'), { target: { value: employeeId } });
@@ -84,7 +84,7 @@ describe('PayrollPage', () => {
     fireEvent.change(within(dialog).getByLabelText('Sumber absensi *'), { target: { value: 'MANUAL' } });
     fireEvent.change(within(dialog).getByLabelText('Jumlah hadir *'), { target: { value: '20' } });
     fireEvent.change(within(dialog).getByLabelText('Tunjangan PJ (Rp) *'), { target: { value: '200000' } });
-    await within(dialog).findByRole('option', { name: /2026-10-01/ });
+    await within(dialog).findByRole('option', { name: /2026-10-01/, hidden: true });
     fireEvent.change(within(dialog).getByLabelText('Penugasan PJ efektif *'), { target: { value: assignmentId } });
     fireEvent.change(within(dialog).getByLabelText('Potongan PPh 21 (Rp)'), { target: { value: '100000' } });
     fireEvent.change(within(dialog).getByLabelText('BPJS Kesehatan pekerja (Rp)'), { target: { value: '50000' } });
@@ -227,7 +227,7 @@ describe('PayrollPage', () => {
     const detail = screen.getByRole('dialog', { name: 'Detail penggajian Payroll Oktober' });
     fireEvent.click(await within(detail).findByRole('button', { name: 'Buat koreksi' }));
     const dialog = screen.getByRole('dialog', { name: 'Koreksi nominatif final' });
-    await within(dialog).findByRole('option', { name: /2026-10-01/ });
+    await within(dialog).findByRole('option', { name: /2026-10-01/, hidden: true });
     fireEvent.change(within(dialog).getByLabelText('Alasan koreksi *'), { target: { value: 'Koreksi hadir sintetis' } });
     fireEvent.change(within(dialog).getByLabelText('Jumlah hadir *'), { target: { value: '21' } });
     expect(within(dialog).queryByText('Selisih bruto')).not.toBeInTheDocument();

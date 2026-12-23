@@ -10,7 +10,7 @@ export type PermissionModule =
   | 'mappingHet' | 'foodCost' | 'foodCostReview' | 'attendance';
 
 export const roleLabels: Record<string, string> = {
-  KS: 'Kepala SCM', PG: 'Pengawas Gizi', PK: 'Pengawas Keuangan', GD: 'Staf Gudang',
+  KS: 'Kepala SPPG', PG: 'Ahli Gizi', PK: 'Pengawas Keuangan', GD: 'Staf Gudang',
   TM: 'Tim Produksi', AL: 'Asisten Lapangan', PY: 'Pemilik Yayasan',
 };
 

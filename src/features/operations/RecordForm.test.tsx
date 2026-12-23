@@ -14,9 +14,9 @@ vi.mock('../../lib/api', async (importOriginal) => {
     resourceApi: {
       ...original.resourceApi,
       list: (endpoint: string, params?: URLSearchParams) => apiRequest(endpoint, undefined, params?.toString()),
-      create: (endpoint: string, body: unknown) => apiRequest(endpoint, body),
+      create: (endpoint: string, body: unknown, _key?: string, direct?: boolean) => endpoint === '/master/bdd-operasional' && direct ? apiRequest(endpoint, body, { direct: true }) : apiRequest(endpoint, body),
       patch: (endpoint:string,id:string,version:number,body:unknown)=>apiRequest(`${endpoint}/${id}`,body,version),
-      version: (endpoint:string,id:string,body:unknown)=>apiRequest(`${endpoint}/${id}/versi`,body),
+      version: (endpoint:string,id:string,body:unknown,direct?:boolean)=>direct?apiRequest(`${endpoint}/${id}/versi`,body,{ direct: true }):apiRequest(`${endpoint}/${id}/versi`,body),
       updateSingleton: (endpoint:string,body:unknown)=>apiRequest(endpoint,body),
     },
   };
@@ -110,13 +110,48 @@ describe('RecordForm structured fields', () => {
     const onSaved = vi.fn();
     render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} onSaved={onSaved} onCancel={() => undefined} /></QueryClientProvider>);
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Nama menu *'), 'Menu Selasa');
-    const recipes = await screen.findByLabelText('Resep aktif dan disetujui *');
-    expect(screen.queryByRole('option', { name: /Tempe/ })).not.toBeInTheDocument();
-    await user.selectOptions(recipes, ['resep-1', 'resep-2']);
+    const menuName = screen.getByLabelText('Nama menu *');
+    expect(menuName).toHaveAttribute('type', 'text');
+    await user.type(menuName, 'Menu Selasa - Protein Tinggi');
+    const note = screen.getByLabelText('Catatan menu');
+    expect(note.tagName).toBe('TEXTAREA');
+    await user.type(note, 'Tanpa sambal untuk penerima tertentu.');
+    expect(await screen.findByRole('checkbox', { name: /Nasi/ })).toBeVisible();
+    expect(screen.getByRole('checkbox', { name: /Ayam/ })).toBeVisible();
+    expect(screen.queryByRole('checkbox', { name: /Tempe/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: /Nasi/ }));
+    await user.click(screen.getByRole('checkbox', { name: /Ayam/ }));
     await user.click(screen.getByRole('button', { name: 'Simpan' }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(apiRequest).toHaveBeenCalledWith('/perencanaan/menu', { nama: 'Menu Selasa', resepIds: ['resep-1', 'resep-2'] });
+    expect(apiRequest).toHaveBeenCalledWith('/perencanaan/menu', {
+      nama: 'Menu Selasa - Protein Tinggi',
+      catatan: 'Tanpa sambal untuk penerima tertentu.',
+      resepIds: ['resep-1', 'resep-2'],
+    });
+  });
+
+  it('mengarahkan penyesuaian gizi bahan ke Kalkulasi Menu', async () => {
+    const config = screens.find((item) => item.key === 'menu')!;
+    apiRequest.mockImplementation((endpoint: string, body?: unknown) => {
+      if (endpoint === '/perencanaan/resep' && body === undefined) return Promise.resolve({ items: [{ id: 'resep-1', nama: 'Nasi', version: 1, status: 'DISETUJUI' }], total: 1, limit: 50, offset: 0 });
+      if (endpoint === '/master/profil-porsi' && body === undefined) return Promise.resolve({ items: [{ id: 'profil-kecil', nama: 'Porsi kecil', kode: 'KECIL' }], total: 1, limit: 50, offset: 0 });
+      if (endpoint === '/perencanaan/menu') return Promise.resolve(body);
+      return Promise.reject(new Error(`Unexpected endpoint ${endpoint}`));
+    });
+    const onSaved = vi.fn();
+    render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} onSaved={onSaved} onCancel={() => undefined} /></QueryClientProvider>);
+    const user = userEvent.setup();
+    expect(screen.getByText('Snapshot gizi versi Menu')).toBeVisible();
+    await user.type(screen.getByLabelText('Nama menu *'), 'Menu snapshot sintetis');
+    await user.click(await screen.findByRole('checkbox', { name: /Nasi/ }));
+    expect(screen.queryByRole('button', { name: /Tambah penyesuaian gizi/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/Penyesuaian nilai gizi dilakukan per bahan pada tab Gizi Kalkulasi Menu/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Simpan' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(apiRequest).toHaveBeenCalledWith('/perencanaan/menu', {
+      nama: 'Menu snapshot sintetis', resepIds: ['resep-1'],
+    });
+    expect(apiRequest.mock.calls.some(([endpoint]) => endpoint === '/master/bahan' && apiRequest.mock.calls.length > 0)).toBe(false);
   });
 
   it('menambahkan informasi kelengkapan gizi saat membuat bahan pokok', async () => {
@@ -129,16 +164,16 @@ describe('RecordForm structured fields', () => {
     expect(screen.getAllByTitle('Wajib diisi')[0]).toHaveClass('required-marker');
     expect(screen.getByText('Klasifikasi bahan')).toBeInTheDocument();
     expect(screen.getByText(/dua informasi yang berbeda/)).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Mentah / perlu diolah' })).toHaveValue('MENTAH');
-    expect(screen.getByRole('option', { name: 'Siap saji / langsung dikonsumsi' })).toHaveValue('SIAP_SAJI');
-    expect(screen.getByRole('option', { name: 'Bahan Pokok' })).toHaveValue('BAHAN');
-    expect(screen.getByRole('option', { name: 'Bumbu' })).toHaveValue('BUMBU');
+    expect(screen.getByRole('option', { name: 'Mentah / perlu diolah', hidden: true })).toHaveValue('MENTAH');
+    expect(screen.getByRole('option', { name: 'Siap saji / langsung dikonsumsi', hidden: true })).toHaveValue('SIAP_SAJI');
+    expect(screen.getByRole('option', { name: 'Bahan Pokok', hidden: true })).toHaveValue('BAHAN');
+    expect(screen.getByRole('option', { name: 'Bumbu', hidden: true })).toHaveValue('BUMBU');
     expect(screen.getByText('Komposisi zat gizi')).toBeInTheDocument();
     expect(screen.getByText(/TKPI 2020 F3:Z3/)).toBeInTheDocument();
     await user.type(screen.getByLabelText('Nama bahan pokok *'), 'Tahu putih');
     await user.selectOptions(screen.getByLabelText('Kondisi konsumsi *'), 'MENTAH');
     await user.selectOptions(screen.getByLabelText('Kelompok bahan pada resep *'), 'BAHAN');
-    await user.type(screen.getByLabelText('BDD % *'), '100');
+    await user.type(screen.getByLabelText('BDD referensi (%) *'), '100');
     await user.selectOptions(screen.getByLabelText('Sumber gizi *'), 'MANUAL');
     expect(screen.getByLabelText('Berat standar *')).toHaveValue(100);
     expect(screen.getByLabelText('Satuan berat standar *')).toHaveValue('G');
@@ -162,12 +197,15 @@ describe('RecordForm structured fields', () => {
     const onSaved = vi.fn();
     render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} record={existing} onSaved={onSaved} onCancel={() => undefined} /></QueryClientProvider>);
     const user = userEvent.setup();
+    expect(screen.getByLabelText('Nama bahan pokok *')).toBeEnabled();
+    await user.clear(screen.getByLabelText('Nama bahan pokok *'));
+    await user.type(screen.getByLabelText('Nama bahan pokok *'), 'Tempe kedelai');
     const energy = screen.getByLabelText('Energi');
     await user.clear(energy);
     await user.type(energy, '195');
     await user.click(screen.getByRole('button', { name: 'Simpan' }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(apiRequest).toHaveBeenCalledWith('/master/bahan/bahan-1/versi', expect.objectContaining({ nama: 'Tempe', energiKkal: '195', proteinG: '20' }));
+    expect(apiRequest).toHaveBeenCalledWith('/master/bahan/bahan-1/versi', expect.objectContaining({ nama: 'Tempe kedelai', energiKkal: '195', proteinG: '20' }));
   });
 
   it('melengkapi kandungan gizi sebagai versi baru bahan existing', async () => {
@@ -180,12 +218,12 @@ describe('RecordForm structured fields', () => {
     const onSaved = vi.fn();
     render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} onSaved={onSaved} onCancel={() => undefined} /></QueryClientProvider>);
     const user = userEvent.setup();
-    const existingIngredient = await screen.findByRole('searchbox', { name: 'Cari Bahan pokok yang sudah ada' });
+    const existingIngredient = await screen.findByRole('combobox', { name: 'Cari dan pilih Bahan pokok yang sudah ada *' });
     await user.type(existingIngredient, 'Beras');
     await screen.findByRole('option', { name: 'Beras - BRS' });
     await user.selectOptions(screen.getByLabelText('Bahan pokok yang sudah ada *'), 'bahan-1');
-    expect(screen.getByRole('option', { name: 'Mentah / perlu diolah' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Siap saji / langsung dikonsumsi' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Mentah / perlu diolah', hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Siap saji / langsung dikonsumsi', hidden: true })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'OLAHAN' })).not.toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'MASAKAN' })).not.toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Sumber kandungan gizi *'), 'MANUAL');
@@ -252,13 +290,14 @@ describe('RecordForm structured fields', () => {
     await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/perencanaan/jadwal-menu', { nama: 'Jadwal A', tanggalMulai: '2026-07-14', tanggalSelesai: '2026-07-18', items: [{ tanggalLayanan: '2026-07-14', menuId: 'menu-1' }] }));
   });
 
-  it('mempertahankan sumber bahan saat membuka pembaruan gizi dari baris existing', async () => {
+  it('langsung memperbarui bahan terpilih tanpa menampilkan pemilih bahan utama', async () => {
     const config = screens.find((item) => item.key === 'gizi')!;
     apiRequest.mockImplementation((endpoint: string, body?: unknown) => endpoint === '/master/bahan' && body === undefined
       ? Promise.resolve({ items: [{ id: 'bahan-1', kodeInternal: 'BRS', nama: 'Beras', kategori: 'MENTAH', kelompokBahan: 'BAHAN', bddPersen: '100', sumberGizi: 'TKPI', kodeTkpi: 'TKPI-1' }], total: 1, limit: 50, offset: 0 })
       : Promise.resolve(body));
     render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} record={{ id: 'bahan-1', version: 2, kodeInternal: 'BRS', nama: 'Beras', kategori: 'MENTAH', kelompokBahan: 'BAHAN', bddPersen: '100', sumberGizi: 'TKPI', kodeTkpi: 'TKPI-1' }} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
-    expect(screen.getByLabelText('Bahan pokok yang sudah ada *')).toHaveValue('bahan-1');
+    expect(screen.queryByLabelText('Bahan pokok yang sudah ada *')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Nama bahan makanan *')).toHaveValue('Beras');
     await userEvent.click(screen.getByRole('button', { name: 'Simpan' }));
     await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/master/bahan/bahan-1/versi', expect.objectContaining({ nama: 'Beras' })));
     expect(apiRequest).not.toHaveBeenCalledWith('/master/bahan/bahan-1/versi', expect.objectContaining({ kodeInternal: expect.anything() }));
@@ -273,8 +312,8 @@ describe('RecordForm structured fields', () => {
     const onSaved = vi.fn();
     render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={poScreen} onSaved={onSaved} onCancel={() => undefined} /></QueryClientProvider>);
     const user = userEvent.setup();
-    await screen.findByRole('option', { name: 'Beras' });
-    await user.selectOptions(screen.getByLabelText(/Kebutuhan/), 'need-1');
+    await screen.findByRole('option', { name: 'Beras', hidden: true });
+    await user.selectOptions(screen.getByLabelText('Kebutuhan *'), 'need-1');
     expect(screen.getByLabelText(/Bahan/)).toHaveValue('bahan-1');
     expect(screen.getByLabelText(/Jumlah/)).toHaveValue(11);
     await user.type(screen.getByLabelText(/Harga/), '15000');
@@ -296,7 +335,7 @@ describe('RecordForm structured fields', () => {
     });
     render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={receiptScreen} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
     const user = userEvent.setup();
-    await screen.findByRole('option', { name: 'PO-1' });
+    await screen.findByRole('option', { name: 'PO-1', hidden: true });
     await user.selectOptions(screen.getByLabelText('PO *'), 'po-1');
     expect(screen.getAllByLabelText(/Bahan/)).toHaveLength(1);
     expect(screen.getByLabelText(/Jumlah/)).toHaveValue(7);
@@ -306,12 +345,34 @@ describe('RecordForm structured fields', () => {
 
   it('submits a complete new version for versioned master data',async()=>{const config:ScreenConfig={key:'het-test',group:'Master data',title:'HET',description:'Test',path:'/het',endpoint:'/master/het',permission:'master',columns:[],recordMutation:'VERSION',fields:[{key:'komoditas',label:'Komoditas',required:true},{key:'hargaRupiah',label:'Harga',type:'money',required:true}]};apiRequest.mockResolvedValue({});render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} record={{id:'het-1',version:1,komoditas:'Beras',hargaRupiah:15000}} onSaved={()=>undefined} onCancel={()=>undefined}/></QueryClientProvider>);const user=userEvent.setup();await user.clear(screen.getByLabelText('Harga *'));await user.type(screen.getByLabelText('Harga *'),'16000');await user.click(screen.getByRole('button',{name:'Simpan'}));await waitFor(()=>expect(apiRequest).toHaveBeenCalledWith('/master/het/het-1/versi',{komoditas:'Beras',hargaRupiah:16000}));});
 
+  it('mengunci profil dan mengirim catatan opsional pada versi pagu per porsi', async () => {
+    const config = screens.find((item) => item.key === 'pagu-porsi')!;
+    apiRequest.mockResolvedValue({});
+    render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} record={{ id: 'cap-1', version: 2, profilPorsiId: 'portion-small', profilPorsiNama: 'Porsi kecil', paguRupiah: 15000, berlakuDari: '2099-01-01' }} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
+
+    expect(screen.getByLabelText('Profil porsi *')).toHaveValue('Porsi kecil');
+    expect(screen.getByLabelText('Profil porsi *')).toHaveAttribute('readonly');
+    expect(screen.queryByLabelText('Sumber ketetapan *')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Referensi sumber *')).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Catatan'), 'Ketetapan pagu sintetis');
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/master/pagu-porsi/cap-1/versi', {
+      profilPorsiId: 'portion-small', paguRupiah: 15000, berlakuDari: '2099-01-01', catatan: 'Ketetapan pagu sintetis',
+    }));
+  });
+
   it('mengisi dan mengirim rentang kebutuhan zat gizi sebagai objek backend', async () => {
     const config = screens.find((item) => item.key === 'target-gizi')!;
     apiRequest.mockImplementation((endpoint: string, body?: unknown) => endpoint.includes('/master/profil-porsi')
       ? Promise.resolve({ items: [{ id: 'portion-small', nama: 'Porsi kecil', kode: 'KECIL' }], total: 1, limit: 50, offset: 0 })
       : Promise.resolve(body));
-    render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} record={{ id: 'target-1', version: 1, nama: 'Target kecil', profilPorsiId: 'portion-small', berlakuDari: '2026-07-01', sumber: 'Pedoman sintetis', referensiSumber: 'Dokumen uji', target: { energiKkal: { min: '400', max: '500', unit: 'KKAL' }, proteinG: { min: '10', unit: 'G' } } }} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
+    render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} record={{ id: 'target-1', version: 1, nama: 'Target kecil', profilPorsiId: 'portion-small', profilPorsiNama: 'Porsi kecil', berlakuDari: '2026-07-01', alasanBackdate: 'Koreksi periode pedoman sintetis', sumber: 'Pedoman sintetis', referensiSumber: 'Dokumen uji', target: { energiKkal: { min: '400', max: '500', unit: 'KKAL' }, proteinG: { min: '10', unit: 'G' } } }} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
+    expect(screen.getByLabelText('Profil porsi *')).toHaveValue('Porsi kecil');
+    expect(screen.getByLabelText('Profil porsi *')).toHaveAttribute('readonly');
+    expect(screen.queryByRole('combobox', { name: /Profil porsi/ })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Nama target *')).toBeEnabled();
+    expect(screen.getByLabelText('Energi minimum')).toBeEnabled();
     expect(screen.getByLabelText('Energi minimum')).toHaveValue(400);
     expect(screen.getByLabelText('Energi maksimum')).toHaveValue(500);
     expect(screen.getByLabelText('Protein minimum (g)')).toHaveValue(10);
@@ -319,6 +380,61 @@ describe('RecordForm structured fields', () => {
     await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/master/target-gizi/target-1/versi', expect.objectContaining({
       target: { energiKkal: { min: '400', max: '500', unit: 'KKAL' }, proteinG: { min: '10', unit: 'G' } },
     })));
+  });
+
+  it('menolak target gizi backdate tanpa alasan sebelum request dikirim', async () => {
+    const config = screens.find((item) => item.key === 'target-gizi')!;
+    apiRequest.mockImplementation((endpoint: string) => endpoint.includes('/master/profil-porsi')
+      ? Promise.resolve({ items: [{ id: 'portion-small', nama: 'Porsi kecil', kode: 'KECIL' }], total: 1, limit: 50, offset: 0 })
+      : Promise.resolve({}));
+    render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} record={{ id: 'target-1', version: 1, nama: 'Target kecil', profilPorsiId: 'portion-small', berlakuDari: '2026-07-01', sumber: 'Pedoman sintetis', referensiSumber: 'Dokumen uji', target: { energiKkal: { min: '400', unit: 'KKAL' } } }} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+
+    expect((await screen.findAllByText('Alasan berlaku surut wajib diisi.')).length).toBeGreaterThan(0);
+    expect(apiRequest).not.toHaveBeenCalledWith('/master/target-gizi/target-1/versi', expect.anything());
+  });
+
+  it('mengirim DTO BDD operasional langsung untuk create dan version', async () => {
+    const config = screens.find((item) => item.key === 'bdd-operasional')!;
+    apiRequest.mockImplementation((endpoint: string, body?: unknown) => endpoint.includes('/master/bahan')
+      ? Promise.resolve({ items: [{ id: 'ingredient-1', nama: 'Beras', kodeInternal: 'BH-001' }], total: 1, limit: 50, offset: 0 })
+      : Promise.resolve(body));
+    const client = new QueryClient();
+    const view = render(<QueryClientProvider client={client}><RecordForm screen={config} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
+    const user = userEvent.setup();
+    await screen.findByRole('option', { name: 'Beras - BH-001', hidden: true });
+    await user.selectOptions(screen.getByLabelText('Bahan *'), 'ingredient-1');
+    await user.type(screen.getByLabelText('BDD operasional (%) *'), '82.5');
+    await user.type(screen.getByLabelText('Berlaku dari *'), '2099-01-01');
+    await user.type(screen.getByLabelText('Sumber penyesuaian *'), 'Uji timbang sintetis');
+    await user.type(screen.getByLabelText('Alasan penyesuaian *'), 'Hasil trimming operasional');
+    await user.click(screen.getByRole('button', { name: 'Simpan' }));
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/master/bdd-operasional', expect.objectContaining({
+      bahanId: 'ingredient-1', bddOperasionalPersen: '82.5', berlakuDari: '2099-01-01',
+    }), expect.objectContaining({ direct: true })));
+
+    view.unmount();
+    apiRequest.mockClear();
+    render(<QueryClientProvider client={client}><RecordForm screen={config} record={{ id: 'bdd-1', version: 1, bahanId: 'ingredient-1', bahanNama: 'Beras', bddOperasionalPersen: '82.5', berlakuDari: '2099-01-01', sumber: 'Uji timbang sintetis', alasan: 'Hasil trimming operasional' }} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
+    expect(screen.getByLabelText('Bahan *')).toHaveValue('Beras');
+    expect(screen.getByLabelText('Bahan *')).toHaveAttribute('readonly');
+    expect(screen.queryByRole('combobox', { name: /Bahan/ })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('BDD operasional (%) *')).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/master/bdd-operasional/bdd-1/versi', expect.objectContaining({ bahanId: 'ingredient-1' }), expect.objectContaining({ direct: true })));
+  });
+
+  it('mengunci bahan utama saat memperbarui konversi satuan', async () => {
+    const config = screens.find((item) => item.key === 'satuan')!;
+    apiRequest.mockResolvedValue({});
+    render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} record={{ id: 'unit-1', version: 2, bahanId: 'ingredient-1', bahanNama: 'Beras', satuanBeli: 'karung', setaraGram: '25000', berlakuDari: '2099-01-01' }} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
+
+    expect(screen.getByLabelText('Bahan *')).toHaveValue('Beras');
+    expect(screen.getByLabelText('Bahan *')).toHaveAttribute('readonly');
+    expect(screen.queryByRole('combobox', { name: /Bahan/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/master/satuan/unit-1', expect.objectContaining({ bahanId: 'ingredient-1', satuanBeli: 'karung', setaraGram: '25000' }), 2));
   });
 
   it('mengirim beberapa kombinasi profil penerima dan profil porsi', async () => {
@@ -332,7 +448,7 @@ describe('RecordForm structured fields', () => {
     const onSaved = vi.fn();
     render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} onSaved={onSaved} onCancel={() => undefined} /></QueryClientProvider>);
     const user = userEvent.setup();
-    await screen.findByRole('option', { name: 'Balita - BALITA' });
+    await screen.findByRole('option', { name: 'Balita - BALITA', hidden: true });
     await user.type(screen.getByLabelText('Nama kelompok/lokasi *'), 'Kelompok sintetis');
     await user.selectOptions(screen.getByLabelText('Waktu makan *'), 'SIANG');
     await user.type(screen.getByLabelText('Berlaku dari *'), '2026-07-14');

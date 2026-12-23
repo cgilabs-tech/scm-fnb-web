@@ -1,11 +1,15 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { screens } from '../features/operations/registry';
 import { FieldLayout } from '../field/FieldLayout';
 import { queryClient } from '../lib/query-client';
+import { queryKeys } from '../lib/query-client';
+import { authApi } from '../lib/api';
+import { ErrorState, LoadingState } from '../shared/AsyncState';
 import { AppShell } from './AppShell';
 import { ProtectedRoute } from './ProtectedRoute';
+import { firstKnownNavigationPath, navigationPath } from './navigation-routes';
 
 const LoginPage = lazy(() => import('../features/fondasi/LoginPage').then((module) => ({ default: module.LoginPage })));
 const RbacPage = lazy(() => import('../features/fondasi/RbacPage').then((module) => ({ default: module.RbacPage })));
@@ -31,12 +35,22 @@ const OutboxPage = lazy(() => import('../field/OutboxPage').then((module) => ({ 
 
 function DeniedPage() { return <div className="denied-page"><span>403</span><h1>Akses tidak tersedia</h1><p>Peran aktif tidak memiliki hak untuk membuka modul ini.</p><Link className="button primary" to="/">Kembali ke dashboard</Link></div>; }
 
+function HomeRoute() {
+  const navigation = useQuery({ queryKey: queryKeys.navigation, queryFn: ({ signal }) => authApi.navigation(signal) });
+  if (navigation.isLoading) return <main className="restore-session"><LoadingState label="Memuat menu" /></main>;
+  if (navigation.error) return <main className="restore-session"><ErrorState error={navigation.error} onRetry={() => void navigation.refetch()} /></main>;
+  const landingPath = navigationPath(navigation.data?.landingRouteKey ?? undefined) ?? firstKnownNavigationPath(navigation.data?.items ?? []);
+  if (landingPath && landingPath !== '/') return <Navigate to={landingPath} replace />;
+  if (!landingPath) return <section className="panel empty-state"><h1>Belum ada menu yang ditugaskan</h1><p>Hubungi pengelola akses untuk menetapkan menu bagi peran Anda.</p><Link className="button" to="/profil">Buka profil saya</Link></section>;
+  return <ProtectedRoute permission="dashboard"><DashboardPage /></ProtectedRoute>;
+}
+
 export default function App() {
   return <QueryClientProvider client={queryClient}><BrowserRouter><Suspense fallback={<main className="route-loading"><span className="spinner" /><p>Memuat modul...</p></main>}><Routes>
     <Route path="/login" element={<LoginPage />} />
     <Route path="/tidak-diizinkan" element={<ProtectedRoute><DeniedPage /></ProtectedRoute>} />
     <Route element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
-      <Route index element={<ProtectedRoute permission="dashboard"><DashboardPage /></ProtectedRoute>} />
+      <Route index element={<HomeRoute />} />
       <Route path="profil" element={<ProfilePage />} />
       <Route path="akses" element={<ProtectedRoute permission="users"><RbacPage /></ProtectedRoute>} />
       <Route path="pengaturan/pengguna" element={<ProtectedRoute permission="users"><UsersPage /></ProtectedRoute>} />

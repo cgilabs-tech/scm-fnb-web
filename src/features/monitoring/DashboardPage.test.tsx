@@ -47,9 +47,12 @@ describe('DashboardPage', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('Memuat indikator');
     expect(await screen.findByText('1.241 / 1.250')).toBeVisible();
+    expect(screen.getByText('Pusat kendali dapur')).toBeVisible();
+    expect(within(screen.getByLabelText('Briefing operasional')).getByText('Ada yang lewat tenggat')).toBeVisible();
+    expect(screen.getByRole('navigation', { name: 'Bagian dashboard' })).toBeVisible();
     expect(screen.getByText('Tanggal operasional')).toBeVisible();
     expect(screen.getByText('Ketepatan suhu')).toBeVisible();
-    const queue = screen.getByRole('region', { name: 'Antrian tindakan' });
+    const queue = screen.getByRole('region', { name: 'Antrean tindakan' });
     expect(within(queue).getAllByText('Menunggu persetujuan')).toHaveLength(4);
     expect(within(queue).getByText('Dampak stok')).toBeVisible();
     expect(within(queue).getByRole('link', { name: 'Buka PO: PO-001' })).toHaveAttribute('href', '/pengadaan/po?detail=po-1');
@@ -71,7 +74,7 @@ describe('DashboardPage', () => {
   it('memfilter antrean tanpa membuat route atau data baru', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(dashboard), { status: 200 }));
     renderPage();
-    const queue = await screen.findByRole('region', { name: 'Antrian tindakan' });
+    const queue = await screen.findByRole('region', { name: 'Antrean tindakan' });
 
     expect(within(queue).getByText('PO-001')).toBeVisible();
     expect(within(queue).getByText('Menu Senin')).toBeVisible();
@@ -94,7 +97,7 @@ describe('DashboardPage', () => {
       ],
     }), { status: 200 }));
     renderPage();
-    const queue = await screen.findByRole('region', { name: 'Antrian tindakan' });
+    const queue = await screen.findByRole('region', { name: 'Antrean tindakan' });
 
     expect(within(queue).getByText('6 item')).toBeVisible();
     expect(within(queue).queryByText('RAB Minggu 48')).not.toBeInTheDocument();
@@ -129,7 +132,7 @@ describe('DashboardPage', () => {
 
     expect(await screen.findByText('Anggaran mingguan belum tersedia.')).toBeVisible();
     expect(screen.getByText('1.241 / 1.250')).toBeVisible();
-    expect(screen.getByRole('region', { name: 'Antrian tindakan' })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Antrean tindakan' })).toBeVisible();
   });
 
   it('menampilkan kondisi terkendali saat seluruh exception bernilai nol', async () => {

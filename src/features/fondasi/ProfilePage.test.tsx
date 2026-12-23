@@ -24,8 +24,25 @@ describe('ProfilePage', () => {
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Sri Wahyuni' })).toBeVisible();
     expect(screen.getByText('@sri.ks')).toBeVisible();
-    expect(screen.getByText('Kepala SCM')).toBeVisible();
+    expect(screen.getByText('Kepala SPPG')).toBeVisible();
     expect(screen.getByLabelText('Kata sandi saat ini')).toHaveAttribute('type', 'password');
+    expect(screen.getByLabelText('Nama profil')).toHaveValue('Sri Wahyuni');
+  });
+
+  it('mengubah nama profil dan langsung memperbarui sesi aktif', async () => {
+    useSession.getState().setSession('token', profile);
+    const updated = { ...profile, name: 'Sri Wahyuni Utami' };
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify(profile), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(updated), { status: 200 }));
+    renderPage();
+    await screen.findByRole('heading', { name: 'Sri Wahyuni' });
+    fireEvent.change(screen.getByLabelText('Nama profil'), { target: { value: 'Sri Wahyuni Utami' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan nama profil' }));
+    expect(await screen.findByText('Nama profil berhasil diperbarui. Perubahan langsung tampil pada akun aktif.')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Sri Wahyuni Utami' })).toBeVisible();
+    expect(useSession.getState().user?.name).toBe('Sri Wahyuni Utami');
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({ nama: 'Sri Wahyuni Utami' });
   });
 
   it('menolak konfirmasi yang berbeda tanpa mengirim kata sandi', async () => {

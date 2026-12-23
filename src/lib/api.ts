@@ -1,9 +1,24 @@
-import type { ApiErrorBody, AttendanceRecordInput, AttendanceSummary, AuditEntry, AuditExport, AuthResponse, CreateFinanceCashSourceComponentInput, CreateFinanceCashSourceInput, CreateFinanceEvidenceTypeInput, CreateFinanceExternalEvidenceInput, CreateFinanceFundComponentInput, CreateFinanceOpeningBalanceInput, CreateFinancePaymentInput, CreateFinancePaymentReversalInput, CreateFinanceTopUpInput, CreateFinanceTopUpReversalInput, CreatePayrollBatchInput, CreatePayrollCorrectionInput, CreatePayrollPjAssignmentInput, CreatePayrollSettingInput, CreatePayrollSlipTemplateInput, DailyAttendance, DomainRecord, ExpenditureCategory, ExpenditureCategoryDecision, FinanceCashSource, FinanceCashSourceComponent, FinanceEvidenceLink, FinanceEvidenceParentKind, FinanceEvidenceSourceKind, FinanceEvidenceSourceOption, FinanceEvidenceType, FinanceExternalEvidence, FinanceFundComponent, FinanceOpeningBalance, FinancePayment, FinancePaymentReversal, FinancePeriod, FinancePeriodReopening, FinanceTopUp, FinanceTopUpReversal, ManagedUser, MenuCalculation, MenuCostCorrection, MenuNutrition, Page, PayrollBatch, PayrollCorrection, PayrollFinancialProfileMasked, PayrollImportPreview, PayrollPjAssignment, PayrollSetting, PayrollSlip, PayrollSlipReadiness, PayrollSlipTemplate, PayrollWorkflowEvent, ProtectedIdentityMasked, ProtectedIdentityType, RbacMatrix, RbacResource, Role, RoleDefinition, PermissionSet, StockOpname, SupplierInvoice, UpdateFinanceCashSourceInput, UpdateFinanceEvidenceTypeInput, UpdateFinanceFundComponentInput, UpdateFinanceOpeningBalanceInput, UserProfile } from './contract';
+import type { ApiErrorBody, AttendanceRecordInput, AttendanceSummary, AuditEntry, AuditExport, AuthResponse, BddOperationalRecord, CreateFinanceCashSourceComponentInput, CreateFinanceCashSourceInput, CreateFinanceEvidenceTypeInput, CreateFinanceExternalEvidenceInput, CreateFinanceFundComponentInput, CreateFinanceOpeningBalanceInput, CreateFinancePaymentInput, CreateFinancePaymentReversalInput, CreateFinanceTopUpInput, CreateFinanceTopUpReversalInput, CreatePayrollBatchInput, CreatePayrollCorrectionInput, CreatePayrollPjAssignmentInput, CreatePayrollSettingInput, CreatePayrollSlipTemplateInput, DailyAttendance, DomainRecord, EffectiveNavigation, ExpenditureCategory, ExpenditureCategoryDecision, FinanceCashSource, FinanceCashSourceComponent, FinanceEvidenceLink, FinanceEvidenceParentKind, FinanceEvidenceSourceKind, FinanceEvidenceSourceOption, FinanceEvidenceType, FinanceExternalEvidence, FinanceFundComponent, FinanceOpeningBalance, FinancePayment, FinancePaymentReversal, FinancePeriod, FinancePeriodReopening, FinanceTopUp, FinanceTopUpReversal, ManagedUser, MenuCalculation, MenuCostCorrection, MenuNutrition, Page, PayrollBatch, PayrollCorrection, PayrollFinancialProfileMasked, PayrollImportPreview, PayrollPjAssignment, PayrollSetting, PayrollSlip, PayrollSlipReadiness, PayrollSlipTemplate, PayrollWorkflowEvent, ProtectedIdentityMasked, ProtectedIdentityType, RbacMatrix, RbacResource, Role, RoleDefinition, RoleNavigationConfiguration, PermissionSet, StockOpname, SupplierInvoice, UpdateFinanceCashSourceInput, UpdateFinanceEvidenceTypeInput, UpdateFinanceFundComponentInput, UpdateFinanceOpeningBalanceInput, UserProfile } from './contract';
 import { queryClient } from './query-client';
 import { useSession } from './session';
 import type { FoodCostDecision, FoodCostProposal, FoodCostPublication, HetMapping, HetMappingCandidates } from './contract';
 
-const API_BASE = `${import.meta.env.VITE_API_ORIGIN ?? ''}/api/v1`;
+const configuredApiOrigin = (import.meta.env.VITE_API_ORIGIN ?? '').replace(/\/$/, '');
+
+function isLoopback(hostname: string): boolean {
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]' || hostname === '::1';
+}
+
+function useDevelopmentProxy(): boolean {
+  if (!import.meta.env.DEV || !configuredApiOrigin || typeof window === 'undefined' || !isLoopback(window.location.hostname)) return false;
+  try {
+    return isLoopback(new URL(configuredApiOrigin).hostname);
+  } catch {
+    return false;
+  }
+}
+
+const API_BASE = `${useDevelopmentProxy() ? '' : configuredApiOrigin}/api/v1`;
 
 export class ApiError extends Error {
   constructor(public readonly body: ApiErrorBody) {
@@ -33,7 +48,12 @@ export function parseApiError(value: unknown, status = 500): ApiError {
 async function refreshAccessToken(): Promise<string | null> {
   const state = useSession.getState();
   if (state.refreshPromise) return state.refreshPromise;
-  const promise = fetch(`${API_BASE}/auth/refresh`, { method: 'POST', credentials: 'include' })
+  const promise = fetch(`${API_BASE}/auth/refresh`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: '{}',
+  })
     .then(async (response) => {
       if (!response.ok) return null;
       const data = await response.json() as AuthResponse;
@@ -111,8 +131,10 @@ export const authApi = {
   login: (username: string, password: string, rememberMe = false) => apiRequest<AuthResponse>('/auth/login', { method: 'POST', body: { username, password, rememberMe }, skipRefresh: true }),
   pin: (username: string, pin: string) => apiRequest<AuthResponse>('/auth/pin', { method: 'POST', body: { username, pin, deviceId: import.meta.env.VITE_DEVICE_ID ?? 'browser' }, skipRefresh: true }),
   logout: () => apiRequest<void>('/auth/logout', { method: 'POST', skipRefresh: true }),
-  refresh: () => apiRequest<AuthResponse>('/auth/refresh', { method: 'POST', skipRefresh: true }),
+  refresh: () => apiRequest<AuthResponse>('/auth/refresh', { method: 'POST', body: {}, skipRefresh: true }),
   profile: (signal?: AbortSignal) => apiRequest<UserProfile>('/auth/me', { signal }),
+  updateProfile: (nama: string) => apiRequest<UserProfile>('/auth/me', { method: 'PATCH', body: { nama } }),
+  navigation: (signal?: AbortSignal) => apiRequest<EffectiveNavigation>('/akses/navigasi-saya', { signal }),
   changePassword: (currentPassword: string, newPassword: string) =>
     apiRequest<{ changed: true }>('/auth/password', { method: 'PATCH', body: { currentPassword, newPassword } }),
 };
@@ -127,6 +149,9 @@ export const rbacApi = {
   createRole: (code: string, nama: string) => apiRequest<RoleDefinition>('/fondasi/peran', { method: 'POST', body: { code, nama } }),
   update: (changes: Array<{ role: Role; resource: RbacResource; permissions: PermissionSet }>, reason: string) =>
     apiRequest<RbacMatrix>('/fondasi/rbac', { method: 'PATCH', body: { changes, reason } }),
+  roleNavigation: (role: Role, signal?: AbortSignal) => apiRequest<RoleNavigationConfiguration>(`/fondasi/navigasi/peran/${encodeURIComponent(role)}`, { signal }),
+  updateRoleNavigation: (role: Role, navigationKeys: string[], revision: number, reason: string) =>
+    apiRequest<RoleNavigationConfiguration>(`/fondasi/navigasi/peran/${encodeURIComponent(role)}`, { method: 'PATCH', version: revision, body: { navigationKeys, reason } }),
 };
 
 export const userApi = {
@@ -157,7 +182,7 @@ export const resourceApi = {
   action: (endpoint: string, id: string, action: string, body: Record<string, unknown> = {}) =>
     apiRequest<DomainRecord>(`${endpoint}/${id}/${action}`, { method: 'POST', body: Object.fromEntries(Object.entries(body).filter(([key]) => key !== 'parentVersion')), idempotencyKey: makeIdempotencyKey(), version: typeof body.parentVersion === 'number' ? body.parentVersion : undefined }),
   customAction: (path: string, body: Record<string, unknown>) => apiRequest<DomainRecord>(path, { method: 'POST', body: Object.fromEntries(Object.entries(body).filter(([name]) => name !== 'parentVersion')), idempotencyKey: makeIdempotencyKey(), version: typeof body.parentVersion === 'number' ? body.parentVersion : undefined }),
-  version: (endpoint: string, id: string, body: Record<string, unknown>) => apiRequest<DomainRecord>(`${endpoint}/${id}/versi`, { method: 'POST', body: recordEnvelope(body), idempotencyKey: makeIdempotencyKey() }),
+  version: (endpoint: string, id: string, body: Record<string, unknown>, direct = false) => apiRequest<DomainRecord>(`${endpoint}/${id}/versi`, { method: 'POST', body: direct ? body : recordEnvelope(body), idempotencyKey: makeIdempotencyKey() }),
   patch: (endpoint: string, id: string, version: number, body: Record<string, unknown>, direct = false) =>
     apiRequest<DomainRecord>(`${endpoint}/${id}`, { method: 'PATCH', body: direct ? body : { data: body }, version, idempotencyKey: makeIdempotencyKey() }),
 };
@@ -175,6 +200,23 @@ export interface HetSyncResult {
 
 export const hetApi = {
   sync: (idempotencyKey = makeIdempotencyKey()) => apiRequest<HetSyncResult>('/master/het/sinkronkan', { method: 'POST', idempotencyKey }),
+};
+
+export interface BddOperationalInput {
+  bahanId: string;
+  bddOperasionalPersen: string;
+  berlakuDari: string;
+  sumber: string;
+  alasan: string;
+}
+
+export const bddOperationalApi = {
+  activeForIngredient: (bahanId: string, signal?: AbortSignal) =>
+    apiRequest<BddOperationalRecord | null>(`/master/bdd-operasional/bahan/${bahanId}/aktif`, { signal }),
+  save: (body: BddOperationalInput, sourceId?: string, idempotencyKey = makeIdempotencyKey()) =>
+    apiRequest<BddOperationalRecord>(sourceId ? `/master/bdd-operasional/${sourceId}/versi` : '/master/bdd-operasional', {
+      method: 'POST', body, idempotencyKey,
+    }),
 };
 
 export type ExpenditureCategoryInput = Omit<ExpenditureCategory, 'id' | 'categoryId' | 'status' | 'version' | 'revision' | 'createdBy' | 'decisionReason' | 'evidenceId' | 'createdAt' | 'updatedAt' | 'parentCode' | 'parentName'>;
@@ -367,6 +409,7 @@ export interface MenuCalculationInput {
   tanggalLayanan: string;
   alokasiPorsi?: Array<{ profilPorsiId: string; jumlahPorsi: number }>;
   items?: Array<{ bahanId: string; bufferPercent?: string; bufferReason?: string; stock?: string; packageSize?: string }>;
+  seasoningPercent: string;
 }
 
 export const menuCalculationApi = {

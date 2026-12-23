@@ -52,7 +52,7 @@ describe('ExpenditureCategoryPage', () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ ...record, name: 'Bahan pangan utama' }), { status: 200 }));
     render(<QueryClientProvider client={client()}><ExpenditureCategoryPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Ubah' }));
-    await screen.findByRole('option', { name: 'BAHAN_BAKU — Bahan Baku · v1' });
+    await screen.findByRole('option', { name: 'BAHAN_BAKU — Bahan Baku · v1', hidden: true });
     fireEvent.change(screen.getByLabelText('Nama *'), { target: { value: 'Bahan pangan utama' } });
     fireEvent.click(screen.getByRole('button', { name: 'Simpan draft' }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
@@ -68,8 +68,8 @@ describe('ExpenditureCategoryPage', () => {
       .mockResolvedValueOnce(new Response(JSON.stringify(componentPage), { status: 200 }));
     render(<QueryClientProvider client={client()}><ExpenditureCategoryPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Ubah' }));
-    expect(await screen.findByRole('option', { name: 'BAHAN_BAKU — Bahan Baku · v1' })).toBeVisible();
-    expect(screen.getByRole('combobox', { name: /Peruntukan dana aktif/ })).toHaveValue(record.fundComponentVersionId);
+    expect(await screen.findByRole('option', { name: 'BAHAN_BAKU — Bahan Baku · v1', hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /Peruntukan dana aktif/ })).toHaveValue('BAHAN_BAKU — Bahan Baku · v1');
     expect(screen.queryByPlaceholderText(/UUID/i)).not.toBeInTheDocument();
     expect(fetchMock.mock.calls[1][0]).toContain('/keuangan/komponen-dana?limit=50&offset=0&status=AKTIF');
   });
