@@ -86,4 +86,9 @@ describe('AppShell mobile navigation', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Menu akun' })).not.toBeInTheDocument());
     expect(account).toHaveFocus();
   });
+
+  it('tidak menampilkan akses mode lapangan ketika fitur dinonaktifkan', () => {
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><Routes><Route element={<AppShell />}><Route index element={<h1>Konten</h1>} /></Route></Routes></MemoryRouter></QueryClientProvider>);
+    expect(screen.queryByRole('link', { name: 'Buka mode lapangan' })).not.toBeInTheDocument();
+  });
 });

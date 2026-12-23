@@ -16,6 +16,10 @@ describe('navigation route registry', () => {
     expect(navigationPath(undefined)).toBeUndefined();
   });
 
+  it('tidak memetakan mode lapangan ketika fitur dinonaktifkan', () => {
+    expect(navigationPath('field')).toBeUndefined();
+  });
+
   it('memiliki allow-list untuk seluruh routeKey katalog awal', () => {
     expect(expectedNavigationRouteKeys.filter((routeKey) => !navigationPath(routeKey))).toEqual([]);
   });

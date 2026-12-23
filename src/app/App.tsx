@@ -6,6 +6,7 @@ import { FieldLayout } from '../field/FieldLayout';
 import { queryClient } from '../lib/query-client';
 import { queryKeys } from '../lib/query-client';
 import { authApi } from '../lib/api';
+import { fieldModeEnabled } from '../lib/feature-flags';
 import { ErrorState, LoadingState } from '../shared/AsyncState';
 import { AppShell } from './AppShell';
 import { ProtectedRoute } from './ProtectedRoute';
@@ -74,12 +75,12 @@ export default function App() {
       <Route path="monitoring/pemasok" element={<ProtectedRoute permission="dashboard"><MonitoringCenterPage mode="suppliers" /></ProtectedRoute>} />
       {screens.map((screen) => <Route key={screen.key} path={screen.path.slice(1)} element={<ProtectedRoute permission={screen.permission}><OperationalPage key={screen.key} screen={screen} /></ProtectedRoute>} />)}
     </Route>
-    <Route path="/field" element={<ProtectedRoute><FieldLayout /></ProtectedRoute>}>
+    {fieldModeEnabled ? <Route path="/field" element={<ProtectedRoute><FieldLayout /></ProtectedRoute>}>
       <Route index element={<FieldHomePage />} />
       <Route path="tugas" element={<Navigate to="/field" replace />} />
       <Route path="tugas/:kind" element={<FieldTaskPage />} />
       <Route path="antrian" element={<OutboxPage />} />
-    </Route>
+    </Route> : <Route path="/field/*" element={<Navigate to="/" replace />} />}
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes></Suspense></BrowserRouter></QueryClientProvider>;
 }

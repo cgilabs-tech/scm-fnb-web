@@ -11,6 +11,8 @@ Frontend aktif untuk desktop/tablet dan PWA lapangan. Implementasi menggunakan R
 
 Vite meneruskan `/api` ke backend lokal. Untuk origin API terpisah, isi `VITE_API_ORIGIN`. Device ID browser demo menggunakan `browser`; deployment perangkat nyata harus memakai ID perangkat yang didaftarkan backend.
 
+Mode Lapangan dinonaktifkan secara default. Untuk mengaktifkannya kembali pada environment yang sudah disetujui, set `VITE_FIELD_MODE_ENABLED=true` saat build. Ketika nonaktif, tautan dan rute `/field/*` ditutup, sinkronisasi lapangan tidak dijalankan, dan registrasi service worker lama dilepas dari browser.
+
 ## Akun Demo
 
 Saat mode demo backend aktif, gunakan salah satu username berikut: `sri.ks`, `rina.pg`, `dewi.pk`, `budi.gd`, `agus.tm`, `lia.al`, atau `pemilik.py`.

@@ -1,5 +1,6 @@
 import { screens } from '../features/operations/registry';
 import type { NavigationItem } from '../lib/contract';
+import { fieldModeEnabled } from '../lib/feature-flags';
 
 const fixedRoutes = {
   dashboard: '/',
@@ -23,7 +24,6 @@ const fixedRoutes = {
   'monitoring.suppliers': '/monitoring/pemasok',
   'settings.users': '/pengaturan/pengguna',
   'settings.audit': '/pengaturan/audit',
-  field: '/field',
 } as const;
 
 const screenNavigationKeys: Record<string, string> = {
@@ -75,6 +75,7 @@ const screenNavigationKeys: Record<string, string> = {
 
 export const navigationRouteRegistry: Readonly<Record<string, string>> = Object.freeze({
   ...fixedRoutes,
+  ...(fieldModeEnabled ? { field: '/field' } : {}),
   ...Object.fromEntries(screens.flatMap((screen) => {
     const routeKey = screenNavigationKeys[screen.key];
     return routeKey ? [[routeKey, screen.path]] : [];
@@ -93,7 +94,7 @@ export const expectedNavigationRouteKeys = [
   'distribution.delivery', 'distribution.container', 'distribution.waste',
   'finance.foundation', 'finance.attendance', 'finance.het-mapping', 'finance.food-cost-review', 'finance.expense-category', 'finance.top-up', 'finance.payment', 'finance.payroll', 'finance.transaction', 'finance.rab', 'finance.weekly-budget', 'finance.invoice', 'finance.credit-note', 'finance.commercial-adjustment',
   'monitoring.readiness', 'monitoring.notifications', 'monitoring.data-quality', 'monitoring.stock', 'monitoring.closing', 'monitoring.reports', 'monitoring.suppliers', 'monitoring.findings',
-  'settings.kitchen', 'settings.users', 'settings.audit', 'field',
+  'settings.kitchen', 'settings.users', 'settings.audit', ...(fieldModeEnabled ? ['field'] : []),
 ];
 
 if (import.meta.env.DEV) {

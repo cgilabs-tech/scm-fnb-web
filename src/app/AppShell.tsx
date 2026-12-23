@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { apiRequest, authApi } from "../lib/api";
+import { fieldModeEnabled } from "../lib/feature-flags";
 import {
   canView,
   roleLabel,
@@ -311,14 +312,14 @@ export function AppShell() {
                 )}
               </NavLink>
             )}
-            <NavLink
+            {fieldModeEnabled && <NavLink
               className="field-link toolbar-icon-action"
               to="/field"
               aria-label="Buka mode lapangan"
               title="Buka mode lapangan"
             >
               <NavIcon name="field" />
-            </NavLink>
+            </NavLink>}
             <div className="account-control">
               <button
                 ref={accountTrigger}
