@@ -48,7 +48,7 @@ const calculation: MenuCalculation = {
 };
 
 function response(body: unknown, status = 200) { return Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })); }
-function setup(permissions: RolePermissions, options: { saved?: MenuCalculation; approvedFoodCost?: boolean; scheduleDate?: string; schedules?: Array<typeof schedule>; scheduleError?: boolean; calculateStatus?: number; delayed?: boolean; noSchedules?: boolean; existingBdd?: boolean; bddSaveStatus?: number; recalculateBddPercent?: string } = {}) {
+function setup(permissions: RolePermissions, options: { saved?: MenuCalculation; approvedFoodCost?: boolean; scheduleDate?: string; schedules?: Array<typeof schedule>; scheduleError?: boolean; calculateStatus?: number; delayed?: boolean; noSchedules?: boolean; existingBdd?: boolean; bddSaveStatus?: number; recalculateBddPercent?: string; scheduleHistory?: Array<typeof schedule> } = {}) {
   const activeSchedule = { ...schedule, items: [{ tanggalLayanan: options.scheduleDate ?? '2099-08-03' }] };
   const schedules = options.schedules ?? [activeSchedule];
   const saved = options.saved ? { ...options.saved, tanggalLayanan: [options.scheduleDate ?? options.saved.tanggalLayanan[0]] } : undefined;
@@ -60,6 +60,10 @@ function setup(permissions: RolePermissions, options: { saved?: MenuCalculation;
     if (url.includes('/perencanaan/jadwal-menu?')) return options.scheduleError
       ? response({ statusCode: 403, code: 'TIDAK_DIIZINKAN', message: 'Ditolak', details: [], traceId: 'trace-synthetic' }, 403)
       : response({ items: options.noSchedules ? [] : schedules, total: options.noSchedules ? 0 : schedules.length, limit: 50, offset: 0 });
+    if (/\/perencanaan\/jadwal-menu\/[^/]+\/riwayat/.test(url)) {
+      const requestedId = url.match(/\/perencanaan\/jadwal-menu\/([^/]+)\/riwayat/)?.[1];
+      return response(options.scheduleHistory ?? schedules.filter((item) => item.id === requestedId));
+    }
     if (url.includes(`/perencanaan/menu/${menuId}/gizi`)) return response({ menuId, menuVersi: 1, profilPorsi: [
       { profilPorsiId: '30000000-0000-4000-8000-000000000001', kode: 'KECIL', nama: 'Porsi kecil', gramasiLengkap: true, kandunganGizi: calculation.kandunganGizi },
       { profilPorsiId: '30000000-0000-4000-8000-000000000002', kode: 'BESAR', nama: 'Porsi besar', gramasiLengkap: true, kandunganGizi: { ...calculation.kandunganGizi, energiKkal: { value: '560.000', unit: 'KKAL', complete: true } } },
@@ -191,6 +195,17 @@ describe('MenuCalculationPage', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Biaya menu' }));
     expect(await screen.findByLabelText('Persentase alokasi bumbu')).toHaveAttribute('readonly');
     expect(screen.getByText(/Nilai ini terkunci pada versi kalkulasi tersimpan/)).toBeVisible();
+  });
+
+  it('menemukan snapshot historis dari versi induk Jadwal Menu', async () => {
+    const parentScheduleId = '10000000-0000-4000-8000-000000000099';
+    const historicalItems = [{ tanggalLayanan: '2000-01-01' }];
+    const child = { ...schedule, parentId: parentScheduleId, items: historicalItems };
+    const parent = { ...schedule, id: parentScheduleId, version: 2, items: historicalItems };
+    const historicalSnapshot = { ...calculation, jadwalMenuId: parentScheduleId, tanggalLayanan: ['2000-01-01'], operationalDate: '2000-01-01' };
+    setup({ menu: ['V', 'I'], rab: ['V'] }, { saved: historicalSnapshot, scheduleDate: '2000-01-01', schedules: [child], scheduleHistory: [child, parent] });
+    expect(await screen.findByText('Tersimpan · Versi 2')).toBeVisible();
+    expect(screen.queryByText('Pratinjau belum disimpan')).not.toBeInTheDocument();
   });
 
   it('memakai food cost final Finance untuk KPI snapshot yang telah disetujui', async () => {

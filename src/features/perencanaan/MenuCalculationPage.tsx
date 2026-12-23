@@ -80,9 +80,15 @@ export function MenuCalculationPage() {
     enabled: Boolean(serviceDate),
   });
   const selectedSchedule = scheduleQuery.data?.items.find((item) => item.id === scheduleId);
+  const scheduleHistoryQuery = useQuery({
+    queryKey: ['menu-calculation', 'schedule-history', scheduleId],
+    queryFn: ({ signal }) => resourceApi.history('/perencanaan/jadwal-menu', scheduleId, signal),
+    enabled: Boolean(scheduleId),
+  });
+  const scheduleLineageIds = new Set([scheduleId, ...(scheduleHistoryQuery.data?.map((item) => item.id) ?? [])].filter(Boolean));
   const scheduleDates = objects(selectedSchedule?.items).map((item) => String(item.tanggalLayanan ?? '')).filter(Boolean);
   const latestSnapshot = snapshotQuery.data?.items
-    .filter((snapshot) => snapshot.jadwalMenuId === scheduleId && (snapshot.tanggalLayanan?.includes(serviceDate) || snapshot.operationalDate === serviceDate))
+    .filter((snapshot) => scheduleLineageIds.has(snapshot.jadwalMenuId) && (snapshot.tanggalLayanan?.includes(serviceDate) || snapshot.operationalDate === serviceDate))
     .sort((left, right) => Number(right.version ?? right.snapshotVersion ?? 0) - Number(left.version ?? left.snapshotVersion ?? 0))[0];
   const currentDate = jakartaDate();
   const historical = Boolean(serviceDate && serviceDate < currentDate);
@@ -108,7 +114,7 @@ export function MenuCalculationPage() {
   const calculationQuery = useQuery({
     queryKey: ['menu-calculation', 'calculate', scheduleId, serviceDate, bufferSignature],
     queryFn: ({ signal }) => menuCalculationApi.calculate(calculationInput, signal),
-    enabled: Boolean(scheduleId && serviceDate && validSeasoningPercent && !selectedSnapshotId && snapshotQuery.isSuccess && (calculateLive || !latestSnapshot)),
+    enabled: Boolean(scheduleId && serviceDate && validSeasoningPercent && !selectedSnapshotId && snapshotQuery.isSuccess && scheduleHistoryQuery.isSuccess && (calculateLive || !latestSnapshot)),
   });
   const save = useMutation({
     mutationFn: () => menuCalculationApi.save(calculationInput),
@@ -239,7 +245,7 @@ export function MenuCalculationPage() {
     {displayedFeedback && <div className={`inline-alert ${calculationQuery.error instanceof ApiError || save.error instanceof ApiError || correction.error || nutritionVersion.error ? '' : 'success'}`} role="status">{displayedFeedback}</div>}
     {previewUnsaved && <aside className="calculation-next-step"><div><strong>Pratinjau siap, tetapi belum tersimpan</strong><span>Simpan hasil kalkulasi agar usulan harga dapat dibuat dan diteruskan ke Pengawas Keuangan.</span></div><button type="button" className="button primary" disabled={!canSave || save.isPending} onClick={() => save.mutate()}>{save.isPending ? 'Menyimpan...' : 'Simpan & lanjut ke biaya'}</button></aside>}
     {selectedSnapshotId && shown && tab !== 'biaya' && <aside className="calculation-next-step ready"><div><strong>Kalkulasi sudah tersimpan</strong><span>Langkah berikutnya: lengkapi usulan harga setiap bahan pada tab Biaya menu.</span></div><button type="button" className="button primary" onClick={() => setTab('biaya')}>Lanjut ke Biaya menu</button></aside>}
-    {(scheduleQuery.isLoading || snapshotQuery.isLoading) ? <section className="panel"><LoadingState label="Memuat kalkulasi menu" /></section> : (scheduleQuery.error || snapshotQuery.error) ? <section className="panel"><ErrorState error={scheduleQuery.error ?? snapshotQuery.error} onRetry={() => { void scheduleQuery.refetch(); void snapshotQuery.refetch(); }} /></section> : <>
+    {(scheduleQuery.isLoading || snapshotQuery.isLoading || scheduleHistoryQuery.isLoading) ? <section className="panel"><LoadingState label="Memuat kalkulasi menu" /></section> : (scheduleQuery.error || snapshotQuery.error || scheduleHistoryQuery.error) ? <section className="panel"><ErrorState error={scheduleQuery.error ?? snapshotQuery.error ?? scheduleHistoryQuery.error} onRetry={() => { void scheduleQuery.refetch(); void snapshotQuery.refetch(); void scheduleHistoryQuery.refetch(); }} /></section> : <>
       <section className="calculation-kpis">
         <article><span>Total porsi</span><strong>{shown?.jumlahPorsiTotal ?? '—'}</strong><small>{shown?.alokasiPorsi?.length ?? 0} profil porsi</small></article>
         <article><span>{approvedFoodCost?.status === 'DISETUJUI_FINANCE' ? 'Biaya menu final' : 'Perkiraan biaya berdasarkan HET'}</span><strong>{formatExactMoney(shownRab?.biayaTotalExactRupiah)}</strong><Status value={approvedFoodCost?.status === 'DISETUJUI_FINANCE' ? 'DISETUJUI_FINANCE' : shownRab?.status} /></article>
