@@ -91,12 +91,14 @@ describe('FoodCostReviewPage publication', () => {
       throw new Error(`Request test tidak dikenali: ${url}`);
     });
     render(<QueryClientProvider client={client()}><FoodCostReviewPage /></QueryClientProvider>);
-    expect(await screen.findByRole('heading', { name: 'Ringkasan RAB dan pagu mingguan' })).toBeVisible();
-    expect(screen.getByText('Total RAB usulan mingguan')).toBeVisible();
-    expect(screen.getByText('Total pagu mingguan')).toBeVisible();
-    expect(screen.getByText('Rp 5.250')).toBeVisible();
-    expect(screen.getByText('Rp 5.000')).toBeVisible();
-    expect(screen.getAllByText('Melebihi pagu').length).toBeGreaterThan(1);
-    expect(screen.getAllByRole('button', { name: 'Periksa' })).toHaveLength(5);
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Ringkasan RAB dan pagu mingguan' })).toBeVisible();
+      expect(screen.getByText('Total RAB usulan mingguan')).toBeVisible();
+      expect(screen.getByText('Total pagu mingguan')).toBeVisible();
+      expect(screen.getByText('Rp 5.250')).toBeVisible();
+      expect(screen.getByText('Rp 5.000')).toBeVisible();
+      expect(screen.getAllByText('Melebihi pagu').length).toBeGreaterThan(1);
+      expect(screen.getAllByRole('button', { name: 'Periksa' })).toHaveLength(5);
+    });
   });
 });

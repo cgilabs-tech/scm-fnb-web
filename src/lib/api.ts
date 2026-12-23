@@ -415,7 +415,7 @@ export interface MenuCalculationInput {
 export const menuCalculationApi = {
   calculate: (data: MenuCalculationInput, signal?: AbortSignal) => apiRequest<MenuCalculation>('/pengadaan/kebutuhan/hitung', { method: 'POST', body: { data }, signal }),
   save: (data: MenuCalculationInput, idempotencyKey = makeIdempotencyKey()) => apiRequest<MenuCalculation>('/pengadaan/kalkulasi-menu/snapshot', { method: 'POST', body: { data }, idempotencyKey }),
-  list: (signal?: AbortSignal) => apiRequest<Page<MenuCalculation>>('/pengadaan/kalkulasi-menu?limit=50&offset=0&sort=createdAt:desc', { signal }),
+  list: (tanggal?: string, signal?: AbortSignal) => apiRequest<Page<MenuCalculation>>(`/pengadaan/kalkulasi-menu?limit=50&offset=0&sort=createdAt:desc${tanggal ? `&tanggal=${encodeURIComponent(tanggal)}` : ''}`, { signal }),
   detail: (id: string, signal?: AbortSignal) => apiRequest<MenuCalculation>(`/pengadaan/kalkulasi-menu/${id}`, { signal }),
   history: (id: string, signal?: AbortSignal) => apiRequest<MenuCalculation[]>(`/pengadaan/kalkulasi-menu/${id}/riwayat`, { signal }),
   corrections: (id: string, signal?: AbortSignal) => apiRequest<Page<MenuCostCorrection>>(`/keuangan/kalkulasi-menu/${id}/koreksi?limit=50&offset=0`, { signal }),

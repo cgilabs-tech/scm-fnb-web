@@ -48,7 +48,7 @@ const calculation: MenuCalculation = {
 };
 
 function response(body: unknown, status = 200) { return Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })); }
-function setup(permissions: RolePermissions, options: { saved?: MenuCalculation; approvedFoodCost?: boolean; scheduleDate?: string; schedules?: Array<typeof schedule>; scheduleError?: boolean; calculateStatus?: number; delayed?: boolean; noSchedules?: boolean; existingBdd?: boolean; bddSaveStatus?: number; recalculateBddPercent?: string; stayOnCostTab?: boolean } = {}) {
+function setup(permissions: RolePermissions, options: { saved?: MenuCalculation; approvedFoodCost?: boolean; scheduleDate?: string; schedules?: Array<typeof schedule>; scheduleError?: boolean; calculateStatus?: number; delayed?: boolean; noSchedules?: boolean; existingBdd?: boolean; bddSaveStatus?: number; recalculateBddPercent?: string } = {}) {
   const activeSchedule = { ...schedule, items: [{ tanggalLayanan: options.scheduleDate ?? '2099-08-03' }] };
   const schedules = options.schedules ?? [activeSchedule];
   const saved = options.saved ? { ...options.saved, tanggalLayanan: [options.scheduleDate ?? options.saved.tanggalLayanan[0]] } : undefined;
@@ -103,7 +103,6 @@ function setup(permissions: RolePermissions, options: { saved?: MenuCalculation;
     return response({ items: [], total: 0, limit: 50, offset: 0 });
   });
   const view = render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><MenuCalculationPage /></QueryClientProvider>);
-  if (!saved && !options.delayed && !options.scheduleError && !options.noSchedules && options.stayOnCostTab) void screen.findByRole('tab', { name: 'Biaya menu' }).then((costTab) => fireEvent.click(costTab));
   return view;
 }
 
@@ -182,6 +181,16 @@ describe('MenuCalculationPage', () => {
     expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Simpan hasil kalkulasi' })).toBeDisabled();
     expect(screen.getByText('3', { selector: '.calculation-kpis strong' })).toBeVisible();
+    expect(vi.mocked(globalThis.fetch).mock.calls.some(([url]) => String(url).includes('tanggal=2000-01-01'))).toBe(true);
+  });
+
+  it('mengunci kontrol versi kalkulasi yang sudah tersimpan', async () => {
+    setup({ menu: ['V', 'I'], rab: ['V'], foodCost: ['V'] }, { saved: calculation, approvedFoodCost: true });
+    expect(await screen.findByText('Tersimpan · Versi 2')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Simpan hasil kalkulasi' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('tab', { name: 'Biaya menu' }));
+    expect(await screen.findByLabelText('Persentase alokasi bumbu')).toHaveAttribute('readonly');
+    expect(screen.getByText(/Nilai ini terkunci pada versi kalkulasi tersimpan/)).toBeVisible();
   });
 
   it('memakai food cost final Finance untuk KPI snapshot yang telah disetujui', async () => {
@@ -354,7 +363,9 @@ describe('MenuCalculationPage', () => {
   });
 
   it('memakai default 5 persen dan tetap mewajibkan satu persentase alokasi bumbu', async () => {
-    setup({ menu: ['V', 'I'], rab: ['V'] }, { stayOnCostTab: true });
+    setup({ menu: ['V', 'I'], rab: ['V'] });
+    expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: 'Biaya menu' }));
     const input = await screen.findByLabelText('Persentase alokasi bumbu');
     expect(screen.getByRole('region', { name: 'Alokasi biaya bumbu' })).toContainElement(input);
     expect(document.querySelector('.calculation-controls')).not.toContainElement(input);
