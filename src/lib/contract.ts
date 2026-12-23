@@ -474,7 +474,8 @@ export interface FoodCostProposal extends DomainRecord {
   parentId?: string; aktif: boolean; dibuatOleh: string; dibuatOlehNama?: string; dibuatPada: string; diajukanPada?: string;
   items: FoodCostProposalItem[];
   perbandinganPaguUsulan?: { status: string; paguTotalRupiah: string | null; totalUsulanExactRupiah: string; selisihExactRupiah: string | null; kekurangan?: string[] };
-  reviewTerbaru?: FoodCostReview | null; riwayatProposal?: DomainRecord[];
+  reviewTerbaru?: FoodCostReview | null;
+  riwayatProposal?: Array<Pick<FoodCostProposal, 'id' | 'version' | 'parentId' | 'aktif' | 'totalUsulanExactRupiah' | 'dibuatPada' | 'diajukanPada'> & { statusProposal: string }>;
 }
 export interface WeeklyFoodCostReviewDay {
   tanggalLayanan: string; proposalId: string | null; statusProposal: string; statusReview: string;

@@ -1,3 +1,5 @@
+import { UI_TERMS } from './terms';
+
 export function formatMoney(value: unknown) {
   if (value === null || value === undefined || value === '') return 'Belum ada data';
   const amount = typeof value === 'number' ? value : Number(value);
@@ -29,7 +31,7 @@ const presentationLabels: Record<string, string> = {
   DIVERIFIKASI: 'Diverifikasi', TERVERIFIKASI: 'Terverifikasi', DITOLAK: 'Ditolak',
   DIBATALKAN: 'Dibatalkan', DIREVERSAL: 'Telah dibalik', DITUTUP: 'Ditutup',
   DIBUKA_KEMBALI: 'Dibuka kembali', AKTIF: 'Aktif', NONAKTIF: 'Nonaktif',
-  SELESAI: 'Selesai', FINAL: 'Final', DIPUBLIKASIKAN: 'Dipublikasikan',
+  SELESAI: 'Selesai', FINAL: 'Final', DIPUBLIKASIKAN: 'Diterbitkan',
   TERSIMPAN: 'Tersimpan', TERCATAT: 'Tercatat', DIGANTIKAN: 'Digantikan',
   DIMUSNAHKAN: 'Dimusnahkan', TERBUKA: 'Terbuka', RIWAYAT: 'Riwayat',
 
@@ -39,8 +41,8 @@ const presentationLabels: Record<string, string> = {
   LENGKAP: 'Lengkap', SEBAGIAN: 'Sebagian', SESUAI: 'Sesuai', TIDAK_SESUAI: 'Tidak sesuai',
   VALID: 'Valid', TIDAK_VALID: 'Tidak valid', AMAN: 'Aman', SIAP: 'Siap', NORMAL: 'Normal',
   GAGAL: 'Gagal', TERBLOKIR: 'Terblokir', KONFLIK: 'Perlu disesuaikan',
-  SELISIH: 'Ada selisih', MELEBIHI: 'Melebihi jumlah', MELEBIHI_PAGU: 'Melebihi pagu',
-  DALAM_PAGU: 'Dalam pagu', DI_BAWAH_MINIMUM: 'Di bawah batas minimum',
+  SELISIH: 'Ada selisih', MELEBIHI: 'Melebihi jumlah', MELEBIHI_PAGU: `Melebihi ${UI_TERMS.budgetLimit.toLowerCase()}`,
+  DALAM_PAGU: `Dalam ${UI_TERMS.budgetLimit.toLowerCase()}`, DI_BAWAH_MINIMUM: 'Di bawah batas minimum',
   SEGERA_KEDALUWARSA: 'Segera kedaluwarsa', KEDALUWARSA: 'Kedaluwarsa',
   PERLU_DITINJAU: 'Perlu diperiksa', PERLU_REVISI_AG: 'Perlu revisi Ahli Gizi',
   WAJIB_REVIEW: 'Wajib diperiksa', DIBLOKIR_PEMBULATAN: 'Terblokir karena aturan pembulatan',

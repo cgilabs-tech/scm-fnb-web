@@ -7,6 +7,8 @@ describe('label presentasi', () => {
     expect(enumLabel('PERLU_MAPPING_HET')).toBe('Perlu dipetakan ke HET');
     expect(enumLabel('KONFLIK')).toBe('Perlu disesuaikan');
     expect(enumLabel('TERTUNDA')).toBe('Menunggu dikirim');
+    expect(enumLabel('MELEBIHI_PAGU')).toBe('Melebihi batas anggaran');
+    expect(enumLabel('DALAM_PAGU')).toBe('Dalam batas anggaran');
   });
 
   it('mempertahankan fallback yang terbaca untuk enum baru', () => {

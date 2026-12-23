@@ -41,14 +41,14 @@ describe('FoodCostReviewPage publication', () => {
     });
     render(<QueryClientProvider client={client()}><FoodCostReviewPage /></QueryClientProvider>);
 
-    expect(await screen.findByText(/Kebutuhan pengadaan: Dipublikasikan \(1 bahan\)/)).toBeVisible();
+    expect(await screen.findByText(/Kebutuhan pengadaan: Diterbitkan \(1 bahan\)/)).toBeVisible();
     expect(screen.getByText('Bahan utama disetujui')).toBeVisible();
     expect(screen.getByText('Biaya bumbu (5%)')).toBeVisible();
     expect(screen.getByText('Total paket disetujui')).toBeVisible();
-    expect(screen.getByText('Food Cost usulan per porsi')).toBeVisible();
-    expect(screen.getByText('Food Cost disetujui per porsi')).toBeVisible();
+    expect(screen.getByText('Biaya menu usulan per porsi')).toBeVisible();
+    expect(screen.getByText('Biaya menu disetujui per porsi')).toBeVisible();
     expect(screen.getAllByText('Rp 105')).toHaveLength(2);
-    expect(screen.getByText('Dalam pagu')).toBeVisible();
+    expect(screen.getByText('Dalam batas anggaran')).toBeVisible();
     expect(screen.getByText(/Biaya bumbu tidak menjadi item PO/)).toBeVisible();
     expect(screen.getByText(/RAB: Terblokir karena aturan pembulatan/)).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Unduh PDF' })).not.toBeInTheDocument();
@@ -92,13 +92,46 @@ describe('FoodCostReviewPage publication', () => {
     });
     render(<QueryClientProvider client={client()}><FoodCostReviewPage /></QueryClientProvider>);
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Ringkasan RAB dan pagu mingguan' })).toBeVisible();
+      expect(screen.getByRole('heading', { name: 'Ringkasan RAB dan batas anggaran mingguan' })).toBeVisible();
       expect(screen.getByText('Total RAB usulan mingguan')).toBeVisible();
-      expect(screen.getByText('Total pagu mingguan')).toBeVisible();
+      expect(screen.getByText('Total batas anggaran mingguan')).toBeVisible();
       expect(screen.getByText('Rp 5.250')).toBeVisible();
       expect(screen.getByText('Rp 5.000')).toBeVisible();
-      expect(screen.getAllByText('Melebihi pagu').length).toBeGreaterThan(1);
+      expect(screen.getAllByText('Melebihi batas anggaran').length).toBeGreaterThan(1);
       expect(screen.getAllByRole('button', { name: 'Periksa' })).toHaveLength(5);
     });
+  });
+
+  it('membuka usulan awal dan revisi sebagai riwayat baca-saja', async () => {
+    useSession.getState().setSession('token', { id: 'pk', name: 'Finance', username: 'pk', role: 'PK', permissions: { foodCostReview: ['V', 'K'] } });
+    const originalId = '20000000-0000-4000-8000-000000000099';
+    const revised: FoodCostProposal = { ...proposal, version: 4, parentId: originalId, totalUsulanExactRupiah: '1000.000000',
+      items: [{ ...proposal.items[0], hargaUsulanRupiah: '19000', sumberHarga: 'Catatan harga terbaru' }],
+      riwayatProposal: [
+        { id: proposal.id, version: 4, parentId: originalId, aktif: true, statusProposal: 'DIAJUKAN_KE_FINANCE', totalUsulanExactRupiah: '1000.000000', dibuatPada: proposal.dibuatPada },
+        { id: originalId, version: 2, aktif: false, statusProposal: 'PERLU_REVISI_AG', totalUsulanExactRupiah: '1050.000000', dibuatPada: '2099-07-31T00:00:00Z' },
+      ] };
+    const original: FoodCostProposal = { ...proposal, id: originalId, version: 2, aktif: false, status: 'PERLU_REVISI_AG', statusProposal: 'DIAJUKAN_KE_FINANCE', statusReview: 'PERLU_REVISI_AG',
+      items: [{ ...proposal.items[0], hargaUsulanRupiah: '20000', sumberHarga: 'Catatan harga awal' }],
+      reviewTerbaru: { ...proposal.reviewTerbaru!, id: '10000000-0000-4000-8000-000000000099', proposalId: originalId, status: 'PERLU_REVISI_AG', catatan: 'Periksa kembali sumber harga.', totalDisetujuiExactRupiah: undefined, items: [{ id: '70000000-0000-4000-8000-000000000001', bahanId: proposal.items[0].bahanId, bahanNama: proposal.items[0].bahanNama, keputusan: 'DITOLAK_PERLU_REVISI', hargaUsulanRupiah: '20000', satuanUsulan: 'kg', biayaUsulanExactRupiah: '1000.000000', alasan: 'Sumber harga perlu diperbarui.' }] },
+      riwayatProposal: revised.riwayatProposal };
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes('/keuangan/review-food-cost-mingguan?')) return response({ items: [weekly], total: 1, limit: 50, offset: 0 });
+      if (url.includes('/keuangan/review-food-cost?')) return response({ items: [revised], total: 1, limit: 50, offset: 0 });
+      if (url.endsWith(`/keuangan/review-food-cost/${originalId}`)) return response(original);
+      if (url.endsWith(`/keuangan/review-food-cost/${proposal.id}`)) return response(revised);
+      if (url.includes('/keuangan/mapping-het?')) return response({ items: [], total: 0, limit: 50, offset: 0 });
+      if (url.includes('/keuangan/food-cost-publikasi?')) return response({ items: [publication], total: 1, limit: 50, offset: 0 });
+      throw new Error(`Request test tidak dikenali: ${url}`);
+    });
+    render(<QueryClientProvider client={client()}><FoodCostReviewPage /></QueryClientProvider>);
+
+    expect(await screen.findByRole('heading', { name: 'Riwayat usulan awal dan revisi' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: /Versi 2 Usulan awal/ }));
+    expect(await screen.findByText('Catatan harga awal')).toBeVisible();
+    expect(screen.getByText('Ditolak, perlu revisi')).toBeVisible();
+    expect(screen.getByText('Sumber harga perlu diperbarui.')).toBeVisible();
+    expect(screen.queryByRole('textbox', { name: /Harga usulan Beras/ })).not.toBeInTheDocument();
   });
 });

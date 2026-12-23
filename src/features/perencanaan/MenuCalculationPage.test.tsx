@@ -490,6 +490,25 @@ describe('MenuCalculationPage', () => {
     expect(fulfillmentRow).toHaveTextContent('Target belum tersedia');
   });
 
+  it('menampilkan nilai gizi tambahan parsial dan tidak menggantinya dengan tanda kosong', async () => {
+    const partialAdditional: MenuCalculation = {
+      ...calculation,
+      perbandinganGizi: (calculation.perbandinganGizi ?? []).map((comparison, index) => index === 0 ? {
+        ...comparison,
+        kandunganGizi: { ...comparison.kandunganGizi, vitaminCMg: { value: '7.500', unit: 'MG', complete: false } },
+      } : comparison),
+    };
+    setup({ menu: ['V'], rab: ['V'] }, { saved: partialAdditional });
+    expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: 'Gizi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lihat nilai gizi selengkapnya' }));
+
+    const table = screen.getByRole('table', { name: 'Nilai gizi lainnya per porsi' });
+    const vitaminRow = Array.from(table.querySelectorAll('tbody tr')).find((row) => row.textContent?.includes('Vitamin C'));
+    expect(vitaminRow).toHaveTextContent('7,5 mg');
+    expect(vitaminRow).toHaveTextContent('Data sebagian');
+  });
+
   it('memindahkan pilihan dan fokus tab dengan tombol panah, Home, dan End', async () => {
     setup({ menu: ['V'], rab: ['V'] });
     expect(await screen.findByText('Rp 2.264,4')).toBeVisible();

@@ -40,18 +40,18 @@ describe('FoodCostProposalPanel', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Pengawas Keuangan meminta revisi');
     expect(await screen.findByText('Bahan utama usulan')).toBeVisible();
-    expect(screen.getByRole('complementary', { name: 'Total harga Food Cost' })).toHaveTextContent('Rp 2.677,5');
+    expect(screen.getByRole('complementary', { name: 'Total biaya menu' })).toHaveTextContent('Rp 2.677,5');
     expect(screen.getByText('Biaya bumbu (5%)')).toBeVisible();
     expect(screen.getByText('Total paket usulan')).toBeVisible();
-    expect(screen.getAllByText('Food Cost usulan per porsi')).toHaveLength(2);
+    expect(screen.getAllByText('Biaya menu usulan per porsi')).toHaveLength(2);
     expect(screen.getAllByText('Rp 892,5')).toHaveLength(2);
-    expect(screen.getByText('Food Cost disetujui per porsi')).toBeVisible();
-    expect(screen.getByText('Selisih review vs usulan')).toBeVisible();
-    expect(screen.getAllByText('Tersedia setelah review Finance')).toHaveLength(2);
-    expect(screen.getByText('Selisih terhadap pagu')).toBeVisible();
+    expect(screen.getByText('Biaya menu disetujui per porsi')).toBeVisible();
+    expect(screen.getByText('Selisih pemeriksaan vs usulan')).toBeVisible();
+    expect(screen.getAllByText('Tersedia setelah pemeriksaan Keuangan')).toHaveLength(2);
+    expect(screen.getByText('Selisih terhadap batas anggaran')).toBeVisible();
     expect(screen.getByText('Rp 12.322,5')).toBeVisible();
-    expect(screen.getByText('Status pagu')).toBeVisible();
-    expect(screen.getByText('Dalam pagu')).toBeVisible();
+    expect(screen.getByText('Status batas anggaran')).toBeVisible();
+    expect(screen.getByText('Dalam batas anggaran')).toBeVisible();
     const priceInput = await screen.findByLabelText('Harga usulan Beras sintetis');
     expect(priceInput).toHaveValue('25000');
     fireEvent.change(priceInput, { target: { value: '26000' } });
@@ -70,7 +70,7 @@ describe('FoodCostProposalPanel', () => {
     });
     render(<QueryClientProvider client={client()}><FoodCostProposalPanel calculation={calculation} /></QueryClientProvider>);
 
-    const total = await screen.findByRole('complementary', { name: 'Total harga Food Cost' });
+    const total = await screen.findByRole('complementary', { name: 'Total biaya menu' });
     expect(total).toHaveTextContent('Belum tersedia');
     expect(total).toHaveTextContent('simpan draft');
   });
@@ -90,9 +90,9 @@ describe('FoodCostProposalPanel', () => {
 
     render(<QueryClientProvider client={client()}><FoodCostProposalPanel calculation={calculation} /></QueryClientProvider>);
 
-    expect(await screen.findByText('Status pagu')).toBeVisible();
+    expect(await screen.findByText('Status batas anggaran')).toBeVisible();
     expect(screen.getByText('Belum lengkap')).toBeVisible();
     expect(screen.getAllByText('Pagu efektif Porsi besar')).toHaveLength(2);
-    expect(screen.getByText('Selisih terhadap pagu').parentElement).toHaveTextContent('Belum tersedia');
+    expect(screen.getByText('Selisih terhadap batas anggaran').parentElement).toHaveTextContent('Belum tersedia');
   });
 });
