@@ -20,6 +20,7 @@ const publication: FoodCostPublication = {
   rabFinal: { status: 'DIBLOKIR_PEMBULATAN', exactTotalRupiah: '1000.000000', realRupiah: null, roundedRupiah: null, roundingDifferenceRupiah: null, roundingRuleId: null, roundingRuleVersion: null },
 };
 const pendingProposal: FoodCostProposal = { ...proposal, status: 'MENUNGGU_REVIEW', statusReview: 'MENUNGGU_REVIEW', reviewTerbaru: null };
+const weekly = { id: `${proposal.jadwalMenuId}:1`, jadwalMenuId: proposal.jadwalMenuId, jadwalMenuVersi: 1, namaJadwal: 'Jadwal Menu Pekan Pertama', tanggalMulai: proposal.tanggalLayanan, tanggalSelesai: '2099-08-07', jumlahHariLayanan: 5, jumlahUsulan: 5, jumlahMenungguReview: 5, jumlahPerluRevisi: 0, jumlahDisetujui: 0, statusKelengkapan: 'LENGKAP', statusReview: 'MENUNGGU_REVIEW', totalRabUsulanExactRupiah: '5250.000000', totalPaguRupiah: '5000.000000', selisihPaguExactRupiah: '-250.000000', statusPagu: 'MELEBIHI_PAGU', days: [0, 1, 2, 3, 4].map((offset) => ({ tanggalLayanan: `2099-08-0${offset + 3}`, proposalId: offset === 0 ? proposal.id : `20000000-0000-4000-8000-00000000000${offset + 1}`, statusProposal: 'DIAJUKAN_KE_FINANCE', statusReview: 'MENUNGGU_REVIEW', totalUsulanExactRupiah: '1050.000000', paguTotalRupiah: '1000.000000', selisihExactRupiah: '-50.000000', statusPagu: 'MELEBIHI_PAGU' })) };
 function response(body: unknown, status = 200) { return Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })); }
 function client() { return new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } }); }
 
@@ -30,6 +31,7 @@ describe('FoodCostReviewPage publication', () => {
     useSession.getState().setSession('token', { id: 'pk', name: 'Finance', username: 'pk', role: 'PK', permissions: { foodCostReview: ['V', 'K'], rab: ['V', 'K'] } });
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
       const url = String(input);
+      if (url.includes('/keuangan/review-food-cost-mingguan?')) return response({ items: [weekly], total: 1, limit: 50, offset: 0 });
       if (url.includes('/keuangan/review-food-cost?')) return response({ items: [proposal], total: 1, limit: 50, offset: 0 });
       if (url.endsWith(`/keuangan/review-food-cost/${proposal.id}`)) return response(proposal);
       if (url.includes('/keuangan/mapping-het?')) return response({ items: [], total: 0, limit: 50, offset: 0 });
@@ -59,6 +61,7 @@ describe('FoodCostReviewPage publication', () => {
     useSession.getState().setSession('token', { id: 'pk', name: 'Finance', username: 'pk', role: 'PK', permissions: { foodCostReview: ['V', 'K'] } });
     vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
       const url = String(input);
+      if (url.includes('/keuangan/review-food-cost-mingguan?')) return response({ items: [weekly], total: 1, limit: 50, offset: 0 });
       if (url.includes('/keuangan/review-food-cost?')) return response({ items: [pendingProposal], total: 1, limit: 50, offset: 0 });
       if (url.endsWith(`/keuangan/review-food-cost/${pendingProposal.id}`)) return response(pendingProposal);
       if (url.includes('/keuangan/mapping-het?')) return response({ items: [], total: 0, limit: 50, offset: 0 });
@@ -74,5 +77,26 @@ describe('FoodCostReviewPage publication', () => {
     fireEvent.change(decision, { target: { value: 'DISETUJUI_SESUAI_USULAN' } });
     expect(screen.getByText('1 dari 1 bahan diperiksa')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Simpan review Finance' })).toBeEnabled();
+  });
+
+  it('menampilkan total RAB, pagu mingguan, dan pagu setiap hari', async () => {
+    useSession.getState().setSession('token', { id: 'pk', name: 'Finance', username: 'pk', role: 'PK', permissions: { foodCostReview: ['V', 'K'] } });
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes('/keuangan/review-food-cost-mingguan?')) return response({ items: [weekly], total: 1, limit: 50, offset: 0 });
+      if (url.includes('/keuangan/review-food-cost?')) return response({ items: [pendingProposal], total: 1, limit: 50, offset: 0 });
+      if (url.endsWith(`/keuangan/review-food-cost/${pendingProposal.id}`)) return response(pendingProposal);
+      if (url.includes('/keuangan/mapping-het?')) return response({ items: [], total: 0, limit: 50, offset: 0 });
+      if (url.includes('/keuangan/food-cost-publikasi?')) return response({ items: [], total: 0, limit: 50, offset: 0 });
+      throw new Error(`Request test tidak dikenali: ${url}`);
+    });
+    render(<QueryClientProvider client={client()}><FoodCostReviewPage /></QueryClientProvider>);
+    expect(await screen.findByRole('heading', { name: 'Ringkasan RAB dan pagu mingguan' })).toBeVisible();
+    expect(screen.getByText('Total RAB usulan mingguan')).toBeVisible();
+    expect(screen.getByText('Total pagu mingguan')).toBeVisible();
+    expect(screen.getByText('Rp 5.250')).toBeVisible();
+    expect(screen.getByText('Rp 5.000')).toBeVisible();
+    expect(screen.getAllByText('Melebihi pagu').length).toBeGreaterThan(1);
+    expect(screen.getAllByRole('button', { name: 'Periksa' })).toHaveLength(5);
   });
 });

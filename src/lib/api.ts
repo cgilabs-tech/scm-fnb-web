@@ -1,7 +1,7 @@
 import type { ApiErrorBody, AttendanceRecordInput, AttendanceSummary, AuditEntry, AuditExport, AuthResponse, BddOperationalRecord, CreateFinanceCashSourceComponentInput, CreateFinanceCashSourceInput, CreateFinanceEvidenceTypeInput, CreateFinanceExternalEvidenceInput, CreateFinanceFundComponentInput, CreateFinanceOpeningBalanceInput, CreateFinancePaymentInput, CreateFinancePaymentReversalInput, CreateFinanceTopUpInput, CreateFinanceTopUpReversalInput, CreatePayrollBatchInput, CreatePayrollCorrectionInput, CreatePayrollPjAssignmentInput, CreatePayrollSettingInput, CreatePayrollSlipTemplateInput, DailyAttendance, DomainRecord, EffectiveNavigation, ExpenditureCategory, ExpenditureCategoryDecision, FinanceCashSource, FinanceCashSourceComponent, FinanceEvidenceLink, FinanceEvidenceParentKind, FinanceEvidenceSourceKind, FinanceEvidenceSourceOption, FinanceEvidenceType, FinanceExternalEvidence, FinanceFundComponent, FinanceOpeningBalance, FinancePayment, FinancePaymentReversal, FinancePeriod, FinancePeriodReopening, FinanceTopUp, FinanceTopUpReversal, ManagedUser, MenuCalculation, MenuCostCorrection, MenuNutrition, Page, PayrollBatch, PayrollCorrection, PayrollFinancialProfileMasked, PayrollImportPreview, PayrollPjAssignment, PayrollSetting, PayrollSlip, PayrollSlipReadiness, PayrollSlipTemplate, PayrollWorkflowEvent, ProtectedIdentityMasked, ProtectedIdentityType, RbacMatrix, RbacResource, Role, RoleDefinition, RoleNavigationConfiguration, PermissionSet, StockOpname, SupplierInvoice, UpdateFinanceCashSourceInput, UpdateFinanceEvidenceTypeInput, UpdateFinanceFundComponentInput, UpdateFinanceOpeningBalanceInput, UserProfile } from './contract';
 import { queryClient } from './query-client';
 import { useSession } from './session';
-import type { FoodCostDecision, FoodCostProposal, FoodCostPublication, HetMapping, HetMappingCandidates } from './contract';
+import type { FoodCostDecision, FoodCostProposal, FoodCostPublication, HetMapping, HetMappingCandidates, WeeklyFoodCostReview } from './contract';
 
 const configuredApiOrigin = (import.meta.env.VITE_API_ORIGIN ?? '').replace(/\/$/, '');
 
@@ -444,6 +444,7 @@ export const hetMappingApi = {
 
 export const foodCostReviewApi = {
   list: (signal?: AbortSignal) => apiRequest<Page<FoodCostProposal>>('/keuangan/review-food-cost?limit=50&offset=0', { signal }),
+  weekly: (signal?: AbortSignal) => apiRequest<Page<WeeklyFoodCostReview>>('/keuangan/review-food-cost-mingguan?limit=50&offset=0', { signal }),
   detail: (id: string, signal?: AbortSignal) => apiRequest<FoodCostProposal>(`/keuangan/review-food-cost/${id}`, { signal }),
   decide: (id: string, body: { items: Array<{ bahanId: string; keputusan: FoodCostDecision; mappingId?: string; hargaDisetujuiRupiah?: string; satuanHarga?: string; gramPerSatuan?: string; sumberHarga?: string; referensiSumber?: string; alasan?: string }>; catatan?: string }, idempotencyKey = makeIdempotencyKey()) =>
     apiRequest<{ proposal: FoodCostProposal; review: NonNullable<FoodCostProposal['reviewTerbaru']> }>(`/keuangan/review-food-cost/${id}/putuskan`, { method: 'POST', body, idempotencyKey }),

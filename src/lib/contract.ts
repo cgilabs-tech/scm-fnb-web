@@ -476,6 +476,17 @@ export interface FoodCostProposal extends DomainRecord {
   perbandinganPaguUsulan?: { status: string; paguTotalRupiah: string | null; totalUsulanExactRupiah: string; selisihExactRupiah: string | null; kekurangan?: string[] };
   reviewTerbaru?: FoodCostReview | null; riwayatProposal?: DomainRecord[];
 }
+export interface WeeklyFoodCostReviewDay {
+  tanggalLayanan: string; proposalId: string | null; statusProposal: string; statusReview: string;
+  totalUsulanExactRupiah: string | null; paguTotalRupiah: string | null; selisihExactRupiah: string | null;
+  statusPagu: string; dibuatOlehNama?: string;
+}
+export interface WeeklyFoodCostReview {
+  id: string; jadwalMenuId: string; jadwalMenuVersi: number; namaJadwal: string; tanggalMulai: string; tanggalSelesai: string;
+  jumlahHariLayanan: number; jumlahUsulan: number; jumlahMenungguReview: number; jumlahPerluRevisi: number; jumlahDisetujui: number;
+  statusKelengkapan: 'LENGKAP' | 'BELUM_LENGKAP'; statusReview: string; totalRabUsulanExactRupiah: string;
+  totalPaguRupiah: string | null; selisihPaguExactRupiah: string | null; statusPagu: string; days: WeeklyFoodCostReviewDay[];
+}
 export interface FoodCostPublication {
   id: string; reviewId: string; proposalId: string; tanggalLayanan: string; awalMinggu: string; sourceFingerprint: string;
   publishedBy: string; publishedAt: string; procurement: { status: 'DIPUBLIKASIKAN'; jumlahBahan: number };
