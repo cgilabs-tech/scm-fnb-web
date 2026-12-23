@@ -182,7 +182,7 @@ export function MenuCalculationPage() {
     if (!calculationQuery.error) setFeedback('Cadangan diterapkan dan hasil kalkulasi telah diperbarui.');
   }, [bufferUpdatePending, bufferUpdateStarted, calculationQuery.isFetching, calculationQuery.dataUpdatedAt, calculationQuery.error]);
 
-  useEffect(() => { if (detailQuery.data) { setScheduleId(detailQuery.data.jadwalMenuId); setServiceDate(detailQuery.data.tanggalLayanan[0] ?? ''); setSeasoningPercent(detailQuery.data.rabAwal?.bumbuPersen ?? ''); } }, [detailQuery.data]);
+  useEffect(() => { if (detailQuery.data) { setServiceDate(detailQuery.data.tanggalLayanan[0] ?? ''); setSeasoningPercent(detailQuery.data.rabAwal?.bumbuPersen ?? ''); } }, [detailQuery.data]);
   const selectedSnapshot = snapshotQuery.data?.items.find((item) => item.id === selectedSnapshotId);
   const shown = (selectedSnapshotId ? detailQuery.data : undefined) ?? selectedSnapshot ?? result ?? calculationQuery.data;
   const nutritionVersion = useMutation({

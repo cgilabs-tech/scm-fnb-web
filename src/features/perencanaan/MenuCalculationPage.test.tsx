@@ -205,7 +205,9 @@ describe('MenuCalculationPage', () => {
     const historicalSnapshot = { ...calculation, jadwalMenuId: parentScheduleId, tanggalLayanan: ['2000-01-01'], operationalDate: '2000-01-01' };
     setup({ menu: ['V', 'I'], rab: ['V'] }, { saved: historicalSnapshot, scheduleDate: '2000-01-01', schedules: [child], scheduleHistory: [child, parent] });
     expect(await screen.findByText('Tersimpan · Versi 2')).toBeVisible();
+    await waitFor(() => expect(screen.getByLabelText('Jadwal Menu')).toHaveValue(scheduleId));
     expect(screen.queryByText('Pratinjau belum disimpan')).not.toBeInTheDocument();
+    expect(vi.mocked(globalThis.fetch).mock.calls.some(([url]) => String(url).includes(`/jadwal-menu/${parentScheduleId}/riwayat`))).toBe(false);
   });
 
   it('memakai food cost final Finance untuk KPI snapshot yang telah disetujui', async () => {
