@@ -1,7 +1,8 @@
 import type { ApiErrorBody, AttendanceRecordInput, AttendanceSummary, AuditEntry, AuditExport, AuthResponse, BddOperationalRecord, CreateFinanceCashSourceComponentInput, CreateFinanceCashSourceInput, CreateFinanceEvidenceTypeInput, CreateFinanceExternalEvidenceInput, CreateFinanceFundComponentInput, CreateFinanceOpeningBalanceInput, CreateFinancePaymentInput, CreateFinancePaymentReversalInput, CreateFinanceTopUpInput, CreateFinanceTopUpReversalInput, CreatePayrollBatchInput, CreatePayrollCorrectionInput, CreatePayrollPjAssignmentInput, CreatePayrollSettingInput, CreatePayrollSlipTemplateInput, DailyAttendance, DomainRecord, EffectiveNavigation, ExpenditureCategory, ExpenditureCategoryDecision, FinanceCashSource, FinanceCashSourceComponent, FinanceEvidenceLink, FinanceEvidenceParentKind, FinanceEvidenceSourceKind, FinanceEvidenceSourceOption, FinanceEvidenceType, FinanceExternalEvidence, FinanceFundComponent, FinanceOpeningBalance, FinancePayment, FinancePaymentReversal, FinancePeriod, FinancePeriodReopening, FinanceTopUp, FinanceTopUpReversal, ManagedUser, MenuCalculation, MenuCostCorrection, MenuNutrition, Page, PayrollBatch, PayrollCorrection, PayrollFinancialProfileMasked, PayrollImportPreview, PayrollPjAssignment, PayrollSetting, PayrollSlip, PayrollSlipReadiness, PayrollSlipTemplate, PayrollWorkflowEvent, ProtectedIdentityMasked, ProtectedIdentityType, RbacMatrix, RbacResource, Role, RoleDefinition, RoleNavigationConfiguration, PermissionSet, StockOpname, SupplierInvoice, UpdateFinanceCashSourceInput, UpdateFinanceEvidenceTypeInput, UpdateFinanceFundComponentInput, UpdateFinanceOpeningBalanceInput, UserProfile } from './contract';
 import { queryClient } from './query-client';
+import type { RoundingRule, RoundingRuleInput, RoundingDecision } from './contract';
 import { useSession } from './session';
-import type { FoodCostDecision, FoodCostProposal, FoodCostPublication, HetMapping, HetMappingCandidates, WeeklyFoodCostReview } from './contract';
+import type { FoodCostDecision, FoodCostPeriodSummary, FoodCostProposal, FoodCostPublication, HetMapping, HetMappingCandidates, WeeklyFoodCostReview } from './contract';
 
 const configuredApiOrigin = (import.meta.env.VITE_API_ORIGIN ?? '').replace(/\/$/, '');
 
@@ -75,8 +76,52 @@ interface ApiRequestOptions extends Omit<RequestInit, 'body'> {
   skipRefresh?: boolean;
 }
 
+const uploadGateway = 'https://scm-cgilabs-staging.shares.zrok.io';
+const uploadPath = /^\/(?:lampiran\/finance(?:\/[A-Z_]+\/[a-f0-9-]{36})?|keuangan\/spm\/[a-f0-9-]{36}\/(?:ganti-)?pindai)$/i;
+const uploadError = (message: string, status = 422) => new ApiError({ statusCode: status, code: 'UNGGAH_LANGSUNG', message });
+
+async function directUpload<T>(path: string, form: FormData, file: File, options: ApiRequestOptions): Promise<T> {
+  const origin = import.meta.env.VITE_DIRECT_UPLOAD_ORIGIN?.replace(/\/$/, '');
+  if (origin !== uploadGateway || !options.idempotencyKey) {
+    throw uploadError('Jalur unggah berkas besar belum tersedia. Hubungi administrator.');
+  }
+  if (!crypto.subtle) throw uploadError('Buka aplikasi melalui HTTPS untuk mengunggah berkas besar.');
+  const bytes = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+  const sha256 = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
+  const { ticket } = await apiRequest<{ ticket: string }>('/unggah-langsung/tiket', {
+    method: 'POST', signal: options.signal,
+    body: { path, key: options.idempotencyKey, version: options.version, filename: file.name, size: file.size,
+      mimeType: file.type, sha256, contentHash: form.get('contentHash') ?? undefined, reason: form.get('reason') ?? undefined },
+  });
+  if (!/^[A-Za-z0-9_-]{43}$/.test(ticket)) throw uploadError('Tiket unggah tidak tersedia. Coba lagi.');
+  let response: Response;
+  try {
+    response = await fetch(`${origin}/unggah/v1${path}`, {
+      method: 'POST', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store', signal: options.signal,
+      headers: { Accept: 'application/json', 'X-SCM-Upload-Ticket': ticket, 'Idempotency-Key': options.idempotencyKey,
+        skip_zrok_interstitial: '1', ...(options.version === undefined ? {} : { 'If-Match': String(options.version) }) },
+      body: form,
+    });
+  } catch {
+    throw uploadError('Koneksi unggah terputus. Periksa status dokumen, lalu coba lagi dengan berkas yang sama.', 0);
+  }
+  const result = await response.json().catch(() => null);
+  if (!response.ok) throw result ? parseApiError(result, response.status) : uploadError('Unggahan ditolak. Periksa ukuran berkas dan coba lagi.', response.status);
+  if (!result || typeof result.id !== 'string') throw uploadError('Status unggahan belum pasti. Periksa dokumen sebelum mencoba lagi.');
+  return result as T;
+}
+
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}, retried = false): Promise<T> {
   const { body, idempotencyKey, version, skipRefresh, headers, ...init } = options;
+  if (options.method === 'POST' && body instanceof FormData && uploadPath.test(path.split('?')[0])) {
+    const file = body.get('file');
+    if (file instanceof File) {
+      if (file.size > 10 * 1024 * 1024) throw uploadError('Ukuran berkas maksimal 10 MiB.');
+      if (file.size > 4 * 1024 * 1024 && (!import.meta.env.DEV || import.meta.env.VITE_DIRECT_UPLOAD_ORIGIN)) {
+        return directUpload<T>(path, body, file, options);
+      }
+    }
+  }
   const token = useSession.getState().accessToken;
   let response: Response;
   try {
@@ -110,15 +155,17 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   return response.json() as Promise<T>;
 }
 
-export async function apiBlobRequest(path: string, retried = false): Promise<Blob> {
+export async function apiBlobRequest(path: string, retried = false, payload?: Record<string, unknown>): Promise<Blob> {
   const token = useSession.getState().accessToken;
   let response: Response;
   try {
-    response = await fetch(`${API_BASE}${path}`, { credentials: 'include', headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+    response = await fetch(`${API_BASE}${path}`, { credentials: 'include', cache: 'no-store',
+      ...(payload ? { method: 'POST', body: JSON.stringify(payload) } : {}),
+      headers: { ...(payload ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
   } catch { throw parseApiError(null, 0); }
   if (response.status === 401 && !retried) {
     const refreshed = await refreshAccessToken();
-    if (refreshed) return apiBlobRequest(path, true);
+    if (refreshed) return apiBlobRequest(path, true, payload);
     useSession.getState().clear(); queryClient.clear();
   }
   if (!response.ok) throw parseApiError(await response.json().catch(() => null), response.status);
@@ -150,8 +197,8 @@ export const rbacApi = {
   update: (changes: Array<{ role: Role; resource: RbacResource; permissions: PermissionSet }>, reason: string) =>
     apiRequest<RbacMatrix>('/fondasi/rbac', { method: 'PATCH', body: { changes, reason } }),
   roleNavigation: (role: Role, signal?: AbortSignal) => apiRequest<RoleNavigationConfiguration>(`/fondasi/navigasi/peran/${encodeURIComponent(role)}`, { signal }),
-  updateRoleNavigation: (role: Role, navigationKeys: string[], revision: number, reason: string) =>
-    apiRequest<RoleNavigationConfiguration>(`/fondasi/navigasi/peran/${encodeURIComponent(role)}`, { method: 'PATCH', version: revision, body: { navigationKeys, reason } }),
+  updateRoleNavigation: (role: Role, navigationKeys: string[], revision: number, reason: string, permissionChanges: Array<{ resource: RbacResource; permissions: PermissionSet }>) =>
+    apiRequest<RoleNavigationConfiguration>(`/fondasi/navigasi/peran/${encodeURIComponent(role)}`, { method: 'PATCH', version: revision, body: { navigationKeys, reason, permissionChanges } }),
 };
 
 export const userApi = {
@@ -173,6 +220,7 @@ export const resourceApi = {
   menuNutrition: (id: string, signal?: AbortSignal) => apiRequest<MenuNutrition>(`/perencanaan/menu/${id}/gizi`, { signal }),
   history: (endpoint: string, id: string, signal?: AbortSignal) => apiRequest<DomainRecord[]>(`${endpoint}/${id}/riwayat`, { signal }),
   poReceiptProgress: (id: string, signal?: AbortSignal) => apiRequest<{ items: DomainRecord[] }>(`/pengadaan/po/${id}/progres-penerimaan`, { signal }),
+  poApprovalPreview: (id: string, signal?: AbortSignal) => apiRequest<DomainRecord>(`/pengadaan/po/${id}/pratinjau-persetujuan`, { signal }),
   timeline: (endpoint:string,id:string,signal?:AbortSignal)=>apiRequest<Record<string,unknown[]>>(`${endpoint}/${id}/timeline`,{signal}),
   receiptQc: (id: string) => apiRequest<DomainRecord>(`/gudang/penerimaan/${id}/qc`),
   create: (endpoint: string, body: Record<string, unknown>, idempotencyKey = makeIdempotencyKey(), direct = false) =>
@@ -236,6 +284,16 @@ export const expenditureCategoryApi = {
   decide: (id: string, action: 'aktifkan' | 'tolak', alasan: string) => apiRequest<ExpenditureCategory>(`/keuangan/kategori-pengeluaran/${id}/${action}`, { method: 'POST', body: { alasan }, idempotencyKey: makeIdempotencyKey() }),
   deactivate: (id: string, alasan: string, kategoriPenggantiId: string) => apiRequest<ExpenditureCategory>(`/keuangan/kategori-pengeluaran/${id}/nonaktifkan`, { method: 'POST', body: { alasan, kategoriPenggantiId }, idempotencyKey: makeIdempotencyKey() }),
   uploadEvidence: async (file: File) => { const form = new FormData(); form.append('file', file); return apiRequest<{ id: string }>('/lampiran/finance', { method: 'POST', body: form, idempotencyKey: makeIdempotencyKey() }); },
+};
+
+const roundingPath = '/keuangan/aturan-pembulatan';
+export const roundingRuleApi = {
+  list: (offset: number, signal: AbortSignal) => apiRequest<Page<RoundingRule>>(`${roundingPath}?limit=10&offset=${offset}&status=SEMUA`, { signal }),
+  effective: (date: string, signal: AbortSignal) => apiRequest<RoundingRule>(`${roundingPath}/efektif?tanggal=${date}`, { signal }),
+  decisions: (id: string, signal: AbortSignal) => apiRequest<RoundingDecision[]>(`${roundingPath}/${id}/keputusan`, { signal }),
+  create: (body: RoundingRuleInput & { version: string }, idempotencyKey: string) => apiRequest<RoundingRule>(roundingPath, { method: 'POST', body, idempotencyKey }),
+  update: (rule: RoundingRule, body: RoundingRuleInput) => apiRequest<RoundingRule>(`${roundingPath}/${rule.id}`, { method: 'PATCH', version: rule.revision, body }),
+  action: (id: string, action: 'ajukan' | 'aktifkan' | 'tolak', reason: string, idempotencyKey: string) => apiRequest<RoundingRule>(`${roundingPath}/${id}/${action}`, { method: 'POST', body: { reason }, idempotencyKey }),
 };
 
 export const financeFundComponentApi = {
@@ -430,7 +488,8 @@ export const foodCostApi = {
   detail: (id: string, signal?: AbortSignal) => apiRequest<FoodCostProposal>(`/perencanaan/food-cost/${id}`, { signal }),
   create: (body: { snapshotKalkulasiId: string; items: Array<{ bahanId: string; hargaUsulanRupiah: string; satuanHarga: string; gramPerSatuan: string; sumberHarga: string; referensiSumber?: string; catatan?: string }> }, idempotencyKey = makeIdempotencyKey()) =>
     apiRequest<FoodCostProposal>('/perencanaan/food-cost', { method: 'POST', body, idempotencyKey }),
-  submit: (id: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FoodCostProposal>(`/perencanaan/food-cost/${id}/ajukan`, { method: 'POST', idempotencyKey }),
+  period: (jadwalMenuId: string, jadwalMenuVersi: number, signal?: AbortSignal) => apiRequest<FoodCostPeriodSummary>(`/perencanaan/food-cost/periode/${jadwalMenuId}?jadwalMenuVersi=${jadwalMenuVersi}`, { signal, cache: 'no-store' }),
+  submitPeriod: (jadwalMenuId: string, jadwalMenuVersi: number, idempotencyKey = makeIdempotencyKey()) => apiRequest<FoodCostPeriodSummary>(`/perencanaan/food-cost/periode/${jadwalMenuId}/ajukan`, { method: 'POST', body: { jadwalMenuVersi }, idempotencyKey, cache: 'no-store' }),
 };
 
 export const hetMappingApi = {
@@ -448,13 +507,13 @@ export const foodCostReviewApi = {
   detail: (id: string, signal?: AbortSignal) => apiRequest<FoodCostProposal>(`/keuangan/review-food-cost/${id}`, { signal }),
   decide: (id: string, body: { items: Array<{ bahanId: string; keputusan: FoodCostDecision; mappingId?: string; hargaDisetujuiRupiah?: string; satuanHarga?: string; gramPerSatuan?: string; sumberHarga?: string; referensiSumber?: string; alasan?: string }>; catatan?: string }, idempotencyKey = makeIdempotencyKey()) =>
     apiRequest<{ proposal: FoodCostProposal; review: NonNullable<FoodCostProposal['reviewTerbaru']> }>(`/keuangan/review-food-cost/${id}/putuskan`, { method: 'POST', body, idempotencyKey }),
+  approvePeriod: (jadwalMenuId: string, jadwalMenuVersi: number, idempotencyKey = makeIdempotencyKey()) =>
+    apiRequest<WeeklyFoodCostReview>(`/keuangan/review-food-cost/periode/${jadwalMenuId}/setujui`, { method: 'POST', body: { jadwalMenuVersi }, idempotencyKey, cache: 'no-store' }),
 };
 
 export const foodCostPublicationApi = {
   list: (signal?: AbortSignal) => apiRequest<Page<FoodCostPublication>>('/keuangan/food-cost-publikasi?limit=50&offset=0', { signal, cache: 'no-store' }),
   detail: (id: string, signal?: AbortSignal) => apiRequest<FoodCostPublication>(`/keuangan/food-cost-publikasi/${id}`, { signal, cache: 'no-store' }),
-  publish: (reviewId: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FoodCostPublication>(`/keuangan/food-cost-publikasi/review/${reviewId}/publikasikan`, { method: 'POST', idempotencyKey, cache: 'no-store' }),
-  publishProposal: (proposalId: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FoodCostPublication>(`/keuangan/food-cost-publikasi/proposal/${proposalId}/publikasikan`, { method: 'POST', idempotencyKey, cache: 'no-store' }),
   buildRab: (publicationId: string, idempotencyKey = makeIdempotencyKey()) => apiRequest<FoodCostPublication>(`/keuangan/food-cost-publikasi/${publicationId}/bangun-rab-final`, { method: 'POST', idempotencyKey, cache: 'no-store' }),
   exportXlsx: (publicationId: string) => apiBlobRequest(`/keuangan/food-cost-publikasi/${publicationId}/ekspor-xlsx`),
   exportPdf: (publicationId: string) => apiBlobRequest(`/keuangan/food-cost-publikasi/${publicationId}/ekspor-pdf`),

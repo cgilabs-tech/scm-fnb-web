@@ -7,6 +7,7 @@ import { queryClient } from '../lib/query-client';
 import { queryKeys } from '../lib/query-client';
 import { authApi } from '../lib/api';
 import { fieldModeEnabled } from '../lib/feature-flags';
+import { financeFoundationPermissions } from '../lib/permissions';
 import { ErrorState, LoadingState } from '../shared/AsyncState';
 import { AppShell } from './AppShell';
 import { ProtectedRoute } from './ProtectedRoute';
@@ -24,6 +25,7 @@ const ExpenditureCategoryPage = lazy(() => import('../features/keuangan/Expendit
 const FinanceFoundationPage = lazy(() => import('../features/keuangan/FinanceFoundationPage').then((module) => ({ default: module.FinanceFoundationPage })));
 const FinanceTopUpPage = lazy(() => import('../features/keuangan/FinanceTopUpPage').then((module) => ({ default: module.FinanceTopUpPage })));
 const FinancePaymentPage = lazy(() => import('../features/keuangan/FinancePaymentPage').then((module) => ({ default: module.FinancePaymentPage })));
+const SpmPage = lazy(() => import('../features/keuangan/SpmPage'));
 const PayrollPage = lazy(() => import('../features/keuangan/PayrollPage').then((module) => ({ default: module.PayrollPage })));
 const AttendancePage = lazy(() => import('../features/keuangan/AttendancePage').then((module) => ({ default: module.AttendancePage })));
 const StockOpnamePage = lazy(() => import('../features/gudang/StockOpnamePage').then((module) => ({ default: module.StockOpnamePage })));
@@ -57,9 +59,10 @@ export default function App() {
       <Route path="pengaturan/pengguna" element={<ProtectedRoute permission="users"><UsersPage /></ProtectedRoute>} />
       <Route path="pengaturan/audit" element={<ProtectedRoute permission="audit"><AuditPage /></ProtectedRoute>} />
       <Route path="keuangan/kategori-pengeluaran" element={<ProtectedRoute permission="expenseCategory"><ExpenditureCategoryPage /></ProtectedRoute>} />
-      <Route path="keuangan/fondasi" element={<ProtectedRoute anyPermission={['financeFundComponent', 'financeCashSource', 'financePeriod', 'financeOpeningBalance', 'financeEvidenceType']}><FinanceFoundationPage /></ProtectedRoute>} />
+      <Route path="keuangan/fondasi" element={<ProtectedRoute anyPermission={financeFoundationPermissions}><FinanceFoundationPage /></ProtectedRoute>} />
       <Route path="keuangan/top-up" element={<ProtectedRoute permission="financeTopUp"><FinanceTopUpPage /></ProtectedRoute>} />
       <Route path="keuangan/payment" element={<ProtectedRoute permission="financePayment"><FinancePaymentPage /></ProtectedRoute>} />
+      <Route path="keuangan/spm" element={<ProtectedRoute permission="finance"><SpmPage /></ProtectedRoute>} />
       <Route path="keuangan/payroll" element={<ProtectedRoute permission="payroll"><PayrollPage /></ProtectedRoute>} />
       <Route path="keuangan/absensi" element={<ProtectedRoute permission="attendance"><AttendancePage /></ProtectedRoute>} />
       <Route path="gudang/stok-opname" element={<ProtectedRoute permission="stockOpname"><StockOpnamePage /></ProtectedRoute>} />

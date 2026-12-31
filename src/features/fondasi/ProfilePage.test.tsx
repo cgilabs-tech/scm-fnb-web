@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { SignatureProfileLink } from '../keuangan/SignatureEditor';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useSession } from '../../lib/session';
 import { ProfilePage } from './ProfilePage';
@@ -17,6 +18,26 @@ function renderPage() {
 
 describe('ProfilePage', () => {
   afterEach(() => { vi.restoreAllMocks(); useSession.getState().clear(); });
+
+  it.each([false, true])('membuka tanda tangan dari SPM dan kembali ke surat yang sama (tersimpan: %s)', async (saved) => {
+    const id = '00000000-0000-4000-8000-000000000001';
+    const signature = saved ? { id: 'sig-1', created_at: profile.dibuatPada } : null;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async url => new Response(JSON.stringify(
+      String(url).endsWith('/tanda-tangan-saya') ? { keyReady: true, signature } : profile,
+    )));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[`/keuangan/spm?id=${id}`]}>
+      <Routes><Route path="/keuangan/spm" element={<SignatureProfileLink/>}/><Route path="/profil" element={<ProfilePage/>}/></Routes>
+    </MemoryRouter></QueryClientProvider>);
+    expect(await screen.findByText(saved ? /Ingin mengubah/ : /Belum punya/)).toBeVisible();
+    fireEvent.click(screen.getByRole('link', { name: /Profil saya → Tanda tangan saya/ }));
+    expect(await screen.findByRole('button', { name: 'Simpan tanda tangan' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Tanda tangan saya' })).toHaveFocus();
+    const back = screen.getByRole('link', { name: 'Kembali ke SPM' });
+    expect(back).toHaveAttribute('href', `/keuangan/spm?id=${id}`);
+    fireEvent.click(back);
+    expect(await screen.findByRole('link', { name: /Profil saya → Tanda tangan saya/ })).toBeVisible();
+  });
 
   it('menampilkan profil pengguna aktif', async () => {
     useSession.getState().setSession('token', profile);

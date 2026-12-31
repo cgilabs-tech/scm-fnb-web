@@ -3,12 +3,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { useSession } from '../lib/session';
 import { ProtectedRoute } from './ProtectedRoute';
-
-const foundationPermissions = ['financeFundComponent', 'financeCashSource', 'financePeriod', 'financeOpeningBalance', 'financeEvidenceType'] as const;
+import { financeFoundationPermissions } from '../lib/permissions';
 
 function renderRoute() {
   render(<MemoryRouter initialEntries={['/keuangan/fondasi']}><Routes>
-    <Route path="/keuangan/fondasi" element={<ProtectedRoute anyPermission={[...foundationPermissions]}><div>Fondasi diizinkan</div></ProtectedRoute>} />
+    <Route path="/keuangan/fondasi" element={<ProtectedRoute anyPermission={financeFoundationPermissions}><div>Fondasi diizinkan</div></ProtectedRoute>} />
     <Route path="/tidak-diizinkan" element={<div>Akses ditolak</div>} />
   </Routes></MemoryRouter>);
 }
@@ -24,7 +23,7 @@ describe('ProtectedRoute anyPermission', () => {
 
     render(<MemoryRouter initialEntries={['/keuangan/fondasi']}><Routes>
       <Route path="/login" element={<div>Halaman login</div>} />
-      <Route path="/keuangan/fondasi" element={<ProtectedRoute anyPermission={[...foundationPermissions]}><div>Fondasi dipulihkan</div></ProtectedRoute>} />
+      <Route path="/keuangan/fondasi" element={<ProtectedRoute anyPermission={financeFoundationPermissions}><div>Fondasi dipulihkan</div></ProtectedRoute>} />
     </Routes></MemoryRouter>);
 
     expect(screen.getByText(/Memulihkan sesi/)).toBeVisible();
@@ -44,7 +43,19 @@ describe('ProtectedRoute anyPermission', () => {
     expect(screen.getByText('Fondasi diizinkan')).toBeVisible();
   });
 
-  it('menolak route bila tidak ada resource A1 yang dapat dilihat', () => {
+  it('membuka pusat fondasi jika hanya memiliki izin Lihat tarik tunai', () => {
+    useSession.getState().setSession('token', { id: 'ks', name: 'KS', username: 'ks', role: 'KS', permissions: { transferFinance: ['V'] } });
+    renderRoute();
+    expect(screen.getByText('Fondasi diizinkan')).toBeVisible();
+  });
+
+  it('membuka pengaturan dengan izin Lihat pembulatan saja', () => {
+    useSession.getState().setSession('token', { id: 'pk', name: 'PK', username: 'pk', role: 'PK', permissions: { aturanPembulatan: ['V'] } });
+    renderRoute();
+    expect(screen.getByText('Fondasi diizinkan')).toBeVisible();
+  });
+
+  it('menolak route bila tidak ada resource fondasi yang dapat dilihat', () => {
     useSession.getState().setSession('token', { id: 'pk', name: 'PK', username: 'pk', role: 'PK', permissions: { sumberKasFinance: ['I'], dashboard: ['V'] } });
     renderRoute();
     expect(screen.getByText('Akses ditolak')).toBeVisible();

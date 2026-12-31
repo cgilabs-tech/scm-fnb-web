@@ -18,8 +18,10 @@ const money = (value?: string | null) => {
   return `Rp ${whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}${usefulFraction ? `,${usefulFraction}` : ''}`;
 };
 const label = (value?: string) => enumLabel(value ?? 'BELUM_LENGKAP');
+const revisionDecisionCodes = new Set(['DITOLAK_PERLU_REVISI', 'PERLU_MAPPING_HET', 'PERLU_KONVERSI']);
+function revisionItems(proposal?: FoodCostProposal) { return proposal?.reviewTerbaru?.items.filter((item) => revisionDecisionCodes.has(item.keputusan)) ?? []; }
 
-export function FoodCostProposalPanel({ calculation }: { calculation: MenuCalculation }) {
+export function FoodCostProposalPanel({ calculation, focusIngredient }: { calculation: MenuCalculation; focusIngredient?: { id: string; proposalId?: string } }) {
   const permissions = useSession((state) => state.user?.permissions);
   const canInput = can('foodCost', 'input', permissions);
   const [selectedId, setSelectedId] = useState('');
@@ -29,11 +31,32 @@ export function FoodCostProposalPanel({ calculation }: { calculation: MenuCalcul
   const [feedbackTone, setFeedbackTone] = useState<'success' | 'error'>('success');
   const list = useQuery({ queryKey: ['food-cost', 'proposals'], queryFn: ({ signal }) => foodCostApi.list(signal) });
   const existing = list.data?.items.find((item) => item.snapshotKalkulasiId === calculation.id);
-  const detailId = selectedId || existing?.id || '';
+  const detailId = selectedId || focusIngredient?.proposalId || existing?.id || '';
   const detail = useQuery({ queryKey: ['food-cost', 'proposal', detailId], queryFn: ({ signal }) => foodCostApi.detail(detailId, signal), enabled: Boolean(detailId) });
   const proposal = detail.data ?? existing;
   const needsRevision = proposal?.statusReview === 'PERLU_REVISI_AG';
   const showEditor = canInput && (!proposal || editing || needsRevision);
+  useEffect(() => {
+    if (!focusIngredient || !proposal || detail.isFetching) return;
+    const frame = requestAnimationFrame(() => {
+      const rows = document.querySelectorAll<HTMLTableRowElement>('[data-cost-ingredient]');
+      const row = Array.from(rows).find((entry) => entry.dataset.costIngredient === focusIngredient.id);
+      if (!row) return;
+      row.focus({ preventScroll: true });
+      row.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusIngredient, proposal?.id, detail.isFetching, showEditor]);
+  const requiredFields = calculation.items.length * 4;
+  const completedRequiredFields = calculation.items.reduce((total, item) => {
+    const draft = drafts[item.bahanId];
+    return total + [draft?.harga, draft?.satuan, draft?.gram, draft?.sumber].filter((value) => Boolean(value?.trim())).length;
+  }, 0);
+  const requiredInputsComplete = requiredFields > 0 && completedRequiredFields === requiredFields;
+  const requiredInputsValid = requiredInputsComplete && calculation.items.every((item) => {
+    const draft = drafts[item.bahanId];
+    return /^\d+$/.test(draft?.harga.trim() ?? '') && /^\d+(?:\.\d+)?$/.test(draft?.gram.trim() ?? '') && Boolean(draft?.satuan.trim()) && Boolean(draft?.sumber.trim());
+  });
 
   useEffect(() => {
     if (list.isLoading || (detailId && detail.isLoading) || !showEditor || Object.keys(drafts).length) return;
@@ -56,36 +79,63 @@ export function FoodCostProposalPanel({ calculation }: { calculation: MenuCalcul
     onSuccess: (data) => { setSelectedId(data.id); setEditing(false); setDrafts({}); setFeedbackTone('success'); setFeedback(proposal ? 'Versi baru draf usulan tersimpan. Versi sebelumnya tetap tersedia pada riwayat.' : 'Draf usulan biaya menu tersimpan. Total dihitung otomatis tanpa pembulatan tersembunyi.'); void queryClient.invalidateQueries({ queryKey: ['food-cost'] }); },
     onError: (error) => { setFeedbackTone('error'); setFeedback(errorMessage(error)); },
   });
-  const submit = useMutation({ mutationFn: (id: string) => foodCostApi.submit(id), onSuccess: (data) => { setSelectedId(data.id); setFeedbackTone('success'); setFeedback('Usulan dikirim ke Pengawas Keuangan. Pemeriksaan tidak akan mengubah isi usulan asli.'); void queryClient.invalidateQueries({ queryKey: ['food-cost'] }); }, onError: (error) => { setFeedbackTone('error'); setFeedback(errorMessage(error)); } });
 
   function update(id: string, field: keyof Draft, value: string) { setDrafts((current) => ({ ...current, [id]: { ...current[id], [field]: value } })); }
   if (list.isLoading) return <LoadingState label="Memuat usulan biaya menu" />;
   if (list.error) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
+  if (detail.error) return <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />;
   return <section className="food-cost-proposal">
     <div className="section-heading"><div><h2>Usulan harga Ahli Gizi</h2><p>Harga, satuan, konversi, dan sumber diajukan per bahan. Total biaya dihitung otomatis dari kebutuhan kotor beserta cadangannya.</p></div>{proposal && <StatusChip value={proposal.statusReview} displayLabel={label(proposal.statusReview)} />}</div>
+    <ProposalGuidance proposal={proposal} editing={showEditor} />
     <ProposalTotalBanner proposal={proposal} editing={showEditor} />
     {feedback && <div className={`inline-alert ${feedbackTone === 'success' ? 'success' : ''}`} role={feedbackTone === 'error' ? 'alert' : 'status'}>{feedback}</div>}
-    {needsRevision && <div className="inline-alert" role="alert">Pengawas Keuangan meminta revisi. Periksa keputusan dan alasan per bahan, lalu simpan sebagai versi usulan baru.</div>}
+    {needsRevision && <RevisionRequest proposal={proposal} />}
     {proposal && showEditor && <ProposalCostSummary proposal={proposal} />}
     {detail.isLoading ? <LoadingState label="Memuat detail usulan" /> : proposal && !showEditor ? <><ProposalComparison proposal={proposal} />{proposal.statusProposal === 'DRAFT_AG' && canInput && <div className="panel-actions"><button className="button secondary" onClick={() => { setDrafts({}); setEditing(true); }}>Ubah sebagai versi baru</button></div>}</> : !proposal && !canInput ? <EmptyState title="Belum ada usulan" detail="Ahli Gizi belum mengajukan harga untuk hasil kalkulasi ini." /> : <>
-      <div className="table-wrap"><table className="data-table food-cost-entry-table"><thead><tr><th>Bahan / kebutuhan</th><th>Harga usulan</th><th>Satuan</th><th>Gram/satuan</th><th>Sumber harga</th><th>Referensi / catatan</th></tr></thead><tbody>{calculation.items.map((item) => { const draft = drafts[item.bahanId]; return <tr key={item.bahanId}>
+      <div className="table-wrap"><table className="data-table food-cost-entry-table"><thead><tr><th>Bahan / kebutuhan</th><th>Harga usulan</th><th>Satuan</th><th>Gram/satuan</th><th>Sumber harga</th><th>Referensi / catatan</th></tr></thead><tbody>{calculation.items.map((item) => { const draft = drafts[item.bahanId]; return <tr key={item.bahanId} data-cost-ingredient={item.bahanId} tabIndex={-1}>
         <td data-label="Bahan"><strong>{item.bahanNama}</strong><small>{item.kebutuhanDenganBufferGram} g termasuk cadangan</small></td>
         <td data-label="Harga usulan"><input aria-label={`Harga usulan ${item.bahanNama}`} required inputMode="numeric" pattern="\d+" value={draft?.harga ?? ''} onChange={(event) => update(item.bahanId, 'harga', event.target.value)} /></td>
         <td data-label="Satuan"><input aria-label={`Satuan harga ${item.bahanNama}`} required placeholder="Contoh: kg" value={draft?.satuan ?? ''} onChange={(event) => update(item.bahanId, 'satuan', event.target.value)} /></td>
         <td data-label="Gram/satuan"><input aria-label={`Konversi ${item.bahanNama}`} required inputMode="decimal" placeholder="Contoh: 1000" value={draft?.gram ?? ''} onChange={(event) => update(item.bahanId, 'gram', event.target.value)} /></td>
         <td data-label="Sumber"><input aria-label={`Sumber harga ${item.bahanNama}`} required placeholder="Nama pemasok / dokumen" value={draft?.sumber ?? ''} onChange={(event) => update(item.bahanId, 'sumber', event.target.value)} /></td>
         <td data-label="Referensi"><input aria-label={`Referensi ${item.bahanNama}`} placeholder="Nomor/tautan referensi (opsional)" value={draft?.referensi ?? ''} onChange={(event) => update(item.bahanId, 'referensi', event.target.value)} /><input aria-label={`Catatan ${item.bahanNama}`} placeholder="Catatan (opsional)" value={draft?.catatan ?? ''} onChange={(event) => update(item.bahanId, 'catatan', event.target.value)} /></td>
-      </tr>; })}</tbody></table></div><p className="required-fields-note">Harga, satuan, konversi, dan sumber wajib untuk setiap bahan.</p><div className="panel-actions">{editing && <button className="button secondary" disabled={create.isPending} onClick={() => { setEditing(false); setDrafts({}); }}>Batal</button>}<button className="button primary" disabled={create.isPending} onClick={() => create.mutate()}>{create.isPending ? 'Menghitung & menyimpan...' : proposal ? 'Simpan versi revisi' : 'Simpan draft usulan'}</button></div>
+      </tr>; })}</tbody></table></div><div className={`proposal-completeness ${requiredInputsValid ? 'complete' : ''}`} role="status"><div><strong>{requiredInputsValid ? 'Form wajib siap disimpan' : requiredInputsComplete ? 'Periksa format isian' : 'Lengkapi data wajib'}</strong><span>{completedRequiredFields} dari {requiredFields} kolom wajib terisi. Backend tetap memvalidasi isi saat disimpan.</span></div><span>{requiredInputsValid ? 'Siap disimpan' : requiredInputsComplete ? 'Format belum sesuai' : `${requiredFields - completedRequiredFields} belum diisi`}</span></div><p className="required-fields-note">Harga, satuan, konversi, dan sumber wajib untuk setiap bahan.</p><div className="panel-actions">{editing && <button className="button secondary" disabled={create.isPending} onClick={() => { setEditing(false); setDrafts({}); }}>Batal</button>}<button className="button primary" disabled={create.isPending || !requiredInputsValid} onClick={() => create.mutate()}>{create.isPending ? 'Menghitung & menyimpan...' : proposal ? 'Simpan versi revisi' : 'Simpan draft usulan'}</button></div>
     </>}
-    {proposal?.statusProposal === 'DRAFT_AG' && canInput && !showEditor && <div className="proposal-next-step"><div><strong>Draf siap diajukan</strong><span>Setelah diajukan, Pengawas Keuangan memeriksa setiap bahan. Isi usulan asli dan versi sebelumnya tetap tersimpan.</span></div><button className="button primary" disabled={submit.isPending} onClick={() => submit.mutate(proposal.id)}>{submit.isPending ? 'Mengirim...' : 'Ajukan ke Pengawas Keuangan'}</button></div>}
+    {proposal?.statusProposal === 'DRAFT_AG' && canInput && !showEditor && <div className="proposal-next-step"><div><strong>Draf tanggal ini siap</strong><span>Pengajuan dilakukan satu kali untuk seluruh periode dari ringkasan di atas. Lengkapi tanggal lain yang masih ditandai.</span></div></div>}
   </section>;
 }
 
 function ProposalComparison({ proposal }: { proposal: FoodCostProposal }) {
   const reviewById = new Map((proposal.reviewTerbaru?.items ?? []).map((item) => [item.bahanId, item]));
   return <><ProposalCostSummary proposal={proposal} />
-    <div className="table-wrap"><table className="data-table comparison-table"><thead><tr><th>Bahan</th><th>Usulan Ahli Gizi</th><th>Harga yang disetujui</th><th>Selisih</th><th>Dasar & alasan</th></tr></thead><tbody>{proposal.items.map((item) => { const review = reviewById.get(item.bahanId); return <tr key={item.bahanId}><td data-label="Bahan"><strong>{item.bahanNama}</strong><small>{item.kebutuhanDenganBufferGram} g</small></td><td data-label="Usulan"><strong>{money(item.hargaUsulanRupiah)} / {item.satuanHarga}</strong><small>{item.gramPerSatuan} g/satuan · {item.sumberHarga}</small><small>Dampak {money(item.biayaUsulanExactRupiah)}</small></td><td data-label="Harga disetujui">{review?.hargaDisetujuiRupiah ? <><strong>{money(review.hargaDisetujuiRupiah)} / {review.satuanDisetujui}</strong><small>Dampak {money(review.biayaDisetujuiExactRupiah)}</small></> : 'Belum diputuskan'}</td><td data-label="Selisih">{review ? <><strong>{money(review.selisihHargaRupiah)}</strong><small>{review.selisihHargaPersen ?? '—'}%</small><small>Dampak {money(review.selisihBiayaExactRupiah)}</small></> : '—'}</td><td data-label="Dasar"><strong>{label(review?.dasarBiaya ?? review?.keputusan)}</strong><small>{review?.alasan ?? '—'}</small>{review?.het && <small>HET v{String(review.het.versi)} · {String(review.het.sumber)}</small>}<small>{proposal.reviewTerbaru?.direviewOlehNama ? `Pemeriksa: ${proposal.reviewTerbaru.direviewOlehNama}` : ''}</small></td></tr>; })}</tbody></table></div>
+    <div className="table-wrap"><table className="data-table comparison-table"><thead><tr><th>Bahan</th><th>Usulan Ahli Gizi</th><th>Harga yang disetujui</th><th>Selisih</th><th>Dasar & alasan</th></tr></thead><tbody>{proposal.items.map((item) => { const review = reviewById.get(item.bahanId); return <tr key={item.bahanId} data-cost-ingredient={item.bahanId} tabIndex={-1}><td data-label="Bahan"><strong>{item.bahanNama}</strong><small>{item.kebutuhanDenganBufferGram} g</small></td><td data-label="Usulan"><strong>{money(item.hargaUsulanRupiah)} / {item.satuanHarga}</strong><small>{item.gramPerSatuan} g/satuan · {item.sumberHarga}</small><small>Dampak {money(item.biayaUsulanExactRupiah)}</small></td><td data-label="Harga disetujui">{review?.hargaDisetujuiRupiah ? <><strong>{money(review.hargaDisetujuiRupiah)} / {review.satuanDisetujui}</strong><small>Dampak {money(review.biayaDisetujuiExactRupiah)}</small></> : 'Belum diputuskan'}</td><td data-label="Selisih">{review ? <><strong>{money(review.selisihHargaRupiah)}</strong><small>{review.selisihHargaPersen ?? '—'}%</small><small>Dampak {money(review.selisihBiayaExactRupiah)}</small></> : '—'}</td><td data-label="Dasar"><strong>{label(review?.dasarBiaya ?? review?.keputusan)}</strong><small>{review?.alasan ?? '—'}</small>{review?.het && <small>HET v{String(review.het.versi)} · {String(review.het.sumber)}</small>}<small>{proposal.reviewTerbaru?.direviewOlehNama ? `Pemeriksa: ${proposal.reviewTerbaru.direviewOlehNama}` : ''}</small></td></tr>; })}</tbody></table></div>
   </>;
+}
+
+function ProposalGuidance({ proposal, editing }: { proposal?: FoodCostProposal; editing: boolean }) {
+  const needsRevision = proposal?.statusReview === 'PERLU_REVISI_AG';
+  const waiting = proposal?.statusReview === 'MENUNGGU_REVIEW';
+  const approved = proposal?.statusReview === 'DISETUJUI_FINANCE';
+  const draft = proposal?.statusProposal === 'DRAFT_AG';
+  const status = needsRevision ? 'Perlu revisi Ahli Gizi' : approved ? 'Disetujui Pengawas Keuangan' : waiting ? 'Menunggu pemeriksaan' : draft ? 'Draf belum diajukan' : 'Belum ada usulan';
+  const issue = needsRevision ? `${revisionItems(proposal).length} bahan memiliki keputusan pemeriksaan yang perlu ditindaklanjuti.` : approved ? 'Tidak ada revisi yang diminta oleh Pengawas Keuangan.' : waiting ? 'Usulan sudah terkirim dan tidak dapat diubah selama menunggu pemeriksaan.' : draft && !editing ? 'Draf belum dikirim kepada Pengawas Keuangan.' : 'Harga, satuan, konversi, dan sumber wajib diisi untuk setiap bahan.';
+  const next = needsRevision ? 'Periksa alasan Pengawas Keuangan, perbaiki data, lalu simpan sebagai versi revisi.' : approved ? 'Hasil pemeriksaan tersedia; penerbitan kebutuhan pengadaan tetap dilakukan Pengawas Keuangan.' : waiting ? 'Tunggu keputusan Pengawas Keuangan; tidak ada tindakan Ahli Gizi saat ini.' : draft && !editing ? 'Pastikan seluruh tanggal lengkap, lalu ajukan satu periode dari ringkasan.' : 'Lengkapi form dan simpan draf usulan.';
+  const owner = waiting || approved ? 'Pengawas Keuangan' : 'Ahli Gizi';
+  return <dl className={`proposal-guidance${needsRevision ? ' revision' : approved ? ' approved' : ''}`} aria-label="Ringkasan alur usulan biaya">
+    <div><dt>Status saat ini</dt><dd>{status}</dd></div>
+    <div><dt>Yang perlu diperhatikan</dt><dd>{issue}</dd></div>
+    <div><dt>Tindakan berikutnya</dt><dd>{next}</dd></div>
+    <div><dt>Pemilik tahap berikutnya</dt><dd>{owner}</dd></div>
+  </dl>;
+}
+
+function RevisionRequest({ proposal }: { proposal: FoodCostProposal }) {
+  const reviewedItems = revisionItems(proposal);
+  return <aside className="proposal-revision-request" role="alert" aria-labelledby="proposal-revision-title">
+    <div><span className="eyebrow">Tindakan Ahli Gizi</span><h3 id="proposal-revision-title">Perbaiki permintaan dari Pengawas Keuangan</h3><p>Usulan asli dan hasil pemeriksaan tetap tersimpan. Perubahan berikut akan dibuat sebagai versi baru.</p></div>
+    {proposal.reviewTerbaru?.catatan && <p className="proposal-review-note"><strong>Catatan umum</strong>{proposal.reviewTerbaru.catatan}</p>}
+    <ul>{reviewedItems.map((item) => <li key={item.bahanId}><span aria-hidden="true">!</span><div><strong>{item.bahanNama}</strong><small>{label(item.keputusan)} · {item.alasan ?? 'Alasan rinci tidak tersedia'}</small></div></li>)}</ul>
+  </aside>;
 }
 
 function ProposalTotalBanner({ proposal, editing }: { proposal?: FoodCostProposal; editing: boolean }) {

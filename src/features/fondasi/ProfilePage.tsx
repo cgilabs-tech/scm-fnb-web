@@ -1,6 +1,7 @@
+import { SignatureEditor } from '../keuangan/SignatureEditor';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { authApi, errorMessage } from '../../lib/api';
 import { roleLabel } from '../../lib/permissions';
 import { queryClient } from '../../lib/query-client';
@@ -17,11 +18,23 @@ export function ProfilePage() {
   const [savedProfile, setSavedProfile] = useState<Awaited<ReturnType<typeof authApi.profile>> | null>(null);
   const [profileFeedback, setProfileFeedback] = useState('');
   const [profileError, setProfileError] = useState('');
+  const location = useLocation();
+  const signatureRequested = new URLSearchParams(location.search).get('bagian') === 'tanda-tangan';
+  const spmId = location.state?.spmId;
+  const [signatureOpen, setSignatureOpen] = useState(signatureRequested);
+  const signatureButton = useRef<HTMLButtonElement>(null);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [formError, setFormError] = useState('');
   const profile = useQuery({ queryKey: ['auth', 'profile'], queryFn: ({ signal }) => authApi.profile(signal) });
+  useEffect(() => {
+    if (signatureRequested && profile.data) {
+      setSignatureOpen(true);
+      signatureButton.current?.focus();
+      signatureButton.current?.scrollIntoView?.({ block: 'start' });
+    }
+  }, [signatureRequested, profile.data]);
   useEffect(() => {
     if (profile.data && !savedProfile) setName(profile.data.name);
   }, [profile.data, savedProfile]);
@@ -104,5 +117,10 @@ export function ProfilePage() {
         </form>
       </section>
     </div>
+    <section className="panel">
+      <button ref={signatureButton} className="button" aria-expanded={signatureOpen} onClick={()=>setSignatureOpen(!signatureOpen)}>Tanda tangan saya</button>
+      {signatureOpen && <SignatureEditor/>}
+      {signatureRequested && typeof spmId==='string' && /^[a-f0-9-]{36}$/i.test(spmId) && <Link className="button" to={`/keuangan/spm?id=${spmId}`}>Kembali ke SPM</Link>}
+    </section>
   </div>;
 }

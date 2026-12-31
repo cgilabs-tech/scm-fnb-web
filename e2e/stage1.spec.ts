@@ -11,7 +11,8 @@ async function login(page: Page, username = 'sri.ks') {
 
 test('desktop login, dashboard drill-down, and deep link', async ({ page }) => {
   await login(page);
-  await expect(page.getByRole('heading', { name: 'Dashboard operasional' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Selamat datang, Sri' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Mulai pekerjaan' })).toBeVisible();
   const sidebar = page.locator('#app-sidebar');
   await expect.poll(() => sidebar.evaluate((element) => getComputedStyle(element).width)).toBe('224px');
   await page.getByRole('button', { name: 'Ciutkan menu' }).click();
@@ -116,6 +117,7 @@ test('normalized finance detail exposes stable relationship and commercial tabs'
     nominalRupiah: 2000, totalKreditRupiah: 500, kewajibanBersihRupiah: 1500, status: 'TERCATAT', recordStatus: 'TERCATAT' };
   await page.route('**/api/v1/keuangan/invoice**', async (route) => {
     const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/rincian-lama')) return route.fulfill({ json: [] });
     if (url.pathname.endsWith(`/${invoice.id}`)) {
       await route.fulfill({ json: { ...invoice, po: { id: 'po-1', nomor: 'PO-BROWSER-001' },
         creditNotes: [{ id: 'cn-1', nomor: 'CN-BROWSER-001', nominalRupiah: 500, status: 'DISETUJUI' }],
@@ -127,7 +129,7 @@ test('normalized finance detail exposes stable relationship and commercial tabs'
   await page.goto('/keuangan/invoice');
   await page.getByRole('button', { name: 'Buka aksi untuk INV-BROWSER-001' }).click();
   await page.getByRole('menuitem', { name: 'Lihat detail' }).click();
-  await expect(page.getByRole('tab').allTextContents()).resolves.toEqual(['Ringkasan', 'Keterkaitan', 'Pembayaran', 'Dampak komersial', 'Riwayat']);
+  await expect(page.getByRole('tab')).toHaveText(['Ringkasan', 'Keterkaitan', 'Pembayaran', 'Dampak komersial', 'Riwayat']);
   await page.getByRole('tab', { name: 'Keterkaitan' }).click();
   await expect(page.getByText('PO-BROWSER-001')).toBeVisible();
   await expect(page.getByText('CN-BROWSER-001')).toBeVisible();
@@ -176,7 +178,7 @@ test('weekly stock opname remains usable on desktop and tablet', async ({ page }
   await page.goto('/gudang/stok-opname');
   await expect(page.getByRole('heading', { name: 'Stok opname mingguan' })).toBeVisible();
   await expect(page.getByText('BATCH-RESP-01')).toBeHidden();
-  await page.getByRole('button', { name: 'Buka' }).click();
+  await page.getByRole('button', { name: 'Buka', exact: true }).click();
   await expect(page.getByText('BATCH-RESP-01')).toBeVisible();
   await page.getByRole('button', { name: 'Isi hitung fisik' }).click();
   await expect(page.getByRole('heading', { name: 'Hitung seluruh batch' })).toBeVisible();
@@ -195,23 +197,25 @@ test('finance category maker-checker journey stays auditable on desktop and tabl
   await page.getByRole('button', { name: 'Tambah kategori' }).click();
   await page.getByLabel('Kode *').fill(code);
   await page.getByLabel('Nama *').fill(`Kategori sintetis ${testInfo.project.name}`);
-  await page.getByLabel('Komponen dana *').selectOption('YAYASAN');
+  await page.getByRole('combobox', { name: /Peruntukan dana aktif/ }).click();
+  await page.getByRole('option', { name: /OPERASIONAL/ }).click();
   await page.getByLabel('Bagian laporan *').fill('Uji browser sintetis');
   await page.getByLabel('Item').check();
   await page.getByLabel('Kuantitas').check();
   await page.getByLabel('Satuan', { exact: true }).check();
   await page.getByLabel('Harga satuan', { exact: true }).check();
   await page.getByRole('button', { name: 'Simpan draft' }).click();
-  await expect(page.getByRole('status')).toContainText('Draft kategori disimpan.');
+  await expect(page.locator('.toast[role=status]')).toContainText('Draft kategori disimpan.');
   await page.getByLabel('Cari kategori').fill(code);
   const row = page.getByRole('row').filter({ hasText: code });
-  await expect(row).toContainText('Draft');
+  await expect(row).toContainText('Draf');
   await row.getByRole('button', { name: 'Ajukan' }).click();
   await page.getByLabel('Alasan *').fill('Mapping sintetis sudah diperiksa maker');
   await page.getByRole('button', { name: 'Ajukan kategori' }).click();
-  await expect(page.getByRole('status')).toContainText('berhasil diajukan');
+  await expect(page.locator('.toast[role=status]')).toContainText('berhasil diajukan');
 
-  await page.getByTitle('Ganti pengguna').click();
+  await page.getByTitle('Buka menu akun').click();
+  await page.getByRole('button', { name: /Logout/ }).click();
   await expect(page).toHaveURL(/\/login$/);
   await login(page, 'sri.ks');
   await page.goto('/keuangan/kategori-pengeluaran');
@@ -221,13 +225,13 @@ test('finance category maker-checker journey stays auditable on desktop and tabl
   await submittedRow.getByRole('button', { name: 'Aktifkan' }).click();
   await page.getByLabel('Alasan *').fill('Checker menyetujui kategori sintetis browser');
   await page.getByRole('button', { name: 'Aktifkan kategori' }).click();
-  await expect(page.getByRole('status')).toContainText('berhasil diaktifkan');
+  await expect(page.locator('.toast[role=status]')).toContainText('berhasil diaktifkan');
   const activeRow = page.getByRole('row').filter({ hasText: code });
   await expect(activeRow).toContainText('Aktif');
   await activeRow.getByRole('button', { name: 'Detail' }).click();
   await expect(page.getByRole('heading', { name: 'Riwayat keputusan' })).toBeVisible();
-  await expect(page.getByText('Diajukan', { exact: true })).toBeVisible();
-  await expect(page.getByText('Aktifkan', { exact: true })).toBeVisible();
+  await expect(page.getByText('AJUKAN', { exact: true })).toBeVisible();
+  await expect(page.getByText('AKTIFKAN', { exact: true })).toBeVisible();
   const dimensions = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: window.innerWidth }));
   expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
 });

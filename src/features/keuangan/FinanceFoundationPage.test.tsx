@@ -20,6 +20,50 @@ const component = { id: '10000000-0000-4000-8000-000000000001', componentId: '20
 describe('FinanceFoundationPage', () => {
   afterEach(() => { vi.restoreAllMocks(); useSession.getState().clear(); });
 
+  it('membuat draf pembulatan, mengubah dengan If-Match dan mengajukan tanpa menyetujui otomatis', async () => {
+    useSession.getState().setSession('token', { id: 'pk', name: 'PK', username: 'pk', role: 'PK', permissions: { aturanPembulatan: ['V', 'I', 'U'] } });
+    let rule: Record<string, unknown> | undefined;
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options) => {
+      if (String(url).includes('/efektif?')) return Response.json({ code: 'ATURAN_BISNIS', details: [{ field: 'tanggal', rule: 'effective_rounding_rule_required' }] }, { status: 422 });
+      if (!options?.method) return Response.json({ items: rule ? [rule] : [], total: rule ? 1 : 0, limit: 10, offset: 0 });
+      const body = JSON.parse(String(options.body));
+      rule = String(url).endsWith('/ajukan') ? { ...rule, status: 'DIAJUKAN' } : { ...rule, ...body, id: component.id, revision: 1, status: 'DRAFT' };
+      return Response.json(rule);
+    });
+    render(<QueryClientProvider client={client()}><FinanceFoundationPage /></QueryClientProvider>);
+    expect(await screen.findByText(/Belum ada aturan yang berlaku/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Buat aturan' }));
+    const fill = (name: RegExp, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+    fill(/Kode versi/, 'uji-v1'); fill(/Mulai berlaku/, '2026-12-31'); fill(/Dasar kebijakan/, 'Uji lokal');
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ubah' }));
+    expect(rule).toMatchObject({ version: 'UJI-V1', point: 'PER_TOTAL', effectiveFrom: '2026-12-31', status: 'DRAFT' });
+    fill(/Dasar kebijakan/, 'Dasar baru');
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
+    await screen.findByText('Dasar kebijakan: Dasar baru');
+    fireEvent.click(screen.getByRole('button', { name: 'Ajukan' }));
+    fill(/Alasan/, 'Siap diperiksa');
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Ajukan' }));
+    await waitFor(() => expect(rule?.status).toBe('DIAJUKAN'));
+    const writes = fetch.mock.calls.filter(([, options]) => options?.method);
+    expect(writes.map(([, options]) => options?.method)).toEqual(['POST', 'PATCH', 'POST']);
+    expect(writes[1][1]?.headers).toMatchObject({ 'If-Match': '1' });
+    expect(writes[2][1]?.headers).toMatchObject({ 'Idempotency-Key': expect.any(String) });
+    expect(screen.queryByRole('button', { name: 'Aktifkan' })).not.toBeInTheDocument();
+  });
+
+  it('menampilkan keputusan dan riwayat sesuai izin tanpa kontrol pembuat', async () => {
+    useSession.getState().setSession('token', { id: 'ks', name: 'KS', username: 'ks', role: 'KS', permissions: { aturanPembulatan: ['V'], aturanPembulatanKeputusan: ['V', 'A'] } });
+    const rule = { ...component, version: 'UJI-V2', reference: 'Uji', point: 'PER_COMPONENT' };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async url => Response.json(String(url).endsWith('/keputusan') ? [{ id: '1', action: 'AJUKAN', occurredAt: '2026-12-31T00:00:00Z', reason: 'Periksa versi' }] : String(url).includes('/efektif?') ? { ...rule, status: 'AKTIF' } : { items: [rule], total: 1, limit: 10, offset: 0 }));
+    render(<QueryClientProvider client={client()}><FinanceFoundationPage /></QueryClientProvider>);
+    expect(await screen.findByRole('button', { name: 'Aktifkan' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Tolak' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Buat aturan' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Riwayat' }));
+    expect(await screen.findByText('Periksa versi')).toBeVisible();
+  });
+
   it('memisahkan affordance maker dari checker berdasarkan capability', async () => {
     useSession.getState().setSession('token', { id: 'pk', name: 'PK', username: 'pk', role: 'PK', permissions: permissions(['V', 'I', 'U']) });
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ items: [component], total: 1, limit: 50, offset: 0 }), { status: 200 }));

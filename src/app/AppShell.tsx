@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { apiRequest, authApi } from "../lib/api";
 import { fieldModeEnabled } from "../lib/feature-flags";
 import {
@@ -10,10 +10,11 @@ import {
 import { queryClient, queryKeys } from "../lib/query-client";
 import { useSession } from "../lib/session";
 import { screens } from "../features/operations/registry";
-import type { NavigationItem } from "../lib/contract";
+import type { NavigationItem, SessionUser } from "../lib/contract";
 import { useSystemStatus, type SystemStatus } from "../shared/useSystemStatus";
 import { RouteContentFallback } from "../shared/RouteLoading";
 import { navigationPath } from "./navigation-routes";
+import { MenuSearch } from './MenuSearch';
 
 type NavIconName =
   | "dashboard"
@@ -41,14 +42,19 @@ function flattenNavigation(items: NavigationItem[]): NavigationItem[] {
 }
 
 export function AppShell() {
-  const user = useSession((state) => state.user)!;
+  const user = useSession((state) => state.user);
+  return user ? <AuthenticatedShell user={user} /> : null;
+}
+
+function AuthenticatedShell({ user }: { user: SessionUser }) {
   const clear = useSession((state) => state.clear);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(
     () => window.matchMedia?.("(max-width: 820px)").matches ?? false,
   );
-  const [openGroup, setOpenGroup] = useState("");
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const mobileMenuButton = useRef<HTMLButtonElement>(null);
@@ -58,6 +64,8 @@ export function AppShell() {
   const accountPopover = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
+  const navigationType = useNavigationType();
+  const previousPath = useRef(location.pathname);
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jakarta",
   }).format(new Date());
@@ -79,6 +87,9 @@ export function AppShell() {
   const navigationItems = navigation.data?.items ?? [];
   const flatNavigation = flattenNavigation(navigationItems);
   const activeNavigation = flatNavigation.find((item) => navigationPath(item.routeKey) === location.pathname);
+  const activeGroup = navigationItems.find(item => item.children.some(child => navigationPath(child.routeKey) === location.pathname));
+  const activeSection = openGroup ?? activeGroup?.key;
+  const [detail, setDetail] = useState(false);
   const active =
     activeNavigation?.label ?? (location.pathname === "/"
       ? "Dashboard"
@@ -108,6 +119,27 @@ export function AppShell() {
         "SCM"));
 
   useEffect(() => {
+    if (previousPath.current === location.pathname) return;
+    if (navigationType === 'PUSH') window.scrollTo(0, 0);
+    previousPath.current = location.pathname;
+    setOpenGroup(null);
+    setSearchOpen(false);
+    setMobileOpen(false);
+  }, [location.pathname, navigationType]);
+
+  useEffect(() => {
+    if (!navigation.isSuccess || searchOpen || accountOpen) return;
+    const shortcut = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k' || event.defaultPrevented || event.isComposing) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]')) return;
+      event.preventDefault();
+      setSearchOpen(true);
+    };
+    document.addEventListener('keydown', shortcut);
+    return () => document.removeEventListener('keydown', shortcut);
+  }, [navigation.isSuccess, searchOpen, accountOpen]);
+
+  useEffect(() => {
     const media = window.matchMedia?.("(max-width: 820px)");
     if (!media) return;
     const update = () => setIsMobile(media.matches);
@@ -118,9 +150,9 @@ export function AppShell() {
 
   useEffect(() => {
     if (mobileOpen) {
-      sidebar.current?.querySelector<HTMLElement>("nav a, nav button")?.focus();
+      if (!searchOpen && !wasMobileOpen.current) sidebar.current?.querySelector<HTMLElement>("nav a, nav button")?.focus();
       const closeWithEscape = (event: KeyboardEvent) => {
-        if (event.key === "Escape") setMobileOpen(false);
+        if (event.key === "Escape" && !searchOpen) setMobileOpen(false);
       };
       document.addEventListener("keydown", closeWithEscape);
       wasMobileOpen.current = true;
@@ -128,7 +160,7 @@ export function AppShell() {
     }
     if (wasMobileOpen.current) mobileMenuButton.current?.focus();
     wasMobileOpen.current = false;
-  }, [mobileOpen]);
+  }, [mobileOpen, searchOpen]);
 
   useEffect(() => {
     if (!sidebar.current) return;
@@ -174,7 +206,7 @@ export function AppShell() {
 
   return (
     <div
-      className={`app-shell ${collapsed ? "sidebar-collapsed" : ""} ${mobileOpen ? "mobile-menu-open" : ""}`}
+      className={`app-shell ${collapsed && !isMobile ? "sidebar-collapsed" : ""} ${mobileOpen ? "mobile-menu-open" : ""}`}
     >
       <button
         className="menu-scrim"
@@ -217,7 +249,18 @@ export function AppShell() {
             <small>{roleLabel(user.role)}</small>
           </div>
         </div>
-        <nav className="sidebar-nav" aria-label="Navigasi utama">
+        {navigation.isSuccess && <button type="button" className="sidebar-search" aria-label="Cari menu" aria-keyshortcuts="Control+k Meta+k" title="Cari menu (Ctrl+K / ⌘K)" onClick={() => setSearchOpen(true)}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg>
+          <span>Cari menu</span><kbd>Ctrl K</kbd>
+        </button>}
+        <nav className="sidebar-nav" aria-label="Navigasi utama" onFocus={event => {
+          if (collapsed) event.target.style.setProperty('--tip-top', `${event.target.getBoundingClientRect().top}px`);
+        }} onMouseOver={event => {
+          if (collapsed && event.target instanceof Element) {
+            const control = event.target.closest<HTMLElement>('[title]');
+            control?.style.setProperty('--tip-top', `${control.getBoundingClientRect().top}px`);
+          }
+        }}>
           {navigation.isLoading && <p className="sidebar-nav-state">Memuat menu...</p>}
           {navigation.isError && <div className="sidebar-nav-state" role="alert"><span>Menu belum dapat dimuat.</span><button type="button" onClick={() => void navigation.refetch()}>Coba lagi</button></div>}
           {navigation.isSuccess && navigationItems.filter((item) => item.placement === 'MAIN').length === 0 && <p className="sidebar-nav-state">Belum ada menu yang ditugaskan untuk peran Anda.</p>}
@@ -227,12 +270,14 @@ export function AppShell() {
             const entries = item.children.flatMap((child) => navigationPath(child.routeKey) ? [child] : []);
             if (!entries.length) return null;
             const isActive = entries.some((entry) => location.pathname === navigationPath(entry.routeKey));
-            const isOpen = openGroup === item.key || isActive;
+            const isOpen = activeSection === item.key && (!collapsed || isMobile);
             return (
-              <div className={`nav-group ${isOpen ? "open" : ""}`} key={item.key}>
+              <div className={`nav-group ${isOpen ? "open" : ""} ${isActive ? 'current-group' : ''}`} key={item.key}>
                 <button
                   aria-expanded={isOpen}
-                  onClick={() => setOpenGroup(openGroup === item.key ? "" : item.key)}
+                  aria-label={item.label}
+                  aria-current={isActive && !isOpen ? 'location' : undefined}
+                  onClick={() => { if (collapsed && !isMobile) setCollapsed(false); setOpenGroup(isOpen && (!collapsed || isMobile) ? '' : item.key); }}
                   title={item.label}
                 >
                   <span className="nav-mark" aria-hidden="true">
@@ -241,12 +286,12 @@ export function AppShell() {
                   <span>{item.label}</span>
                   <i aria-hidden="true">›</i>
                 </button>
-                <div className="nav-children">
+                <div className="nav-children" hidden={!isOpen}>
                   {entries.map((entry) => (
                     <NavLink
                       to={navigationPath(entry.routeKey)!}
                       key={entry.key}
-                      onClick={() => setMobileOpen(false)}
+                      onClick={() => { setMobileOpen(false); setOpenGroup(null); }}
                     >
                       {entry.label}
                     </NavLink>
@@ -291,7 +336,7 @@ export function AppShell() {
             <span className="menu-bars" aria-hidden="true"><i /><i /><i /></span>
           </button>
           <div>
-            <span className="breadcrumb"><span>SCM SPPG</span><i aria-hidden="true">/</i><span>{active}</span></span>
+            <span className="breadcrumb"><span>{activeGroup?.label ?? 'SCM SPPG'}</span><i aria-hidden="true">›</i><span>{active}</span>{detail && <><i aria-hidden="true">›</i><span>Detail</span></>}</span>
             <strong>{active}</strong>
           </div>
           <div className="topbar-actions">
@@ -387,14 +432,19 @@ export function AppShell() {
             </div>
           </div>
         </header>
-        <main className="workspace-content">
+        <main className="workspace-content" tabIndex={-1}>
           <Suspense fallback={<RouteContentFallback />}>
             <div className="route-content-enter" key={location.pathname}>
-              <Outlet />
+              <Outlet context={setDetail} />
             </div>
           </Suspense>
         </main>
       </div>
+      {searchOpen && <MenuSearch items={navigationItems} onClose={() => setSearchOpen(false)} onSelect={path => {
+        setSearchOpen(false); setMobileOpen(false); setOpenGroup(null);
+        if (path !== location.pathname) navigate(path);
+        requestAnimationFrame(() => document.querySelector<HTMLElement>('.workspace-content')?.focus({preventScroll:true}));
+      }} />}
     </div>
   );
 }

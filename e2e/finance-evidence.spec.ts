@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { chooseOption } from './choose-option';
 
 const categoryId = '10000000-0000-4000-8000-000000000001';
 const componentId = '20000000-0000-4000-8000-000000000001';
@@ -72,18 +73,21 @@ test('pencarian, pagination, dan upload PDF Finance berjalan di desktop/tablet',
   await expect(page.getByRole('heading', { name: 'Kategori pengeluaran' })).toBeVisible();
   const row = page.getByRole('row').filter({ hasText: 'BIAYA_LAINNYA' });
   await row.getByRole('button', { name: 'Bukti' }).click();
-  const dialog = page.getByRole('dialog', { name: /Bukti Finance/ });
-  await dialog.getByLabel('Jenis bukti *').selectOption(evidenceTypeId);
-  await dialog.getByLabel('Cari sumber authoritative').fill('Browser');
+  const dialog = page.getByRole('dialog', { name: /Bukti keuangan/ });
+  await chooseOption(dialog, 'Jenis dokumen bukti *', /BUKTI_TRANSFER/);
+  await dialog.getByLabel('Cari sumber resmi').fill('Browser');
   await expect.poll(() => api.sourceRequests.some((query) => query.includes('q=Browser') && query.includes('offset=0'))).toBe(true);
   await dialog.getByRole('button', { name: 'Halaman berikutnya' }).click();
   await expect.poll(() => api.sourceRequests.some((query) => query.includes('q=Browser') && query.includes('offset=10'))).toBe(true);
-  await dialog.getByLabel('Sumber kas authoritative *').selectOption(cashSourceId);
-  await dialog.getByLabel('Nomor eksternal *').fill('TRF-BROWSER-001');
+  await chooseOption(dialog, 'Tempat penyimpanan dana resmi *', /BANK_BROWSER_10/);
+  await dialog.getByLabel('Nomor bukti *').fill('TRF-BROWSER-001');
   await dialog.getByLabel(/File bukti/).setInputFiles({ name: 'bukti-browser.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF\n') });
   await dialog.getByRole('button', { name: 'Unggah 1 file' }).click();
   await expect.poll(api.wasUploaded).toBe(true);
-  await expect(dialog.getByText(/#1 · bukti-browser.pdf/)).toBeVisible();
+  await expect(dialog.getByText(/#1 .*bukti-browser\.pdf/)).toBeVisible();
   const dimensions = await dialog.evaluate((element) => ({ document: element.scrollWidth, visible: element.clientWidth }));
   expect(dimensions.document).toBeLessThanOrEqual(dimensions.visible + 1);
+  await expect(dialog.getByRole('heading', { name: 'Tambahkan bukti' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
 });

@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { chooseOption } from './choose-option';
+import type { FinanceTopUp } from '../src/lib/contract';
 
 const sourceId = '10000000-0000-4000-8000-000000000001';
 const componentId = '20000000-0000-4000-8000-000000000001';
@@ -8,7 +10,7 @@ const today = '2026-10-31';
 
 async function installSyntheticApi(page: Page) {
   const requests: Array<{ path: string; method: string; headers: Record<string, string>; body: unknown }> = [];
-  let topUp = {
+  let topUp: FinanceTopUp = {
     id: topUpId, periodId: '50000000-0000-4000-8000-000000000001', destinationCashSourceId: sourceId, receivedDate: today,
     externalReference: 'TOPUP-BROWSER-001', nominalRupiah: 125000, reason: 'Dana sintetis browser', status: 'DRAFT', revision: 1, allocationRevision: 1,
     createdBy: 'pk-browser', createdAt: '2026-10-31T00:00:00.000Z', updatedAt: '2026-10-31T00:00:00.000Z',
@@ -51,17 +53,18 @@ async function installSyntheticApi(page: Page) {
 }
 
 test('maker membuat dan mengajukan top-up di desktop/tablet tanpa overflow', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(`${today}T12:00:00Z`));
   const requests = await installSyntheticApi(page);
   await page.goto('/login');
   await page.getByLabel('Nama pengguna').fill('pk.browser'); await page.getByRole('textbox', { name: 'Kata sandi', exact: true }).fill('Demo-Scm-2026!'); await page.getByRole('button', { name: 'Masuk dengan akun' }).click();
   await page.evaluate(() => { window.history.pushState({}, '', '/keuangan/top-up'); window.dispatchEvent(new PopStateEvent('popstate')); });
-  await expect(page.getByRole('heading', { name: 'Top-up dana' })).toBeVisible();
-  await page.getByRole('button', { name: 'Buat draft top-up' }).click(); const form = page.getByRole('dialog', { name: 'Draft top-up baru' });
-  await form.getByLabel('Tanggal dana diterima *').fill(today); await form.getByLabel('Sumber kas tujuan *').selectOption(sourceId); await form.getByLabel('Referensi eksternal *').fill('TOPUP-BROWSER-001');
-  await form.getByLabel('Nominal root (Rp) *').fill('125000'); await form.getByLabel('Alasan *').fill('Dana sintetis browser'); await form.getByLabel('Pasangan sumber–komponen *').selectOption(pairId); await form.getByLabel('Nominal alokasi (Rp) *').fill('125000');
-  await expect(form.getByText(/Browser tidak menghitung subtotal Finance/)).toBeVisible(); await form.getByRole('button', { name: 'Simpan draft' }).click();
-  await expect(page.getByText('TOPUP-BROWSER-001')).toBeVisible(); await page.getByRole('button', { name: 'Ajukan', exact: true }).click();
-  const action = page.getByRole('dialog', { name: 'Ajukan top-up' }); await action.getByLabel('Alasan tindakan *').fill('Bukti telah dilengkapi'); await action.getByRole('button', { name: 'Ajukan top-up' }).click();
+  await expect(page.getByRole('heading', { name: 'Penerimaan dana' })).toBeVisible();
+  await page.getByRole('button', { name: 'Buat draf penerimaan dana' }).click(); const form = page.getByRole('dialog', { name: 'Draf penerimaan dana baru' });
+  await form.getByLabel('Tanggal dana diterima *').fill(today); await chooseOption(form, 'Tempat penyimpanan dana tujuan *', /BANK_BROWSER/); await form.getByLabel('Referensi eksternal *').fill('TOPUP-BROWSER-001');
+  await form.getByLabel('Total dana diterima (Rp) *').fill('125000'); await form.getByLabel('Alasan *').fill('Dana sintetis browser'); await chooseOption(form, 'Peruntukan per tempat dana *', /Dana Operasional/); await form.getByLabel('Nominal alokasi (Rp) *').fill('125000');
+  await expect(form.getByText(/Nilai tidak dihitung ulang di browser/)).toBeVisible(); await form.getByRole('button', { name: 'Simpan draf' }).click();
+  await expect(form).toBeHidden(); await expect(page.getByText('TOPUP-BROWSER-001')).toBeVisible(); await page.getByRole('button', { name: 'Ajukan', exact: true }).click();
+  const action = page.getByRole('dialog', { name: 'Ajukan penerimaan dana' }); await action.getByLabel('Alasan tindakan *').fill('Bukti telah dilengkapi'); await action.getByRole('button', { name: 'Ajukan penerimaan dana' }).click();
   await expect(page.locator('.chip').getByText('Diajukan', { exact: true })).toBeVisible();
   expect(requests).toHaveLength(2); expect(requests[0].headers['idempotency-key']).toBeTruthy(); expect(requests[1].headers['if-match']).toBe('1'); expect(requests[1].headers['idempotency-key']).toBeTruthy();
   const dimensions = await page.locator('.workspace').evaluate((element) => ({ document: element.scrollWidth, visible: element.clientWidth })); expect(dimensions.document).toBeLessThanOrEqual(dimensions.visible + 1);

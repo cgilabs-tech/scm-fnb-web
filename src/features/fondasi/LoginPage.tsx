@@ -45,11 +45,6 @@ export function LoginPage() {
         </div>
         <h1 id="login-hero-title">Operasi dimulai dari catatan yang tepat.</h1>
         <p>Penerimaan, produksi, distribusi, dan anggaran tersambung dalam satu sistem SCM.</p>
-        <div className="login-metrics" aria-label="Ringkasan sistem">
-          <span><b>7</b> peran tetap</span>
-          <span><b>6</b> indikator harian</span>
-          <span><b>1</b> dapur pilot</span>
-        </div>
       </div>
     </section>
     <section className="login-form-side" aria-label="Akses akun">

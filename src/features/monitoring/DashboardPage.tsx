@@ -3,7 +3,9 @@ import { startTransition, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiRequest } from '../../lib/api';
 import type { DashboardIndicator, DashboardResponse } from '../../lib/contract';
+import { roleLabel } from '../../lib/permissions';
 import { queryKeys } from '../../lib/query-client';
+import { useSession } from '../../lib/session';
 import { EmptyState, ErrorState } from '../../shared/AsyncState';
 import { DashboardSkeleton } from '../../shared/RouteLoading';
 import { StatusChip } from '../../shared/StatusChip';
@@ -68,12 +70,12 @@ export function DashboardPage() {
     <DashboardHeader date={today} data={query.data} refreshing={query.isFetching && Boolean(query.data)} />
     {query.isLoading ? <DashboardSkeleton /> : !query.data && query.error ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : query.data ? <div className="dashboard-content data-content-enter">
       {query.error && <div className="dashboard-refresh-warning" role="alert"><span>Data terbaru belum dapat dimuat. Data sebelumnya tetap ditampilkan.</span><button type="button" onClick={() => void query.refetch()}>Coba lagi</button></div>}
-      <KpiGrid indicators={query.data.indicators} />
       <div className="dashboard-main-grid">
         <ActionQueue actions={query.data.actionQueue} />
         <BudgetPanel days={query.data.budgetDays ?? []} />
       </div>
       <RiskGrid indicators={query.data.operationalIndicators} />
+      <KpiGrid indicators={query.data.indicators} />
     </div> : null}
   </div>;
 }
@@ -93,17 +95,19 @@ function useOperationalDate() {
 }
 
 function DashboardHeader({ date, data, refreshing }: { date: string; data?: DashboardResponse; refreshing: boolean }) {
+  const user = useSession((state) => state.user);
   const summary = dashboardSummary(data);
+  const firstName = user?.name.trim().split(/\s+/)[0];
   return <header className={`dashboard-command-hero status-${summary.tone}`}>
     <div className="dashboard-hero-pattern" aria-hidden="true" />
     <div className="dashboard-hero-main">
-      <div className="dashboard-hero-status"><span aria-hidden="true" /><strong>Pusat kendali dapur</strong><small>Data operasional hari ini</small></div>
-      <h1>Dashboard operasional</h1>
-      <p>Pantau kesiapan, keputusan, dan posisi pekerjaan dapur dalam satu pandangan.</p>
+      <div className="dashboard-hero-status"><span aria-hidden="true" /><strong>Pusat kendali dapur</strong><small>{user ? `Ruang kerja ${roleLabel(user.role)}` : 'Data operasional hari ini'}</small></div>
+      <h1>{firstName ? `Selamat datang, ${firstName}` : 'Prioritas operasional hari ini'}</h1>
+      <p>Lihat pekerjaan yang perlu ditangani terlebih dahulu, lalu pantau hambatan dan indikator pendukung.</p>
       <nav className="dashboard-hero-nav" aria-label="Bagian dashboard">
-        <a href="#dashboard-indicators-title">Indikator utama</a>
-        <a href="#dashboard-actions-title">Antrean tindakan</a>
-        <a href="#dashboard-risk-title">Posisi operasional</a>
+        <a href="#dashboard-actions-title">Mulai pekerjaan</a>
+        <a href="#dashboard-risk-title">Cek hambatan</a>
+        <a href="#dashboard-indicators-title">Lihat indikator</a>
       </nav>
     </div>
     <div className="dashboard-hero-brief" aria-label="Briefing operasional">
@@ -127,7 +131,7 @@ function DashboardHeader({ date, data, refreshing }: { date: string; data?: Dash
 
 function KpiGrid({ indicators }: { indicators: DashboardIndicator[] }) {
   if (!indicators.length) return <EmptyState title="Tidak ada indikator untuk peran ini" detail="Indikator dashboard mengikuti hak akses modul yang aktif." />;
-  return <section className="dashboard-kpi-section" aria-labelledby="dashboard-indicators-title"><header className="dashboard-section-heading"><div><span className="eyebrow">Sinyal utama</span><h2 id="dashboard-indicators-title">Indikator operasional</h2></div><p>Snapshot otomatis dari aktivitas dapur hari ini.</p></header><div className="dashboard-kpi-grid">{indicators.map((item, index) => <article className={`dashboard-kpi-card tone-${item.tone ?? 'neutral'}`} key={item.key}><div className="dashboard-card-top"><span className="dashboard-icon" aria-hidden="true"><DashboardIcon name={item.key} /></span><span className="dashboard-kpi-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>{item.value !== null && <StatusChip value={item.status} tone={item.tone} />}</div><span className="dashboard-kpi-label">{item.label}</span><strong>{formatIndicatorValue(item.value)}</strong><small>{indicatorNote(item)}</small><span className="dashboard-kpi-accent" aria-hidden="true" /></article>)}</div></section>;
+  return <section className="dashboard-kpi-section" aria-labelledby="dashboard-indicators-title"><header className="dashboard-section-heading"><div><span className="eyebrow">Ringkasan pendukung</span><h2 id="dashboard-indicators-title">Indikator operasional</h2></div><p>Gunakan indikator setelah pekerjaan prioritas dan hambatan ditinjau.</p></header><div className="dashboard-kpi-grid">{indicators.map((item, index) => <article className={`dashboard-kpi-card tone-${item.tone ?? 'neutral'}`} key={item.key}><div className="dashboard-card-top"><span className="dashboard-icon" aria-hidden="true"><DashboardIcon name={item.key} /></span><span className="dashboard-kpi-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>{item.value !== null && <StatusChip value={item.status} tone={item.tone} />}</div><span className="dashboard-kpi-label">{item.label}</span><strong>{formatIndicatorValue(item.value)}</strong><small>{indicatorNote(item)}</small><span className="dashboard-kpi-accent" aria-hidden="true" /></article>)}</div></section>;
 }
 
 function ActionQueue({ actions }: { actions: DashboardAction[] }) {
@@ -140,7 +144,12 @@ function ActionQueue({ actions }: { actions: DashboardAction[] }) {
   useEffect(() => {
     if (effectiveFilter !== activeFilter) setActiveFilter(effectiveFilter);
   }, [activeFilter, effectiveFilter]);
-  return <section className={`panel dashboard-action-panel${displayActions.length ? '' : ' is-empty'}`} aria-labelledby="dashboard-actions-title"><div className="panel-title dashboard-panel-title"><div><span className="eyebrow">Prioritas saya</span><h2 id="dashboard-actions-title">Antrean tindakan</h2><p>Mulai dari item teratas yang dapat Anda putuskan sesuai kewenangan.</p></div><StatusChip value={`${displayActions.length} item`} tone={displayActions.length ? 'warn' : 'ok'} /></div>{displayActions.length ? <><div className="dashboard-action-filters" aria-label="Filter antrean tindakan">{availableFilters.map((filter) => <button key={filter.key} type="button" aria-label={`${filter.label}, ${counts[filter.key]} item`} aria-pressed={effectiveFilter === filter.key} onClick={() => startTransition(() => setActiveFilter(filter.key))}>{filter.label}<span aria-hidden="true">{counts[filter.key]}</span></button>)}</div><p className="sr-only" aria-live="polite">{visibleActions.length} tindakan ditampilkan</p>{visibleActions.length ? <div className="dashboard-action-list">{visibleActions.map((item) => <ActionRow key={item.id} item={item} />)}</div> : <EmptyState title="Tidak ada tindakan pada kategori ini" detail="Pilih kategori lain untuk melihat antrean." />}</> : <EmptyState title="Tidak ada antrean" detail="Semua keputusan operasional sudah ditangani." />}</section>;
+  const [primaryAction, ...followingActions] = visibleActions;
+  return <section className={`panel dashboard-action-panel${displayActions.length ? '' : ' is-empty'}`} aria-labelledby="dashboard-actions-title"><div className="panel-title dashboard-panel-title"><div><span className="eyebrow">Pekerjaan saya</span><h2 id="dashboard-actions-title">Yang perlu ditangani</h2><p>Selesaikan item teratas, kemudian lanjutkan antrean sesuai kewenangan Anda.</p></div><StatusChip value={`${displayActions.length} item`} tone={displayActions.length ? 'warn' : 'ok'} /></div>{displayActions.length ? <><div className="dashboard-action-filters" aria-label="Filter antrean tindakan">{availableFilters.map((filter) => <button key={filter.key} type="button" aria-label={`${filter.label}, ${counts[filter.key]} item`} aria-pressed={effectiveFilter === filter.key} onClick={() => startTransition(() => setActiveFilter(filter.key))}>{filter.label}<span aria-hidden="true">{counts[filter.key]}</span></button>)}</div><p className="sr-only" aria-live="polite">{visibleActions.length} tindakan ditampilkan</p>{primaryAction ? <><PrimaryAction item={primaryAction} />{followingActions.length > 0 && <div className="dashboard-following-heading"><strong>Berikutnya</strong><span>{followingActions.length} pekerjaan setelah item utama</span></div>}<div className="dashboard-action-list">{followingActions.map((item) => <ActionRow key={item.id} item={item} />)}</div></> : <EmptyState title="Tidak ada tindakan pada kategori ini" detail="Pilih kategori lain untuk melihat antrean." />}</> : <EmptyState title="Tidak ada antrean" detail="Semua keputusan operasional sudah ditangani." />}</section>;
+}
+
+function PrimaryAction({ item }: { item: DashboardActionDisplay }) {
+  return <article className="dashboard-primary-action"><div className="dashboard-primary-mark"><span aria-hidden="true"><DashboardIcon name={item.jenis} /></span><small>Mulai dari sini</small></div><div className="dashboard-primary-copy"><span>{item.typeLabel}</span><strong>{item.summary}</strong><p>Item teratas sesuai urutan antrean operasional.</p><div className="dashboard-action-badges"><StatusChip value={item.status} />{item.warning && <StatusChip value={item.warning} tone="warn" />}</div></div><Link className="button primary dashboard-primary-link" to={item.route} aria-label={`${item.actionLabel}: ${item.summary}`}>{item.actionLabel}<ChevronRightIcon /></Link></article>;
 }
 
 function ActionRow({ item }: { item: DashboardActionDisplay }) {

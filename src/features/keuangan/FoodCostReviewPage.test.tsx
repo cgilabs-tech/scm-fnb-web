@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FoodCostProposal, FoodCostPublication } from '../../lib/contract';
 import { useSession } from '../../lib/session';
-import { FoodCostReviewPage } from './FoodCostReviewPage';
+import { FinalRabAmounts, FoodCostReviewPage } from './FoodCostReviewPage';
 
 const reviewId = '10000000-0000-4000-8000-000000000001';
 const proposal: FoodCostProposal = {
@@ -20,12 +20,19 @@ const publication: FoodCostPublication = {
   rabFinal: { status: 'DIBLOKIR_PEMBULATAN', exactTotalRupiah: '1000.000000', realRupiah: null, roundedRupiah: null, roundingDifferenceRupiah: null, roundingRuleId: null, roundingRuleVersion: null },
 };
 const pendingProposal: FoodCostProposal = { ...proposal, status: 'MENUNGGU_REVIEW', statusReview: 'MENUNGGU_REVIEW', reviewTerbaru: null };
-const weekly = { id: `${proposal.jadwalMenuId}:1`, jadwalMenuId: proposal.jadwalMenuId, jadwalMenuVersi: 1, namaJadwal: 'Jadwal Menu Pekan Pertama', tanggalMulai: proposal.tanggalLayanan, tanggalSelesai: '2099-08-07', jumlahHariLayanan: 5, jumlahUsulan: 5, jumlahMenungguReview: 5, jumlahPerluRevisi: 0, jumlahDisetujui: 0, statusKelengkapan: 'LENGKAP', statusReview: 'MENUNGGU_REVIEW', totalRabUsulanExactRupiah: '5250.000000', totalPaguRupiah: '5000.000000', selisihPaguExactRupiah: '-250.000000', statusPagu: 'MELEBIHI_PAGU', days: [0, 1, 2, 3, 4].map((offset) => ({ tanggalLayanan: `2099-08-0${offset + 3}`, proposalId: offset === 0 ? proposal.id : `20000000-0000-4000-8000-00000000000${offset + 1}`, statusProposal: 'DIAJUKAN_KE_FINANCE', statusReview: 'MENUNGGU_REVIEW', totalUsulanExactRupiah: '1050.000000', paguTotalRupiah: '1000.000000', selisihExactRupiah: '-50.000000', statusPagu: 'MELEBIHI_PAGU' })) };
+const weekly = { id: `${proposal.jadwalMenuId}:1`, jadwalMenuId: proposal.jadwalMenuId, jadwalMenuVersi: 1, namaJadwal: 'Jadwal Menu Pekan Pertama', tanggalMulai: proposal.tanggalLayanan, tanggalSelesai: '2099-08-07', jumlahHariLayanan: 5, jumlahUsulan: 5, jumlahMenungguReview: 5, jumlahSelesaiDiperiksa: 0, jumlahPerluRevisi: 0, jumlahDisetujui: 0, statusKelengkapan: 'LENGKAP', statusReview: 'MENUNGGU_REVIEW', dapatDisetujui: false, persetujuan: null, totalRabUsulanExactRupiah: '5250.000000', totalPaguRupiah: '5000.000000', selisihPaguExactRupiah: '-250.000000', statusPagu: 'MELEBIHI_PAGU', days: [0, 1, 2, 3, 4].map((offset) => ({ tanggalLayanan: `2099-08-0${offset + 3}`, proposalId: offset === 0 ? proposal.id : `20000000-0000-4000-8000-00000000000${offset + 1}`, statusProposal: 'DIAJUKAN_KE_FINANCE', statusReview: 'MENUNGGU_REVIEW', totalUsulanExactRupiah: '1050.000000', paguTotalRupiah: '1000.000000', selisihExactRupiah: '-50.000000', statusPagu: 'MELEBIHI_PAGU' })) };
 function response(body: unknown, status = 200) { return Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })); }
 function client() { return new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } }); }
 
 describe('FoodCostReviewPage publication', () => {
   afterEach(() => { vi.restoreAllMocks(); useSession.getState().clear(); });
+
+  it('menampilkan nominal asli dan total akhir dari server tanpa menghitung ulang', () => {
+    render(<FinalRabAmounts rab={{ ...publication.rabFinal, status: 'FINAL', roundingPoint: 'PER_TOTAL', exactTotalRupiah: '1050.052500', roundedRupiah: '1051' }} />);
+    expect(screen.getByText('Rp 1.050,0525')).toBeVisible();
+    expect(screen.getByText('Rp 1.051')).toBeVisible();
+    expect(screen.getByText('Total akhir')).toBeVisible();
+  });
 
   it('menampilkan publikasi pengadaan dan status RAB yang terblokir', async () => {
     useSession.getState().setSession('token', { id: 'pk', name: 'Finance', username: 'pk', role: 'PK', permissions: { foodCostReview: ['V', 'K'], rab: ['V', 'K'] } });
@@ -42,11 +49,11 @@ describe('FoodCostReviewPage publication', () => {
     render(<QueryClientProvider client={client()}><FoodCostReviewPage /></QueryClientProvider>);
 
     expect(await screen.findByText(/Kebutuhan pengadaan: Diterbitkan \(1 bahan\)/)).toBeVisible();
-    expect(screen.getByText('Bahan utama disetujui')).toBeVisible();
+    expect(screen.getByText('Bahan utama diperiksa')).toBeVisible();
     expect(screen.getByText('Biaya bumbu (5%)')).toBeVisible();
-    expect(screen.getByText('Total paket disetujui')).toBeVisible();
+    expect(screen.getByText('Total hasil pemeriksaan')).toBeVisible();
     expect(screen.getByText('Biaya menu usulan per porsi')).toBeVisible();
-    expect(screen.getByText('Biaya menu disetujui per porsi')).toBeVisible();
+    expect(screen.getByText('Biaya menu hasil pemeriksaan per porsi')).toBeVisible();
     expect(screen.getAllByText('Rp 105')).toHaveLength(2);
     expect(screen.getByText('Dalam batas anggaran')).toBeVisible();
     expect(screen.getByText(/Biaya bumbu tidak menjadi item PO/)).toBeVisible();
@@ -77,6 +84,35 @@ describe('FoodCostReviewPage publication', () => {
     fireEvent.change(decision, { target: { value: 'DISETUJUI_SESUAI_USULAN' } });
     expect(screen.getByText('1 dari 1 bahan diperiksa')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Simpan review Finance' })).toBeEnabled();
+  });
+
+  it('menyetujui seluruh periode hanya setelah semua tanggal selesai diperiksa', async () => {
+    useSession.getState().setSession('token', { id: 'pk', name: 'Finance', username: 'pk', role: 'PK', permissions: { foodCostReview: ['V', 'K'] } });
+    const reviewedProposal: FoodCostProposal = { ...proposal, status: 'SELESAI_DIPERIKSA', statusReview: 'SELESAI_DIPERIKSA',
+      reviewTerbaru: { ...proposal.reviewTerbaru!, status: 'SELESAI_DIPERIKSA' } };
+    const readyWeek = { ...weekly, jumlahMenungguReview: 0, jumlahSelesaiDiperiksa: 5, statusReview: 'SIAP_DISETUJUI', dapatDisetujui: true,
+      days: weekly.days.map((day) => ({ ...day, statusReview: 'SELESAI_DIPERIKSA' })) };
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const url = String(input);
+      if (url.includes(`/keuangan/review-food-cost/periode/${proposal.jadwalMenuId}/setujui`) && init?.method === 'POST') return response({ ...readyWeek, statusReview: 'DISETUJUI_FINANCE', dapatDisetujui: false });
+      if (url.includes('/keuangan/review-food-cost-mingguan?')) return response({ items: [readyWeek], total: 1, limit: 50, offset: 0 });
+      if (url.includes('/keuangan/review-food-cost?')) return response({ items: [reviewedProposal], total: 1, limit: 50, offset: 0 });
+      if (url.endsWith(`/keuangan/review-food-cost/${reviewedProposal.id}`)) return response(reviewedProposal);
+      if (url.includes('/keuangan/mapping-het?')) return response({ items: [], total: 0, limit: 50, offset: 0 });
+      if (url.includes('/keuangan/food-cost-publikasi?')) return response({ items: [], total: 0, limit: 50, offset: 0 });
+      throw new Error(`Request test tidak dikenali: ${init?.method ?? 'GET'} ${url}`);
+    });
+    render(<QueryClientProvider client={client()}><FoodCostReviewPage /></QueryClientProvider>);
+
+    const approve = await screen.findByRole('button', { name: 'Setujui 1 periode' });
+    expect(approve).toBeEnabled();
+    expect(await screen.findByText(/menunggu persetujuan satu periode/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Setujui 1 periode' }));
+    expect(screen.getByRole('dialog', { name: 'Konfirmasi persetujuan periode' })).toBeVisible();
+    expect(fetchMock.mock.calls.some(([url, init]) => String(url).includes('/setujui') && init?.method === 'POST')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Konfirmasi dan terbitkan' }));
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) => String(url).includes('/setujui') && init?.method === 'POST')).toBe(true));
+    expect(await screen.findByText(/diterbitkan secara atomik/)).toBeVisible();
   });
 
   it('menampilkan total RAB, pagu mingguan, dan pagu setiap hari', async () => {

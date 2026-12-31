@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSession } from '../../lib/session';
@@ -45,6 +45,94 @@ describe('RecordForm structured fields', () => {
   beforeEach(() => {
     apiRequest.mockReset();
     useSession.setState({ accessToken: 'token', user: { id: 'pg', name: 'PG', username: 'pg', role: 'PG' } });
+  });
+
+  it.each(['pengiriman', 'sisa-pangan'])('memilih penerima sesuai tanggal pada %s dan membuang pilihan lama saat tanggal berubah', async (key) => {
+    const config = screens.find((item) => item.key === key)!;
+    const user = userEvent.setup();
+    const recipient = { id: 'r1', kelompok: 'SMP Uji', lokasi: 'Blok A', waktuMakan: 'PAGI', terdaftar: 25, alokasiPorsi: [{ ukuranPorsi: 'KECIL', jumlahTerdaftar: 25 }] };
+    apiRequest.mockResolvedValue({ items: [recipient], total: 1 });
+    render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
+    const date = screen.getByLabelText(/Tanggal/);
+    expect(screen.getByRole('combobox')).toBeDisabled();
+    fireEvent.change(date, { target: { value: '2026-07-14' } });
+    await user.click(screen.getByRole('combobox'));
+    await user.click(await screen.findByRole('option', { name: /SMP Uji.*Blok A/ }));
+    if (key === 'pengiriman') {
+      expect(screen.getByText('25 penerima terdaftar')).toBeVisible();
+      await user.type(screen.getByLabelText(/Jumlah porsi/), '20');
+      expect(screen.queryByLabelText(/Alasan pengalihan/)).toBeNull();
+      await user.type(screen.getByLabelText(/Porsi dialihkan/), '2');
+      expect(screen.getByLabelText(/Alasan pengalihan/)).toBeRequired();
+      await user.type(screen.getByLabelText(/Alasan pengalihan/), 'Uji');
+      await user.clear(screen.getByLabelText(/Porsi dialihkan/));
+    } else {
+      for (const input of screen.getAllByRole('spinbutton')) await user.type(input, '0');
+    }
+    await user.click(screen.getByRole('button', { name: 'Simpan' }));
+    expect(apiRequest).toHaveBeenCalledWith(config.endpoint, expect.objectContaining({ penerimaId: 'r1', kelompok: 'SMP Uji', tanggal: '2026-07-14' }));
+    expect(apiRequest.mock.calls.find(([endpoint]) => endpoint === config.endpoint)?.[1]).not.toHaveProperty('alasanPengalihan');
+    fireEvent.change(date, { target: { value: '2026-07-15' } });
+    expect(screen.getByRole('combobox')).toHaveValue('');
+    expect(screen.getByText(/Tanggal berubah/)).toBeVisible();
+  });
+
+  it('menyalin batas gizi tanpa membawa sumber, profil, atau tanggal lama', () => {
+    const config = screens.find((item) => item.key === 'target-gizi')!;
+    render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} copySource={{ id: 'source', profilPorsiId: 'p1', profilPorsiNama: 'Kecil', berlakuDari: '2026-01-01', sumber: 'Lama', target: { proteinG: { min: '15', unit: 'G' } } }} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
+    expect(screen.getByLabelText('Protein minimum (g)')).toHaveValue(15);
+    expect(screen.getByLabelText(/Berlaku dari/)).toHaveValue('');
+    expect(screen.getByLabelText(/^Sumber/)).toHaveValue('');
+    expect(screen.queryByDisplayValue('p1')).toBeNull();
+  });
+
+  it('menyalin menu tanpa membawa tanggal layanan dan periode lama', () => {
+    const config = screens.find((item) => item.key === 'jadwal-menu')!;
+    render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} copySource={{ id: 'source', nama: 'Jadwal uji', tanggalMulai: '2026-01-01', items: [{ menuId: 'm1', tanggalLayanan: '2026-01-01' }] }} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
+    expect(screen.getByLabelText(/Tanggal mulai periode/)).toHaveValue('');
+    expect(screen.getByLabelText(/Tanggal layanan/)).toHaveValue('');
+    expect(screen.getByLabelText(/Nama jadwal/)).toHaveValue('');
+  });
+
+  it('menghubungkan ringkasan kolom wajib ke input dan mempertahankan angka yang sudah diisi', async () => {
+    const config = screens.find((item) => item.key === 'suhu')!;
+    const user = userEvent.setup();
+    render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
+    await user.type(screen.getByRole('spinbutton'), '3.5');
+    await user.click(screen.getByRole('button', { name: 'Simpan' }));
+    await user.click(screen.getByRole('button', { name: 'Tanggal: wajib diisi.' }));
+    expect(screen.getByLabelText(/Tanggal/)).toHaveFocus();
+    expect(screen.getByRole('spinbutton')).toHaveValue(3.5);
+    expect(apiRequest).not.toHaveBeenCalled();
+  });
+
+  it('mengirim dua sumber kebutuhan pada baris PO terpisah dan menampilkan sisa dari backend', async () => {
+    const config = screens.find((item) => item.key === 'po')!;
+    const user = userEvent.setup();
+    apiRequest.mockImplementation(async (endpoint: string) => ({ items: endpoint === '/pengadaan/kebutuhan' ? [
+      { id: 'need', bahanId: 'a', bahanNama: 'Beras', satuan: 'kg', kebutuhanPo: '10', jumlahDipesan: '6', jumlahDraf: '1', sisaKebutuhan: '4', satuanRingkasan: 'kg' },
+    ] : endpoint === '/pengadaan/kebutuhan-terpublikasi' ? [
+      { id: 'pub', bahanId: 'b', bahanNama: 'Gula', satuanDisetujui: 'kg', kebutuhanTotalGram: '1000', gramPerSatuan: '1000', satuanRingkasan: 'g', jumlahDipesan: '0', jumlahDraf: '0', sisaKebutuhan: '1000' },
+    ] : [{ id: 'vendor', nama: 'Pemasok uji' }], total: 1 }));
+    render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
+    fireEvent.change(screen.getByLabelText(/^Tanggal/), { target: { value: '2026-07-14' } });
+    await screen.findByRole('option', { name: 'Pemasok uji', hidden: true });
+    await user.selectOptions(screen.getByLabelText('Pemasok *'), 'vendor');
+    await user.click(screen.getByRole('combobox', { name: 'Kebutuhan bahan *' }));
+    await user.click(await screen.findByRole('option', { name: /Beras/ }));
+    expect(screen.getByText('Dipesan: 6 kg · Draf: 1 kg · Sisa: 4 kg')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: /Tambah item/ }));
+    await user.selectOptions(screen.getAllByLabelText('Sumber kebutuhan')[1], 'published');
+    await user.click(screen.getAllByRole('combobox', { name: 'Kebutuhan bahan *' })[1]);
+    await user.click(await screen.findByRole('option', { name: /Gula/ }));
+    const amounts = screen.getAllByLabelText(/Jumlah \(kg\)/);
+    const prices = screen.getAllByLabelText(/Harga satuan/);
+    for (const [i, amount] of amounts.entries()) { await user.type(amount, '1'); await user.type(prices[i], '1000'); }
+    await user.click(screen.getByRole('button', { name: 'Simpan' }));
+    expect(apiRequest).toHaveBeenCalledWith('/pengadaan/po', expect.objectContaining({ items: [
+      { kebutuhanId: 'need', bahanId: 'a', satuan: 'kg', quantity: '1', unitPriceRupiah: 1000 },
+      { kebutuhanPublikasiId: 'pub', bahanId: 'b', satuan: 'kg', quantity: '1', unitPriceRupiah: 1000 },
+    ] }));
   });
 
   it('tidak meminta kelompok porsi pada resep baru', () => {
@@ -312,7 +400,7 @@ describe('RecordForm structured fields', () => {
     const onSaved = vi.fn();
     render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={poScreen} onSaved={onSaved} onCancel={() => undefined} /></QueryClientProvider>);
     const user = userEvent.setup();
-    await screen.findByRole('option', { name: 'Beras', hidden: true });
+    await screen.findByRole('option', { name: /Beras.*11/, hidden: true });
     await user.selectOptions(screen.getByLabelText('Kebutuhan *'), 'need-1');
     expect(screen.getByLabelText(/Bahan/)).toHaveValue('bahan-1');
     expect(screen.getByLabelText(/Jumlah/)).toHaveValue(11);
@@ -371,14 +459,39 @@ describe('RecordForm structured fields', () => {
     expect(screen.getByLabelText('Profil porsi *')).toHaveValue('Porsi kecil');
     expect(screen.getByLabelText('Profil porsi *')).toHaveAttribute('readonly');
     expect(screen.queryByRole('combobox', { name: /Profil porsi/ })).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Nama target *')).toBeEnabled();
-    expect(screen.getByLabelText('Energi minimum')).toBeEnabled();
-    expect(screen.getByLabelText('Energi minimum')).toHaveValue(400);
-    expect(screen.getByLabelText('Energi maksimum')).toHaveValue(500);
+    expect(screen.queryByLabelText(/Nama target/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Batas Energi')).toHaveValue('both');
+    expect(screen.getByLabelText('Energi minimum (kkal)')).toHaveValue(400);
+    expect(screen.getByLabelText('Energi maksimum (kkal)')).toHaveValue(500);
     expect(screen.getByLabelText('Protein minimum (g)')).toHaveValue(10);
     await userEvent.click(screen.getByRole('button', { name: 'Simpan' }));
     await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/master/target-gizi/target-1/versi', expect.objectContaining({
       target: { energiKkal: { min: '400', max: '500', unit: 'KKAL' }, proteinG: { min: '10', unit: 'G' } },
+    })));
+  });
+
+  it('memilih batas per komponen, menambah zat gizi lain, dan tidak mengirim batas tersembunyi', async () => {
+    const config = screens.find((item) => item.key === 'target-gizi')!;
+    const user = userEvent.setup();
+    render(<QueryClientProvider client={new QueryClient()}><RecordForm screen={config} record={{ id: 'target-2', version: 1, profilPorsiId: 'small', profilPorsiNama: 'Porsi kecil', berlakuDari: '2099-01-01', sumber: 'Pedoman uji', referensiSumber: 'Dokumen uji', target: { energiKkal: { min: '10', max: '20', unit: 'KJ' }, vitaminCMg: { max: '2', unit: 'G' } } }} onSaved={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
+    expect(screen.getAllByLabelText(/^Batas /)).toHaveLength(6);
+    expect(screen.getByLabelText('Vitamin C maksimum (g)')).toHaveValue(2);
+    await user.selectOptions(screen.getByLabelText('Batas Energi'), 'max');
+    expect(screen.queryByLabelText('Energi minimum (kJ)')).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Satuan Energi'), 'KKAL');
+    await user.click(screen.getByRole('button', { name: 'Pertahankan satuan' }));
+    expect(screen.getByLabelText('Energi maksimum (kJ)')).toHaveValue(20);
+    await user.selectOptions(screen.getByLabelText('Satuan Vitamin C'), 'MG');
+    await user.click(screen.getByRole('button', { name: 'Ubah satuan' }));
+    expect(screen.getByLabelText('Vitamin C maksimum (mg)')).toHaveValue(null);
+    await user.type(screen.getByLabelText('Vitamin C maksimum (mg)'), '2000');
+    await user.click(screen.getByRole('button', { name: /Tambah komponen gizi/ }));
+    await user.selectOptions(screen.getByLabelText('Komponen gizi tambahan'), 'natriumMg');
+    await user.selectOptions(screen.getByLabelText('Batas Natrium'), 'max');
+    await user.type(screen.getByLabelText('Natrium maksimum (mg)'), '0');
+    await user.click(screen.getByRole('button', { name: 'Simpan' }));
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/master/target-gizi/target-2/versi', expect.objectContaining({
+      target: { energiKkal: { max: '20', unit: 'KJ' }, vitaminCMg: { max: '2000', unit: 'MG' }, natriumMg: { max: '0', unit: 'MG' } },
     })));
   });
 

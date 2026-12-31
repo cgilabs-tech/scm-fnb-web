@@ -13,23 +13,34 @@ import { Link } from 'react-router-dom';
 export type MonitoringCenterMode = 'readiness' | 'notifications' | 'quality' | 'stock' | 'closing' | 'reports' | 'suppliers';
 type IssueItem = { key: string; label: string; status: string; detail?: string; value?: string | number; route?: string };
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
-const weekAgo = () => { const value = new Date(); value.setDate(value.getDate() - 6); return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(value); };
+function shiftDay(day: string, days: number) {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
 
 const metadata: Record<MonitoringCenterMode, { eyebrow: string; title: string; description: string }> = {
   readiness: { eyebrow: 'Kendali harian', title: 'Kesiapan operasional', description: 'Periksa seluruh prasyarat layanan dan buka masalah langsung pada daftar terfilter.' },
   notifications: { eyebrow: 'Pusat tugas', title: 'Notifikasi', description: 'Tugas dan kondisi operasional yang relevan dengan hak akses aktif Anda.' },
   quality: { eyebrow: 'Kualitas data', title: 'Pusat kualitas data', description: 'Temukan data tidak lengkap atau tidak konsisten sebelum memengaruhi laporan.' },
   stock: { eyebrow: 'Kendali gudang', title: 'Stok, FEFO & rekonsiliasi', description: 'Pantau stok minimum, kedaluwarsa, urutan FEFO, dan selisih saldo kartu stok.' },
-  closing: { eyebrow: 'Rekonsiliasi', title: 'Penutupan hari', description: 'Tutup hari setelah pemeriksaan wajib selesai; pembukaan kembali harus diperiksa oleh pengguna yang berbeda.' },
+  closing: { eyebrow: 'Rekonsiliasi', title: 'Penutupan hari', description: 'Tutup hari setelah pemeriksaan wajib selesai. Pembukaan kembali memerlukan pemeriksaan sesuai izin akun.' },
   reports: { eyebrow: 'Evaluasi pilot', title: 'Laporan operasional', description: 'Ringkasan harian dan tren mingguan dihitung otomatis dari data operasional.' },
   suppliers: { eyebrow: 'Kinerja mitra', title: 'Evaluasi pemasok', description: 'Pantau nilai PO, jumlah klaim, penyelesaian, dan klaim lewat tenggat.' },
 };
 
 export function MonitoringCenterPage({ mode }: { mode: MonitoringCenterMode }) {
   const [date, setDate] = useState(today());
-  const [from, setFrom] = useState(weekAgo());
+  const [from, setFrom] = useState(() => shiftDay(today(), -6));
   const [to, setTo] = useState(today());
   const info = metadata[mode];
+  const validRange = Boolean(from && to && from <= to);
+  function selectWeek(previous: boolean) {
+    const now = today();
+    const monday = shiftDay(now, -((new Date(`${now}T00:00:00Z`).getUTCDay() + 6) % 7));
+    setFrom(previous ? shiftDay(monday, -7) : monday);
+    setTo(previous ? shiftDay(monday, -1) : now);
+  }
   return <div className="page-stack monitoring-center">
     <div className="page-heading"><div><span className="eyebrow">{info.eyebrow}</span><h1>{info.title}</h1><p>{info.description}</p></div><div className="period-controls">{['reports', 'suppliers'].includes(mode) ? <><label><span>Dari</span><input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label><label><span>Sampai</span><input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label></> : <label><span>Tanggal operasional</span><input type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label>}</div></div>
     {mode === 'readiness' && <Readiness date={date} />}
@@ -37,8 +48,14 @@ export function MonitoringCenterPage({ mode }: { mode: MonitoringCenterMode }) {
     {mode === 'quality' && <DataQuality date={date} />}
     {mode === 'stock' && <StockControl date={date} />}
     {mode === 'closing' && <DayClosing date={date} />}
-    {mode === 'reports' && <Reports date={date} from={from} to={to} />}
-    {mode === 'suppliers' && <SupplierScorecard from={from} to={to} />}
+    {mode === 'reports' && <div className="report-period-actions">
+      <button className="button" onClick={() => selectWeek(false)}>Minggu ini</button>
+      <button className="button" onClick={() => selectWeek(true)}>Minggu lalu</button>
+      <button className="button" onClick={() => { setFrom(shiftDay(today(), -6)); setTo(today()); }}>7 hari terakhir</button>
+    </div>}
+    {['reports', 'suppliers'].includes(mode) && !validRange && <p role="alert">Pilih kedua tanggal. Tanggal Dari tidak boleh setelah Sampai.</p>}
+    {mode === 'reports' && validRange && <Reports date={to} from={from} to={to} />}
+    {mode === 'suppliers' && validRange && <SupplierScorecard from={from} to={to} />}
   </div>;
 }
 
@@ -96,6 +113,52 @@ function DayClosing({ date }: { date: string }) {
   return <div className="closing-grid"><section className="panel closing-card"><div className="panel-title"><div><span className="eyebrow">Status</span><h2>{enumLabel(data.hari.status)}</h2></div><StatusChip value={data.status} /></div><p>{data.jumlahMasalah ? 'Selesaikan kondisi pemblokir sebelum menutup hari.' : 'Daftar pemeriksaan yang terlihat sudah lengkap.'}</p>{canClose ? <><label className="field"><span>Alasan / catatan penutupan</span><textarea value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Jelaskan dasar keputusan" /></label><div className="dialog-actions">{data.hari.status === 'DITUTUP' ? <button className="button danger" disabled={!reason.trim() || mutation.isPending} onClick={() => mutation.mutate('tutup-hari/buka-kembali')}>Buka kembali</button> : <button className="button primary" disabled={!reason.trim() || mutation.isPending || data.status === 'TERBLOKIR'} onClick={() => mutation.mutate('tutup-hari')}>Tutup hari</button>}</div></> : <aside className="context-note"><strong>Hanya baca</strong><span>Hak konfigurasi diperlukan untuk mengubah status hari.</span></aside>}{feedback && <div className="inline-feedback" role="status">{feedback}</div>}</section><section className="panel"><div className="panel-title"><div><span className="eyebrow">Daftar pemeriksaan</span><h2>Kondisi sebelum penutupan</h2></div></div><IssueList items={data.checks} empty="Semua pemeriksaan lengkap." /></section></div>;
 }
 
+function WeeklyFinance({ report }: { report: WeeklyReportResponse }) {
+  const cash = new Map(report.keuangan?.map(item => [item.awalMinggu, item]));
+  const budgets = new Map(report.anggaran?.map(item => [item.awalMinggu, item]));
+  const weeks = [...new Set([...cash.keys(), ...budgets.keys()])].sort();
+  if (!report.keuangan && !report.aksesAnggaran) return null;
+  return <section className="panel weekly-finance" aria-label="Keuangan mingguan">
+    <div className="panel-title"><div><span className="eyebrow">{formatDate(report.dari)} – {formatDate(report.sampai)}</span><h2>Keuangan mingguan</h2></div></div>
+    <p>Per minggu Senin–Minggu, hanya untuk tanggal yang dipilih. Pembalikan dihitung pada tanggal pembalikan.</p>
+    {weeks.length === 0 && <EmptyState title="Belum ada data keuangan pada rentang ini" />}
+    {weeks.map(week => {
+      const start = week < report.dari ? report.dari : week;
+      const sunday = shiftDay(week, 6);
+      const end = sunday > report.sampai ? report.sampai : sunday;
+      const flow = cash.get(week), budget = budgets.get(week);
+      return <article key={week}>
+        <h3>{formatDate(start)} – {formatDate(end)}</h3>
+        {report.keuangan && (flow ? <>
+          <p>{flow.total} mutasi buku besar{flow.jumlahRiwayatLama ? ` · ${flow.jumlahRiwayatLama} transaksi lama tidak dihitung` : ''}</p>
+          <dl>
+            <div><dt>Penerimaan kas</dt><dd>{formatMoney(flow.penerimaanRupiah)}</dd><small>Termasuk pembalikan belanja {formatMoney(flow.pembalikanMasukRupiah)}</small></div>
+            <div><dt>Pengeluaran kas</dt><dd>{formatMoney(flow.pengeluaranRupiah)}</dd><small>Termasuk pembalikan top-up {formatMoney(flow.pembalikanKeluarRupiah)}</small></div>
+            {Boolean(flow.tarikTunaiRupiah) && <div><dt>Tarik tunai ke kas kecil</dt><dd>{formatMoney(flow.tarikTunaiRupiah)}</dd><small>Perpindahan internal, bukan belanja</small></div>}
+            <div><dt>Belanja neto minggu ini</dt><dd>{formatMoney(flow.nilaiRupiah)}</dd></div>
+            <div><dt>Perubahan saldo minggu ini</dt><dd>{formatMoney(flow.perubahanSaldoRupiah)}</dd></div>
+          </dl>
+        </> : <p>Belum ada mutasi buku besar.</p>)}
+        {report.aksesAnggaran && <div className="weekly-budget">
+          <h4>RAB dan belanja bahan baku</h4>
+          {budget ? <>
+            <p>{budget.jumlahRabFinal} dari {budget.jumlahPublikasi} publikasi memiliki RAB final.</p>
+            <dl>
+              <div><dt>Belanja bahan baku neto</dt><dd>{formatMoney(budget.realisasiRupiah)}</dd></div>
+              {budget.status === 'FINAL' && <>
+                <div><dt>Anggaran RAB final</dt><dd>{formatMoney(budget.anggaranRupiah)}</dd></div>
+                <div><dt>Sisa anggaran</dt><dd>{formatMoney(budget.sisaRupiah)}</dd></div>
+              </>}
+            </dl>
+            {budget.status === 'DIBLOKIR_PEMBULATAN' && <p>RAB final belum lengkap. Anggaran dan sisa belum tersedia sampai pembulatan disahkan.</p>}
+            {budget.status === 'BELUM_DIPUBLIKASIKAN' && <p>Belum ada publikasi RAB untuk rentang ini.</p>}
+          </> : <p>Belum ada publikasi RAB atau belanja bahan baku.</p>}
+        </div>}
+      </article>;
+    })}
+  </section>;
+}
+
 function Reports({ date, from, to }: { date: string; from: string; to: string }) {
   const daily = useQuery({ queryKey: queryKeys.dailyReport(date), queryFn: ({ signal }) => apiRequest<DailyReportResponse>(`/monitoring/laporan-harian?tanggal=${date}`, { signal }) });
   const weekly = useQuery({ queryKey: queryKeys.weeklyReport(from, to), queryFn: ({ signal }) => apiRequest<WeeklyReportResponse>(`/monitoring/laporan-mingguan?dari=${from}&sampai=${to}`, { signal }) });
@@ -107,9 +170,23 @@ function Reports({ date, from, to }: { date: string; from: string; to: string })
     ['Suhu normal', String(daily.data!.suhu.normal ?? 0), `dari ${String(daily.data!.suhu.total ?? 0)}`],
     ['Porsi terkirim', String(daily.data!.distribusi.jumlahPorsi ?? 0), `${String(daily.data!.distribusi.total ?? 0)} pengiriman`],
     ['Sisa pangan', String(daily.data!.sisaPangan.beratKg ?? 0), 'kg'],
-    ['Realisasi', formatMoney(daily.data!.keuangan.nilaiRupiah), 'Transaksi tercatat'],
   ];
-  return <><section className="report-card-grid">{cards.map(([label, value, detail]) => <article className="panel report-card" key={label}><span>{label}</span><strong>{value}</strong><small>{detail}</small></article>)}</section><section className="panel"><div className="panel-title"><div><span className="eyebrow">Tren periode</span><h2>Pengiriman per hari</h2></div></div>{!weekly.data!.harian.length ? <EmptyState detail="Belum ada distribusi pada periode ini." /> : <div className="report-bars">{weekly.data!.harian.map((item) => <div key={item.tanggal}><span>{formatDate(item.tanggal)}</span><i style={{ width: `${Math.min(100, item.jumlahPorsi / Math.max(1, ...weekly.data!.harian.map((entry) => entry.jumlahPorsi)) * 100)}%` }} /><strong>{item.jumlahPorsi} porsi</strong></div>)}</div>}</section></>;
+  const finance = daily.data!.keuangan;
+  if (finance.total !== undefined && finance.perubahanSaldoRupiah !== undefined) {
+    cards.push(
+      ['Penerimaan kas', formatMoney(finance.penerimaanRupiah), `Termasuk pembalikan belanja ${formatMoney(finance.pembalikanMasukRupiah)}`],
+      ['Pengeluaran kas', formatMoney(finance.pengeluaranRupiah), `Termasuk pembalikan top-up ${formatMoney(finance.pembalikanKeluarRupiah)}`],
+      ...(finance.tarikTunaiRupiah ? [['Tarik tunai ke kas kecil', formatMoney(finance.tarikTunaiRupiah), 'Perpindahan internal, bukan belanja'] as [string, string, string]] : []),
+      ['Belanja neto', formatMoney(finance.nilaiRupiah), 'Tanpa top-up dan setelah pembalikan belanja'],
+      ['Perubahan saldo', formatMoney(finance.perubahanSaldoRupiah), `${finance.total} mutasi buku besar${finance.jumlahRiwayatLama ? ` · ${finance.jumlahRiwayatLama} transaksi lama tidak dihitung` : ''}`],
+    );
+  }
+  return <>
+    <WeeklyFinance report={weekly.data!} />
+    <h2>Ringkasan harian · {formatDate(daily.data!.tanggal)}</h2>
+    <section className="report-card-grid">{cards.map(([label, value, detail]) => <article className="panel report-card" key={label}><span>{label}</span><strong>{value}</strong><small>{detail}</small></article>)}</section>
+    <section className="panel"><div className="panel-title"><div><span className="eyebrow">Tren periode</span><h2>Pengiriman per hari</h2></div></div>{!weekly.data!.harian.length ? <EmptyState detail="Belum ada distribusi pada periode ini." /> : <div className="report-bars">{weekly.data!.harian.map((item) => <div key={item.tanggal}><span>{formatDate(item.tanggal)}</span><i style={{ width: `${Math.min(100, item.jumlahPorsi / Math.max(1, ...weekly.data!.harian.map((entry) => entry.jumlahPorsi)) * 100)}%` }} /><strong>{item.jumlahPorsi} porsi</strong></div>)}</div>}</section>
+  </>;
 }
 
 function SupplierScorecard({ from, to }: { from: string; to: string }) {

@@ -7,13 +7,8 @@ import type {
   MenuNutritionValue,
 } from '../lib/contract';
 
-export const primaryNutrients = [
-  ['energiKkal', 'Energi', 'kkal'],
-  ['proteinG', 'Protein', 'g'],
-  ['lemakG', 'Lemak', 'g'],
-  ['karbohidratG', 'Karbohidrat', 'g'],
-  ['seratG', 'Serat', 'g'],
-] as const;
+import { primaryNutrients } from './nutritionComponents';
+export { primaryNutrients } from './nutritionComponents';
 
 export function decimalValue(value: string): string {
   const [whole, fraction = ''] = value.split('.');

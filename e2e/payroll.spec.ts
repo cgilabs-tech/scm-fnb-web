@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { chooseOption } from './choose-option';
 
 const batchId = '10000000-0000-4000-8000-000000000001';
 const employeeId = '20000000-0000-4000-8000-000000000001';
@@ -140,7 +141,7 @@ test('maker membuat dan mengajukan payroll authoritative tanpa overflow desktop/
   await page.getByRole('button', { name: 'Buat draf penggajian' }).click(); const form = page.getByRole('dialog', { name: 'Draf penggajian baru' });
   await expect(form.getByText('Memuat pegawai penggajian')).toBeHidden();
   await form.getByLabel('Periode mulai *').fill('2026-10-01'); await form.getByLabel('Periode selesai *').fill(today); await form.getByLabel('Nama daftar penggajian *').fill('Payroll Oktober Browser'); await form.getByLabel('Alasan / referensi *').fill('Payroll browser sintetis');
-  await form.getByLabel('Pegawai *').selectOption(employeeId); await form.getByLabel('Gaji harian (Rp) *').fill('100000'); await form.getByLabel('Sumber absensi *').selectOption('MANUAL'); await form.getByLabel('Jumlah hadir *').fill('20'); await form.getByLabel('Tunjangan PJ (Rp) *').fill('200000'); await form.getByLabel('Penugasan PJ efektif *').selectOption(assignmentId);
+  await chooseOption(form, 'Pegawai *', /Pegawai Browser Sintetis/); await form.getByLabel('Gaji harian (Rp) *').fill('100000'); await chooseOption(form, 'Sumber absensi *', /Manual \/ impor lama/); await form.getByLabel('Jumlah hadir *').fill('20'); await form.getByLabel('Tunjangan PJ (Rp) *').fill('200000'); await chooseOption(form, 'Penugasan PJ efektif *', /2026-10-01/);
   await form.getByLabel('Potongan PPh 21 (Rp)').fill('100000'); await form.getByLabel('BPJS Kesehatan pekerja (Rp)').fill('50000'); await form.getByLabel('BPJS Ketenagakerjaan pekerja (Rp)').fill('25000');
   await expect(form.getByText(/jumlah bruto, potongan, dan neto tetap dihitung otomatis/)).toBeVisible(); await expect(form.getByText('Rp2.025.000')).toHaveCount(0);
   const modalDimensions = await form.evaluate((element) => ({ document: element.scrollWidth, visible: element.clientWidth })); expect(modalDimensions.document).toBeLessThanOrEqual(modalDimensions.visible + 1);

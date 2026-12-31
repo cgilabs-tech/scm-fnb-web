@@ -1,13 +1,20 @@
-import { useQuery } from '@tanstack/react-query';
+import { primaryNutrients, additionalNutrients } from '../../shared/nutritionComponents';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { InvoiceDetailItems } from '../keuangan/InvoiceItems';
 import { useState } from 'react';
+import { LocationIncentive } from '../keuangan/LocationIncentive';
+import { Link } from 'react-router-dom';
+import { can, canViewSalary } from '../../lib/permissions';
+import { useSession } from '../../lib/session';
 import type { DomainRecord, MenuNutrition, MenuNutritionValue } from '../../lib/contract';
 import { errorMessage, resourceApi } from '../../lib/api';
 import { screens, type ScreenConfig } from './registry';
 import { StatusChip } from '../../shared/StatusChip';
 import { enumLabel, formatDate, formatMoney, formatTimestamp, humanize } from '../../shared/format';
+import { mixedUnits } from './RecordViews';
 import { displayKey, displayValue, isDomainRecord, isTechnicalIdField, visibleEntries } from './reference-display';
 import { Drawer } from '../../shared/ui/Drawer';
-import { MenuNutritionSheet } from '../../shared/MenuNutritionSheet';
+import { MenuNutritionSheet, decimalValue } from '../../shared/MenuNutritionSheet';
 
 function label(key: string) {
   const known: Record<string, string> = {
@@ -27,6 +34,7 @@ function label(key: string) {
     arah: 'Arah perubahan stok', saldoSebelum: 'Saldo sebelum', saldoSesudah: 'Saldo sesudah',
     referensiJenis: 'Jenis sumber', referensiKeterangan: 'Keterangan sumber', sumberTransaksi: 'Sumber transaksi',
     nomorPo: 'Nomor PO', poNomor: 'Nomor PO', batchCode: 'Kode batch', kodeBatch: 'Kode batch',
+    storageLocation: 'Lokasi penyimpanan', pasarNama: 'Pasar / toko', notaStatus: 'Nota', totalRupiah: 'Total',
     statusPoSetelahPenerimaan: 'Status penerimaan PO', statusQc: 'Status pemeriksaan mutu',
     qcPassedQuantity: 'Total lolos pemeriksaan', qcRejectedQuantity: 'Total ditolak pemeriksaan',
     logSuhuReferensi: 'Catatan suhu sumber', receiptReferensi: 'Penerimaan sumber', invoiceReferensi: 'Tagihan sumber',
@@ -38,8 +46,9 @@ function label(key: string) {
 }
 
 function Primitive({ field, value }: { field?: string; value: unknown }) {
+  if (field === 'berlakuDari') return <span>{longDate(value)}</span>;
   if (field && /Rupiah$/.test(field)) return <span>{formatMoney(value)}</span>;
-  if (field && /^(tanggal|tenggat)|(?:Date|Tanggal)$/.test(field)) return <span>{formatDate(value)}</span>;
+  if (field && /^(tanggal|tenggat|jatuhTempo)|(?:Date|Tanggal)$/.test(field)) return <span>{formatDate(value)}</span>;
   if (field && /(Pada|waktu)$/.test(field)) return <span>{formatTimestamp(value)}</span>;
   if (field && /status/i.test(field)) return <StatusChip value={String(value)} />;
   if (field && /(?:Keterangan|alasan|deskripsi|catatan)$/i.test(field)) return <span>{String(value)}</span>;
@@ -74,12 +83,12 @@ function longDate(value: unknown): string {
   return new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(year, month - 1, day));
 }
 
-function ScheduleMenuList({ value }: { value: unknown }) {
+export function ScheduleMenuList({ value }: { value: unknown }) {
   if (!Array.isArray(value) || !value.length) return <span className="empty-value">Belum ada menu terjadwal</span>;
   return <ol className="compact-detail-list schedule-menu-list">{value.map((entry, index) => {
     const item = recordValue(entry);
     const menuName = item.menuNama ?? item.namaMenu ?? 'Nama menu belum tersedia';
-    return <li key={String(item.menuId ?? `${String(item.tanggalLayanan ?? '')}-${index}`)}>
+    return <li key={`${String(item.tanggalLayanan ?? '')}-${index}`}>
       <time dateTime={typeof item.tanggalLayanan === 'string' ? item.tanggalLayanan : undefined}>{longDate(item.tanggalLayanan)}</time>
       <div><strong>{String(menuName)}</strong><small>Menu layanan</small></div>
       {item.menuVersi != null && <span className="detail-version">Versi {String(item.menuVersi)}</span>}
@@ -150,12 +159,35 @@ function FlatRecordTable({ value, screenKey }: { value: unknown[]; screenKey?: s
   })}</tbody></table></div>;
 }
 
+export function NutritionLimits({ value }: { value: unknown }) {
+  const target = value as Record<string, { min?: string; max?: string; unit: string }>;
+  const rows = [...primaryNutrients, ...additionalNutrients].filter(([key]) => target?.[key]);
+  if (!rows.length) return <span>Belum ada batas yang ditetapkan.</span>;
+  return <table className="nutrition-limits"><thead><tr><th>Komponen</th><th>Minimum</th><th>Maksimum</th><th>Satuan</th></tr></thead>
+    <tbody>{rows.map(([key, name]) => {
+      const { min, max, unit } = target[key];
+      return <tr key={key}><th scope="row">{name}</th><td>{min != null ? decimalValue(String(min)) : '—'}</td><td>{max != null ? decimalValue(String(max)) : '—'}</td><td>{unit === 'KJ' ? 'kJ' : unit?.toLowerCase()}</td></tr>;
+    })}</tbody></table>;
+}
+
 function Value({ value, field, screenKey, onOpenRecipe }: { value: unknown; field?: string; screenKey?: string; onOpenRecipe?: (recipe: DomainRecord) => void }) {
+  if (screenKey === 'target-gizi' && field === 'target') return <NutritionLimits value={value} />;
   if (value == null || value === '') return <span className="empty-value">Belum ada data</span>;
   if (field === 'hidangan') return <RecipeList value={value} onOpenRecipe={onOpenRecipe} />;
   if (['menu', 'resep'].includes(screenKey ?? '') && (field === 'ingredients' || field === 'bahan')) return <IngredientTable value={value} />;
   if (screenKey === 'jadwal-menu' && field === 'items') return <ScheduleMenuList value={value} />;
   if (screenKey === 'penerimaan' && field === 'items') return <ReceiptItemList value={value} />;
+  if (screenKey === 'po' && field === 'items' && Array.isArray(value)) return <ul className="compact-detail-list">{value.map((entry, index) => {
+    const item = recordValue(entry);
+    return <li key={String(item.id ?? index)}><strong>{String(item.bahanNama ?? 'Bahan belum tersedia')}</strong><span>{quantity(item.quantity, item.satuan)} · {formatMoney(item.unitPriceRupiah)} per {String(item.satuan ?? 'satuan')}</span></li>;
+  })}</ul>;
+  if (screenKey === 'langsung' && field === 'items' && Array.isArray(value)) return <ul className="compact-detail-list">{value.map((entry, index) => {
+    const item = recordValue(entry);
+    return <li key={index}><strong>{String(item.bahanNama ?? 'Bahan belum tersedia')}</strong>
+      <span>{quantity(item.quantity, item.satuan)} × {formatMoney(item.unitPriceRupiah)}</span>
+      <small>Batch {String(item.batchCode ?? '—')} · {item.expiryDate ? `Kedaluwarsa ${formatDate(item.expiryDate)}` : 'Tanpa tanggal kedaluwarsa'}</small>
+    </li>;
+  })}</ul>;
   if (Array.isArray(value)) {
     if (!value.length) return <span className="empty-value">Belum ada data</span>;
     const table = <FlatRecordTable value={value} screenKey={screenKey} />;
@@ -167,6 +199,8 @@ function Value({ value, field, screenKey, onOpenRecipe }: { value: unknown; fiel
 }
 
 function detailLabel(screenKey: string, field: string): string {
+  if (screenKey === 'target-gizi' && field === 'target') return 'Batas kebutuhan zat gizi';
+  if (screenKey === 'target-gizi' && field === 'referensiSumber') return 'Referensi sumber';
   if (screenKey === 'jadwal-menu' && field === 'items') return 'Menu per tanggal layanan';
   if (screenKey === 'penerimaan' && field === 'items') return 'Item yang diterima';
   return label(field);
@@ -185,30 +219,15 @@ function Fields({ item, fields, screenKey, onOpenRecipe }: { item: DomainRecord;
 
 function summaryEntries(item: DomainRecord, screenKey: string): Array<[string, unknown]> {
   const entries = visibleEntries(item).filter(([key]) => key !== 'status' && key !== 'version');
-  if (screenKey !== 'penerimaan') return entries;
-  const order = ['tanggal', 'nomorPo', 'pemasokNama', 'statusPoSetelahPenerimaan', 'statusQc', 'qcPassedQuantity', 'qcRejectedQuantity', 'items'];
+  if (screenKey === 'target-gizi') return entries.filter(([key]) => !['nama', 'profilPorsiNama', 'profilPorsiKode', 'profilPorsiVersi'].includes(key));
+  if (screenKey !== 'penerimaan' && screenKey !== 'po') return entries;
+  const order = screenKey === 'po'
+    ? ['pemasokNama', 'tanggal', 'jatuhTempo', 'totalRupiah', 'statusPenerimaan', 'statusPembayaran', 'items', 'dibuatOlehNama', 'disetujuiOlehNama', 'closedByNama', 'closedAt']
+    : ['pemasokNama', 'tanggal', 'statusPoSetelahPenerimaan', 'statusQc', 'qcPassedQuantity', 'qcRejectedQuantity', 'items'];
+  const mixed = mixedUnits(item);
   const byKey = new Map(entries);
-  return order.flatMap((key): Array<[string, unknown]> => byKey.has(key) ? [[key, byKey.get(key)]] : []);
+  return order.flatMap((key): Array<[string, unknown]> => byKey.has(key) && !(mixed && ['qcPassedQuantity', 'qcRejectedQuantity'].includes(key)) ? [[key, byKey.get(key)]] : []);
 }
-
-const additionalNutrients = [
-  ['airG', 'Air'],
-  ['abuG', 'Abu'],
-  ['kalsiumMg', 'Kalsium'],
-  ['fosforMg', 'Fosfor'],
-  ['besiMg', 'Besi'],
-  ['natriumMg', 'Natrium'],
-  ['kaliumMg', 'Kalium'],
-  ['tembagaMg', 'Tembaga'],
-  ['sengMg', 'Seng'],
-  ['retinolMcg', 'Retinol'],
-  ['betaKarotenMcg', 'Beta karoten'],
-  ['karotenTotalMcg', 'Karoten total'],
-  ['thiaminMg', 'Tiamin'],
-  ['riboflavinMg', 'Riboflavin'],
-  ['niasinMg', 'Niasin'],
-  ['vitaminCMg', 'Vitamin C'],
-] as const;
 
 function nutritionValue(value: MenuNutritionValue | undefined): string {
   if (!value?.complete || value.value == null) return '-';
@@ -237,6 +256,44 @@ function MenuNutritionSection({ nutrition, loading, error, menuName }: { nutriti
   </section>;
 }
 
+function PoNextSteps({ progress, poId }: { progress: DomainRecord; poId: string }) {
+  const permissions = useSession((state) => state.user?.permissions);
+  const visible = can('receipt', 'view', permissions);
+  const input = visible && can('receipt', 'input', permissions);
+  const verify = visible && can('receipt', 'verify', permissions);
+  const needsInput = progress.dapatTerima === true || (Array.isArray(progress.klaimTerbuka) && progress.klaimTerbuka.length > 0);
+  const needsVerify = Array.isArray(progress.penerimaanMenungguQc) && progress.penerimaanMenungguQc.length > 0;
+  const unit = String(progress.satuan ?? '');
+  const value = (key: string) => progress[key] == null ? 'Belum tersedia' : `${progress[key]} ${unit}`;
+  return <div className="po-next-steps">
+    <dl>{[['qcPassedQuantity','Lolos QC'],['remainingQuantity','Belum diterima'],['qcPendingQuantity','Menunggu QC'],['qcRejectedQuantity','Pernah ditolak'],['perluDiganti','Masih perlu diganti']].map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{value(key)}</dd></div>)}</dl>
+    {visible && needsInput && !input && <p>Untuk mencatat penerimaan atau penggantian, diperlukan izin Input pada Penerimaan.</p>}
+    {visible && needsVerify && !verify && <p>Untuk memeriksa QC, diperlukan izin Verifikasi pada Penerimaan.</p>}
+    <div className="button-row">
+      {input && progress.dapatTerima === true && <Link className="button compact" to={`/gudang/penerimaan?poId=${poId}&baru=1&bahanId=${encodeURIComponent(String(progress.bahanId))}`}>Catat penerimaan</Link>}
+      {verify && Array.isArray(progress.penerimaanMenungguQc) && progress.penerimaanMenungguQc.map((id, index) => <Link key={id} className="button compact" to={`/gudang/penerimaan?poId=${poId}&detail=${id}&tindakan=qc`}>Periksa QC {index + 1}</Link>)}
+      {input && Array.isArray(progress.klaimTerbuka) && progress.klaimTerbuka.map((id, index) => <Link key={id} className="button compact" to={`/gudang/klaim?poId=${poId}&detail=${id}&tindakan=penggantian`}>Terima pengganti {index + 1}</Link>)}
+    </div>
+  </div>;
+}
+
+function WorkforceType({ record, onClose }: { record: DomainRecord; onClose: () => void }) {
+  const permissions = useSession(state => state.user?.permissions);
+  const client = useQueryClient();
+  const [value, setValue] = useState(String(record.jenisTenaga ?? ''));
+  const update = useMutation({ mutationFn: () => resourceApi.patch('/master/pegawai', record.id, record.version ?? 1, { jenisTenaga: value }),
+    onSuccess: async () => { await client.invalidateQueries(); onClose(); } });
+  const current = record.jenisTenaga === 'RELAWAN' ? 'Relawan' : record.jenisTenaga === 'PEGAWAI' ? 'Pegawai' : 'Perlu konfirmasi';
+  return <section className="context-note"><strong>Jenis tenaga: {current}</strong>
+    <span>Hanya relawan yang dapat masuk penggajian SCM. Perubahan tidak mengubah daftar final sebelumnya.</span>
+    {can('employee', 'configure', permissions) && <><label className="field"><span>Ubah jenis tenaga</span>
+      <select value={value} disabled={update.isPending} onChange={event => setValue(event.target.value)}>
+        <option value="" disabled>Pilih jenis tenaga</option><option value="PEGAWAI">Pegawai</option><option value="RELAWAN">Relawan</option>
+      </select></label><button type="button" className="button" disabled={!value || value === record.jenisTenaga || update.isPending} onClick={() => update.mutate()}>Simpan jenis tenaga</button>
+      {update.error && <p role="alert">{errorMessage(update.error)}</p>}</>}
+  </section>;
+}
+
 export function RecordDetail({ screen, record, onClose }: { screen: ScreenConfig; record: DomainRecord; onClose: () => void }) {
   const detail = useQuery({ queryKey: ['detail', screen.key, record.id], queryFn: ({ signal }) => resourceApi.detail(screen.endpoint, record.id, signal), enabled: screen.fetchDetail === true, placeholderData: record });
   const supportsHistory = ['bahan', 'gizi', 'penerima', 'het', 'sp-kelompok', 'menu', 'jadwal-menu', 'resep', 'po'].includes(screen.key);
@@ -247,7 +304,9 @@ export function RecordDetail({ screen, record, onClose }: { screen: ScreenConfig
   const timeline = useQuery({ queryKey: ['timeline', screen.key, record.id], queryFn: ({ signal }) => resourceApi.timeline(screen.endpoint, record.id, signal), enabled: supportsTimeline });
   const [tab, setTab] = useState('ringkasan');
   const [relatedRecipe, setRelatedRecipe] = useState<DomainRecord | null>(null);
+  const showSalary = useSession(state => canViewSalary(state.user?.role));
   const item = detail.data ?? record;
+  const summary = summaryEntries(item, screen.key).filter(([key]) => key !== 'gajiRupiah' || showSalary);
   const configuredTabs = screen.detail?.tabs;
   const configuredFields = screen.detail?.fields;
   const shownConfiguredFields = configuredFields && screen.key === 'menu' && Array.isArray(item.ingredients) && !configuredFields.includes('ingredients')
@@ -256,15 +315,18 @@ export function RecordDetail({ screen, record, onClose }: { screen: ScreenConfig
   const tabs = configuredTabs ?? (supportsTimeline ? [{ key: 'ringkasan', label: 'Ringkasan', fields: [] }, ...Object.keys(timeline.data ?? {}).map((key) => ({ key, label: label(key), fields: [] }))] : []);
   const activeTab = configuredTabs?.find((candidate) => candidate.key === tab);
   const titleKey = screen.detail?.titleKey;
-  const title = titleKey ? item[titleKey] : item.nama ?? item.nomor ?? item.judul;
+  const title = titleKey ? item[titleKey] : item.nama ?? item.nomor ?? item.nomorPo ?? item.judul;
   const recipeScreen = screens.find((candidate) => candidate.key === 'resep');
 
-  return <Drawer title={String(title ?? screen.title)} eyebrow={screen.group} meta={<div className="detail-meta"><StatusChip value={String(item.status ?? item.recordStatus ?? 'TERCATAT')} />{item.version != null && <span>Versi {item.version}</span>}</div>} onClose={onClose}>
+  return <Drawer title={String(title ?? screen.title)} className={supportsTimeline ? "order-detail" : undefined} eyebrow={screen.group} meta={<div className="detail-meta"><StatusChip value={String(item.status ?? item.recordStatus ?? 'TERCATAT')} />{item.version != null && <span>Versi {item.version}</span>}</div>} onClose={onClose}>
       {tabs.length > 1 && <nav className="detail-tabs" role="tablist" aria-label={`Detail ${screen.title}`}>{tabs.map((candidate) => <button role="tab" aria-selected={tab === candidate.key} className={tab === candidate.key ? 'active' : ''} key={candidate.key} onClick={() => setTab(candidate.key)}>{candidate.label}</button>)}</nav>}
       {detail.isFetching && <p className="refreshing"><span className="spinner small" /> Memperbarui detail</p>}
-      {detail.error ? <div className="inline-alert">{errorMessage(detail.error)}</div> : configuredTabs ? <section className="detail-tab-content" role="tabpanel"><Fields item={item} fields={activeTab?.fields ?? configuredTabs[0].fields} screenKey={screen.key} /></section> : shownConfiguredFields ? <Fields item={item} fields={shownConfiguredFields} screenKey={screen.key} onOpenRecipe={setRelatedRecipe} /> : tab === 'ringkasan' ? <div className="detail-grid">{summaryEntries(item, screen.key).map(([key, value]) => <section className={Array.isArray(value) ? 'detail-list-section' : undefined} key={key}><small>{detailLabel(screen.key, key)}</small><Value field={key} value={value} screenKey={screen.key} /></section>)}</div> : <section className="detail-tab-content" role="tabpanel"><h3>{label(tab)}</h3>{timeline.isLoading ? <p>Memuat timeline...</p> : timeline.error ? <p className="field-error">{errorMessage(timeline.error)}</p> : <Value value={timeline.data?.[tab] ?? []} screenKey={screen.key} />}</section>}
+      {screen.key==='invoice' && tab==='ringkasan' && !detail.isPlaceholderData && !detail.error && <InvoiceDetailItems invoice={item}/>}
+      {detail.error ? <div className="inline-alert">{errorMessage(detail.error)}</div> : configuredTabs ? <section className="detail-tab-content" role="tabpanel"><Fields item={item} fields={activeTab?.fields ?? configuredTabs[0].fields} screenKey={screen.key} /></section> : shownConfiguredFields ? <Fields item={item} fields={shownConfiguredFields} screenKey={screen.key} onOpenRecipe={setRelatedRecipe} /> : tab === 'ringkasan' ? <div className="detail-grid">{summary.map(([key, value]) => <section className={Array.isArray(value) ? 'detail-list-section' : undefined} key={key}><small>{detailLabel(screen.key, key)}</small><Value field={key} value={value} screenKey={screen.key} /></section>)}</div> : <section className="detail-tab-content" role="tabpanel"><h3>{label(tab)}</h3>{timeline.isLoading ? <p>Memuat timeline...</p> : timeline.error ? <p className="field-error">{errorMessage(timeline.error)}</p> : <Value value={timeline.data?.[tab] ?? []} screenKey={screen.key} />}</section>}
+      {screen.key === 'pegawai' && <WorkforceType key={item.id} record={item} onClose={onClose} />}
+      {screen.key === 'penerima' && <LocationIncentive key={item.id} locationId={item.id} />}
       {screen.key === 'menu' && <MenuNutritionSection nutrition={menuNutrition.data} loading={menuNutrition.isLoading} error={menuNutrition.error} menuName={String(title ?? 'Menu')} />}
-      {screen.key === 'po' && tab === 'ringkasan' && <section className="po-progress"><h3>Progres penerimaan per item</h3>{poProgress.isLoading ? <p>Memuat progres...</p> : poProgress.error ? <p className="field-error">{errorMessage(poProgress.error)}</p> : <div className="progress-list">{(poProgress.data?.items ?? []).map((progress) => <article key={String(progress.bahanId)}><header><strong>{String(progress.bahanNama ?? 'Nama bahan belum tersedia')}</strong><StatusChip value={String(progress.overReceived ? 'MELEBIHI' : progress.complete ? 'LENGKAP' : 'SEBAGIAN')} /></header><p>{String(progress.receivedQuantity)} / {String(progress.orderedQuantity)} · sisa {String(progress.remainingQuantity)} · {String(progress.persentase)}%</p><div className="bar"><i style={{ width: `${Math.min(Number(progress.persentase), 100)}%` }} /></div><details><summary>{Array.isArray(progress.penerimaan) ? progress.penerimaan.length : 0} penerimaan, {Array.isArray(progress.koreksi) ? progress.koreksi.length : 0} koreksi</summary><Value value={{ penerimaan: progress.penerimaan, koreksi: progress.koreksi }} /></details></article>)}</div>}</section>}
+      {screen.key === 'po' && tab === 'ringkasan' && <section className="po-progress"><h3>Progres penerimaan per item</h3>{poProgress.isLoading ? <p>Memuat progres...</p> : poProgress.error ? <p className="field-error">{errorMessage(poProgress.error)}</p> : <div className="progress-list">{(poProgress.data?.items ?? []).map((progress) => <article key={String(progress.bahanId)}><header><strong>{String(progress.bahanNama ?? 'Nama bahan belum tersedia')}</strong><StatusChip value={String(progress.overReceived ? 'MELEBIHI' : progress.qcComplete ? 'LENGKAP' : 'SEBAGIAN')} /></header><p>Fisik / dipesan: {quantity(progress.receivedQuantity, progress.satuan)} / {quantity(progress.orderedQuantity, progress.satuan)}</p><div className="bar"><i style={{ width: `${Math.min(Math.max(Number(progress.persentase) || 0, 0), 100)}%` }} /></div><PoNextSteps progress={progress} poId={record.id} /><details><summary>{Array.isArray(progress.penerimaan) ? progress.penerimaan.length : 0} penerimaan, {Array.isArray(progress.koreksi) ? progress.koreksi.length : 0} koreksi</summary><Value value={{ penerimaan: progress.penerimaan, koreksi: progress.koreksi }} /></details></article>)}</div>}</section>}
       {supportsHistory && <section className="history-section"><h3>Riwayat versi</h3>{history.isLoading ? <p>Memuat riwayat...</p> : history.error ? <p className="field-error">{errorMessage(history.error)}</p> : <ol>{history.data?.map((version) => <li key={version.id}><span>Versi {version.version}</span><StatusChip value={String(version.status ?? version.recordStatus)} /><time>{version.diperbaruiPada ? formatTimestamp(version.diperbaruiPada) : '-'}</time></li>)}</ol>}</section>}
       {relatedRecipe && recipeScreen && <RecordDetail screen={recipeScreen} record={relatedRecipe} onClose={() => setRelatedRecipe(null)} />}
   </Drawer>;

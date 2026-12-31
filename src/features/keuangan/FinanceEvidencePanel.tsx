@@ -1,6 +1,6 @@
 import { SearchableSelect } from '../../shared/ui/SearchableSelect';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ApiError, errorMessage, financeEvidenceApi, financeEvidenceTypeApi, makeIdempotencyKey } from '../../lib/api';
 import type { FinanceEvidenceLink, FinanceEvidenceParentKind, FinanceEvidenceSourceKind, FinanceEvidenceType } from '../../lib/contract';
 import { can } from '../../lib/permissions';
@@ -101,7 +101,7 @@ export function FinanceEvidenceTypesTab() {
   const input = can('financeEvidenceType', 'input', permissions); const update = can('financeEvidenceType', 'configure', permissions); const approve = can('financeEvidenceType', 'approve', permissions);
   if (query.isLoading) return <LoadingState label="Memuat jenis dokumen bukti" />; if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   const items = query.data?.items ?? [];
-  return <><div className="foundation-toolbar"><div><strong>Daftar jenis dokumen bukti</strong><span>Setiap perubahan memiliki masa berlaku dan riwayat versi serta memerlukan pemeriksa berbeda; tidak ada jenis “lain-lain”.</span></div>{input && <button className="button primary" onClick={() => setForm('new')}>Tambah jenis dokumen</button>}</div>
+  return <><div className="foundation-toolbar"><div><strong>Daftar jenis dokumen bukti</strong><span>Setiap perubahan memiliki masa berlaku dan riwayat versi serta memerlukan persetujuan; tidak ada jenis “lain-lain”.</span></div>{input && <button className="button primary" onClick={() => setForm('new')}>Tambah jenis dokumen</button>}</div>
     {items.length === 0 ? <EmptyState title="Belum ada jenis dokumen bukti" /> : <div className="table-wrap"><table className="data-table"><thead><tr><th>Kode / nama</th><th>Aturan wajib</th><th>Sumber</th><th>Jumlah file</th><th>Masa berlaku</th><th>Status</th><th>Aksi</th></tr></thead><tbody>{items.map((item) => <tr key={item.id}>
       <td data-label="Jenis"><strong>{item.code}</strong><small className="table-secondary">{item.name} · v{item.version} / rev {item.revision}</small></td>
       <td data-label="Aturan">{[item.numberRequired && 'nomor', item.issuerRequired && 'penerbit', item.evidenceDateRequired && 'tanggal', item.attachmentRequired && 'lampiran'].filter(Boolean).join(', ') || 'Tidak ada field wajib'}</td>
@@ -115,9 +115,10 @@ export function FinanceEvidenceTypesTab() {
 
 interface UploadOperation { keys: string[]; externalKey: string; }
 
-export function FinanceEvidenceDialog({ parentKind, parentId, parentLabel, onClose }: { parentKind: FinanceEvidenceParentKind; parentId: string; parentLabel: string; onClose: () => void }) {
+export function FinanceEvidenceDialog({ parentKind, parentId, parentLabel, onClose, withdrawal = false, readOnly = false }: { withdrawal?: boolean; readOnly?: boolean; parentKind: FinanceEvidenceParentKind; parentId: string; parentLabel: string; onClose: () => void }) {
   const permissions = useSession((state) => state.user?.permissions);
-  const mayView = can('financeEvidence', 'view', permissions); const mayUpload = can('financeEvidence', 'input', permissions) && can('financeEvidence', 'configure', permissions);
+  const uploadHeading = useRef<HTMLHeadingElement>(null);
+  const mayView = can('financeEvidence', 'view', permissions); const mayUpload = !readOnly && can('financeEvidence', 'input', permissions) && can('financeEvidence', 'configure', permissions);
   const links = useQuery({ queryKey: queryKeys.financeEvidenceLinks(parentKind, parentId), queryFn: ({ signal }) => financeEvidenceApi.links(parentKind, parentId, signal), enabled: mayView });
   const types = useQuery({ queryKey: queryKeys.financeEvidenceTypes('AKTIF'), queryFn: ({ signal }) => financeEvidenceTypeApi.list('AKTIF', signal), enabled: can('financeEvidenceType', 'view', permissions) });
   const [typeId, setTypeId] = useState(''); const [files, setFiles] = useState<File[]>([]); const [role, setRole] = useState('BUKTI_UTAMA');
@@ -131,7 +132,7 @@ export function FinanceEvidenceDialog({ parentKind, parentId, parentLabel, onClo
   const sources = useQuery({ queryKey: queryKeys.financeEvidenceSources(parentKind, parentId, sourceParams), queryFn: ({ signal }) => financeEvidenceApi.sources(parentKind, parentId, sourceKind as FinanceEvidenceSourceKind, { q: sourceSearch, limit: sourceLimit, offset: sourceOffset }, signal), enabled: mayView && Boolean(selectedType?.issuerRequired && sourceKind) });
   const sourceDenied = sources.error instanceof ApiError && (sources.error.body.statusCode === 403 || sources.error.code === 'TIDAK_DIIZINKAN');
   const resetSource = (kind: FinanceEvidenceSourceKind | '' = '') => { setSourceKind(kind); setSourceId(''); setSourceSearch(''); setSourceOffset(0); };
-  const activeLinks = allLinks.filter((item) => !supersededIds.has(item.id)); const availableTypes = (types.data?.items ?? []).filter((item) => !item.issuerRequired || supportedSourceKinds.some(([kind]) => item.allowedSourceKinds.includes(kind)));
+  const activeLinks = allLinks.filter((item) => !supersededIds.has(item.id)); const availableTypes = (types.data?.items ?? []).filter(item => !withdrawal || (['MUTASI_BANK','BUKTI_TRANSFER'].includes(item.code) && item.allowedTransactionDirections.includes('PENGELUARAN'))).filter((item) => !item.issuerRequired || supportedSourceKinds.some(([kind]) => item.allowedSourceKinds.includes(kind)));
   const mutation = useMutation({
     mutationFn: async () => {
       if (!selectedType) throw new Error('Jenis dokumen bukti aktif wajib dipilih.');
@@ -148,14 +149,18 @@ export function FinanceEvidenceDialog({ parentKind, parentId, parentLabel, onClo
       }
       for (let index = 0; index < files.length; index += 1) await financeEvidenceApi.upload(parentKind, parentId, files[index], { evidenceTypeVersionId: selectedType.id, evidenceRole: role, ...(externalEvidenceId ? { externalEvidenceId } : {}), ...(supersedes ? { supersedesLinkId: supersedes, reason } : {}) }, currentOperation.keys[index]);
     },
-    onSuccess: async () => { setFiles([]); setSupersedes(''); setReason(''); setOperation(undefined); await queryClient.invalidateQueries({ queryKey: queryKeys.financeEvidenceLinks(parentKind, parentId) }); },
+    onSuccess: async () => {
+      setFiles([]); setSupersedes(''); setReason(''); setOperation(undefined);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.financeEvidenceLinks(parentKind, parentId) });
+      uploadHeading.current?.focus();
+    },
   });
   const changeFiles = (selected: FileList | null) => { setFiles(Array.from(selected ?? [])); setOperation(undefined); };
   const download = async (item: FinanceEvidenceLink) => { setDownloadError(undefined); try { const blob = await financeEvidenceApi.content(parentKind, parentId, item.id); const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = item.filename; anchor.click(); URL.revokeObjectURL(url); } catch (error) { setDownloadError(error); } };
   return <Modal title={`Bukti keuangan · ${parentLabel}`} onClose={onClose}>
     {!mayView ? <aside className="context-note"><strong>Bukti tidak dapat dilihat</strong><span>Hak Lihat pada lampiran keuangan diperlukan secara khusus.</span></aside> : links.isLoading ? <LoadingState label="Memuat bukti" /> : links.isError ? <ErrorState error={links.error} onRetry={() => void links.refetch()} /> : <>
       <section className="evidence-timeline"><div className="foundation-toolbar"><div><strong>Riwayat bukti</strong><span>{activeLinks.length} aktif · {allLinks.length} total dari batas 20 file.</span></div></div>{allLinks.length === 0 ? <EmptyState title="Belum ada bukti untuk data ini" /> : <div className="foundation-cards">{allLinks.map((item) => <EvidenceLinkCard key={item.id} item={item} superseded={supersededIds.has(item.id)} type={types.data?.items.find((entry) => entry.id === item.evidenceTypeVersionId)} onDownload={() => void download(item)} onReplace={mayUpload && !supersededIds.has(item.id) ? () => { const replacementType = types.data?.items.find((entry) => entry.id === item.evidenceTypeVersionId); const replacementKinds = supportedSourceKinds.filter(([kind]) => replacementType?.allowedSourceKinds.includes(kind)); setSupersedes(item.id); setTypeId(item.evidenceTypeVersionId); resetSource(replacementKinds.length === 1 ? replacementKinds[0][0] : ''); setRole(item.evidenceRole); } : undefined} />)}</div>}<Feedback error={downloadError} /></section>
-      {mayUpload && <form className="evidence-upload" onSubmit={(event) => { event.preventDefault(); mutation.mutate(); }}><h3>{supersedes ? 'Unggah versi pengganti' : 'Tambahkan bukti'}</h3>
+      {mayUpload && <form className="evidence-upload" onSubmit={(event) => { event.preventDefault(); mutation.mutate(); }}><h3 ref={uploadHeading} tabIndex={-1}>{supersedes ? 'Unggah versi pengganti' : 'Tambahkan bukti'}</h3>
         {types.isLoading ? <LoadingState label="Memuat aturan jenis dokumen bukti" /> : types.isError ? <ErrorState error={types.error} /> : availableTypes.length === 0 ? <aside className="context-note"><strong>Tidak ada jenis yang kompatibel</strong><span>Data ini hanya dapat memakai jenis aktif tanpa penerbit atau yang memiliki sumber resmi yang tersedia.</span></aside> : <div className="form-grid">
           <label className="field"><span>Jenis dokumen bukti *</span><SearchableSelect required value={typeId} onChange={(event) => { const next = types.data?.items.find((item) => item.id === event.target.value); const nextKinds = supportedSourceKinds.filter(([kind]) => next?.allowedSourceKinds.includes(kind)); setTypeId(event.target.value); resetSource(nextKinds.length === 1 ? nextKinds[0][0] : ''); setOperation(undefined); }}><option value="">Pilih jenis...</option>{availableTypes.map((item) => <option key={item.id} value={item.id}>{item.code} — {item.name}</option>)}</SearchableSelect></label>
           <label className="field"><span>Peran bukti *</span><input required pattern="[A-Z][A-Z0-9_]{1,39}" value={role} onChange={(event) => setRole(event.target.value.toUpperCase())} /></label>
@@ -171,7 +176,7 @@ export function FinanceEvidenceDialog({ parentKind, parentId, parentLabel, onClo
         </div>}
         <Feedback error={mutation.error} /><div className="dialog-actions">{supersedes && <button type="button" className="button" onClick={() => { setSupersedes(''); setReason(''); setFiles([]); setOperation(undefined); }}>Batalkan penggantian</button>}<button className="button primary" disabled={mutation.isPending || availableTypes.length === 0}>{mutation.isPending ? 'Mengunggah...' : `Unggah ${files.length || ''} file`}</button></div>
       </form>}
-      {!mayUpload && <aside className="context-note"><strong>Mode baca</strong><span>Unggah memerlukan hak Input dan Ubah pada lampiran keuangan.</span></aside>}
+      {!mayUpload && <aside className="context-note"><strong>Mode baca</strong><span>{readOnly ? 'Bukti tidak dapat diubah setelah pengajuan.' : 'Unggah memerlukan hak Input dan Ubah pada lampiran keuangan.'}</span></aside>}
     </>}
   </Modal>;
 }

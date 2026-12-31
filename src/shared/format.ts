@@ -25,18 +25,18 @@ export function formatTimestamp(value: unknown) {
 const presentationLabels: Record<string, string> = {
   // Status dan tahapan alur.
   SEMUA: 'Semua', DRAFT: 'Draf', DRAF: 'Draf', DRAFT_AG: 'Draf Ahli Gizi',
-  DIAJUKAN: 'Diajukan', MENUNGGU: 'Menunggu', MENUNGGU_REVIEW: 'Menunggu pemeriksaan',
+  DIAJUKAN: 'Diajukan', DIAJUKAN_KE_FINANCE: 'Diajukan ke Keuangan', MENUNGGU: 'Menunggu', MENUNGGU_REVIEW: 'Menunggu pemeriksaan',
   MENUNGGU_PERSETUJUAN: 'Menunggu persetujuan', MENUNGGU_PENGGANTIAN: 'Menunggu barang pengganti',
   DISETUJUI: 'Disetujui', DISETUJUI_FINANCE: 'Disetujui Pengawas Keuangan',
   DIVERIFIKASI: 'Diverifikasi', TERVERIFIKASI: 'Terverifikasi', DITOLAK: 'Ditolak',
   DIBATALKAN: 'Dibatalkan', DIREVERSAL: 'Telah dibalik', DITUTUP: 'Ditutup',
   DIBUKA_KEMBALI: 'Dibuka kembali', AKTIF: 'Aktif', NONAKTIF: 'Nonaktif',
-  SELESAI: 'Selesai', FINAL: 'Final', DIPUBLIKASIKAN: 'Diterbitkan',
+  SELESAI: 'Selesai', SELESAI_DIPERIKSA: 'Selesai diperiksa', FINAL: 'Final', DIPUBLIKASIKAN: 'Diterbitkan',
   TERSIMPAN: 'Tersimpan', TERCATAT: 'Tercatat', DIGANTIKAN: 'Digantikan',
   DIMUSNAHKAN: 'Dimusnahkan', TERBUKA: 'Terbuka', RIWAYAT: 'Riwayat',
 
   // Kelengkapan, risiko, dan hasil pemeriksaan.
-  BELUM_ADA: 'Belum ada', BELUM_LENGKAP: 'Belum lengkap', BELUM_DITETAPKAN: 'Belum ditetapkan',
+  BELUM_ADA: 'Belum ada', BELUM_DIBUAT: 'Belum dibuat', BELUM_LENGKAP: 'Belum lengkap', BELUM_DITETAPKAN: 'Belum ditetapkan',
   BELUM_DIATUR: 'Belum diatur', BELUM_DIBACA: 'Belum dibaca', BELUM_DINILAI: 'Belum dinilai',
   LENGKAP: 'Lengkap', SEBAGIAN: 'Sebagian', SESUAI: 'Sesuai', TIDAK_SESUAI: 'Tidak sesuai',
   VALID: 'Valid', TIDAK_VALID: 'Tidak valid', AMAN: 'Aman', SIAP: 'Siap', NORMAL: 'Normal',
@@ -44,7 +44,8 @@ const presentationLabels: Record<string, string> = {
   SELISIH: 'Ada selisih', MELEBIHI: 'Melebihi jumlah', MELEBIHI_PAGU: `Melebihi ${UI_TERMS.budgetLimit.toLowerCase()}`,
   DALAM_PAGU: `Dalam ${UI_TERMS.budgetLimit.toLowerCase()}`, DI_BAWAH_MINIMUM: 'Di bawah batas minimum',
   SEGERA_KEDALUWARSA: 'Segera kedaluwarsa', KEDALUWARSA: 'Kedaluwarsa',
-  PERLU_DITINJAU: 'Perlu diperiksa', PERLU_REVISI_AG: 'Perlu revisi Ahli Gizi',
+  PERLU_DITINJAU: 'Perlu diperiksa', PERLU_REVISI: 'Perlu revisi', PERLU_REVISI_AG: 'Perlu revisi Ahli Gizi',
+  SIAP_DIAJUKAN: 'Siap diajukan', SIAP_DISETUJUI: 'Siap disetujui', DRAFT_SIAP: 'Draf siap',
   WAJIB_REVIEW: 'Wajib diperiksa', DIBLOKIR_PEMBULATAN: 'Terblokir karena aturan pembulatan',
 
   // Sinkronisasi perangkat.

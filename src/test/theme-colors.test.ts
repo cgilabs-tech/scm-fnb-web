@@ -14,22 +14,27 @@ function contrast(foreground: string, background: string) {
 }
 
 describe('SCM color semantics', () => {
-  it('mempertahankan biru sebagai primary dan membatasi Nutrigo pada domain surfaces', () => {
-    expect(css).toContain('--color-primary: var(--scm-blue-700)');
-    expect(css).toContain('--color-interactive: var(--scm-blue-600)');
+  it('memakai Forest & Copper sebagai brand tanpa mengambil alih warna status semantik', () => {
+    expect(css).toContain('--color-primary: var(--scm-copper-700)');
+    expect(css).toContain('--color-interactive: var(--scm-copper-700)');
+    expect(css).toContain('--color-navigation: var(--scm-forest-900)');
+    expect(css).toContain('--color-success-text: #19603a');
+    expect(css).toContain('--color-warning-text: #744b0e');
+    expect(css).toContain('--color-danger-text: #8e2027');
+    expect(css).toContain('--color-info-text: var(--scm-blue-800)');
     expect(css).toContain('--color-food-surface: #fff2e8');
     expect(css).toContain('--color-nutrition-surface: #fff0c9');
-    expect(css).not.toContain('--color-primary: #b5f56e');
-    expect(css).not.toContain('--color-navigation: #61af06');
   });
 
-  it('memakai foreground SCM yang terbaca pada soft Nutrigo surfaces', () => {
-    expect(contrast('#0d1e38', '#fff2e8')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#0d1e38', '#fff0c9')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#0d1e38', '#fefcfb')).toBeGreaterThanOrEqual(4.5);
+  it('memakai foreground hangat yang terbaca pada domain surfaces', () => {
+    expect(contrast('#1f302b', '#fff2e8')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#1f302b', '#fff0c9')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#1f302b', '#fefcfb')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#ffffff', '#b45122')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#ffffff', '#0e3028')).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('memakai surface biru-netral untuk context note dan pencarian', () => {
+  it('memakai surface info terpisah serta focus copper untuk pencarian', () => {
     expect(css).toContain('.context-note { display: flex; gap: 9px; padding: 11px 14px; border: 1px solid var(--color-info-border)');
     expect(css).toContain('background: var(--color-info-surface)');
     expect(css).toContain('.search-box:focus-within { border-color: var(--color-border-interactive); box-shadow: var(--focus-ring); }');
@@ -51,5 +56,20 @@ describe('SCM color semantics', () => {
     }
     expect(css).toContain('.chip { display: inline-flex; width: max-content; max-width: 100%; align-items: center; gap: 6px; padding: 5px 10px; border: 0;');
     expect(css).toContain('@media (forced-colors: active) { .chip { border: 1px solid CanvasText; background: Canvas; color: CanvasText; }');
+  });
+});
+
+describe('SCM authenticated typography', () => {
+  it('memakai skala tipografi terpusat yang dibatasi pada workspace aplikasi', () => {
+    expect(css).toContain('--font-size-caption: .75rem');
+    expect(css).toContain('--font-size-small: .8125rem');
+    expect(css).toContain('--font-size-control: .875rem');
+    expect(css).toContain('--font-size-body: .9375rem');
+    expect(css).toContain('.app-shell { font-size: var(--font-size-body); line-height: 1.55; }');
+    expect(css).toContain('.app-shell .data-table { font-size: var(--font-size-control); }');
+    expect(css).toContain('.app-shell .field-help,');
+    expect(css).toContain('.app-shell .dashboard-primary-copy > p,');
+    expect(css).not.toContain('.login-page { font-size: var(--font-size-body)');
+    expect(css).not.toContain('.field-shell { font-size: var(--font-size-body)');
   });
 });

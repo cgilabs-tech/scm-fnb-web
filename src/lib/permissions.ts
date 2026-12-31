@@ -6,7 +6,7 @@ export type PermissionModule =
   | 'kitchenSettings' | 'dashboard' | 'users' | 'audit' | 'employee' | 'preparationQc' | 'sample'
   | 'expenseCategory' | 'expenseCategoryDecision' | 'roundingRule' | 'roundingRuleDecision'
   | 'protectedIdentity' | 'identityReveal' | 'financialProfile' | 'financialProfileReveal' | 'stockOpname'
-  | 'financePeriod' | 'financeFundComponent' | 'financeCashSource' | 'financeOpeningBalance' | 'financeTopUp' | 'financePayment' | 'financeEvidenceType' | 'financeEvidence' | 'payroll'
+  | 'financePeriod' | 'financeFundComponent' | 'financeCashSource' | 'financeOpeningBalance' | 'financeTopUp' | 'financeTransfer' | 'financePayment' | 'financeEvidenceType' | 'financeEvidence' | 'payroll'
   | 'mappingHet' | 'foodCost' | 'foodCostReview' | 'attendance';
 
 export const roleLabels: Record<string, string> = {
@@ -40,6 +40,7 @@ export const permissionResources: Record<PermissionModule, RbacResource> = {
   financeCashSource: 'sumberKasFinance',
   financeOpeningBalance: 'saldoAwalFinance',
   financeTopUp: 'topUpFinance',
+  financeTransfer: 'transferFinance',
   financePayment: 'paymentFinance',
   financeEvidenceType: 'jenisBuktiFinance',
   financeEvidence: 'lampiranFinance',
@@ -50,7 +51,7 @@ export const permissionResources: Record<PermissionModule, RbacResource> = {
   attendance: 'absensi',
 };
 
-export const financeFoundationPermissions: PermissionModule[] = ['financeFundComponent', 'financeCashSource', 'financePeriod', 'financeOpeningBalance', 'financeEvidenceType'];
+export const financeFoundationPermissions: PermissionModule[] = ['financeFundComponent', 'financeCashSource', 'financePeriod', 'financeOpeningBalance', 'financeEvidenceType', 'financeTransfer', 'roundingRule'];
 
 const grants: Record<PermissionCode, Action> = {
   V: 'view', I: 'input', K: 'verify', A: 'approve', U: 'configure',
@@ -70,9 +71,9 @@ export function canViewAny(modules: PermissionModule[], permissions?: RolePermis
 }
 
 export function canViewSalary(role: Role | null | undefined): boolean {
-  return role === 'PK' || role === 'KS' || role === 'PY';
+  return role === 'PK' || role === 'KS' || role === 'PY' || role === 'DEMO';
 }
 
 export function canEditSalary(role: Role | null | undefined): boolean {
-  return role === 'PK';
+  return role === 'PK' || role === 'DEMO';
 }

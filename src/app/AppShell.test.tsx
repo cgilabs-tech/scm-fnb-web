@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -54,6 +54,28 @@ describe('AppShell mobile navigation', () => {
     await waitFor(() => expect(trigger).toHaveFocus());
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(sidebar.inert).toBe(true);
+  });
+
+  it('mencari hanya menu akun ini lewat keyboard dan tidak memindahkan halaman saat hasil kosong', async () => {
+    const user = userEvent.setup();
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><Routes><Route element={<AppShell />}><Route index element={<h1>Konten</h1>} /></Route></Routes></MemoryRouter></QueryClientProvider>);
+    await screen.findByText('Dashboard', { selector: 'nav span' });
+    await user.keyboard('{Control>}k{/Control}');
+    const input = await screen.findByRole('searchbox');
+    await user.type(input, 'penerimaan{Enter}');
+    expect(screen.getByText(/Menu tidak ditemukan/)).toBeInTheDocument();
+    await user.clear(input);
+    await user.type(input, 'DASH{Enter}');
+    await waitFor(() => expect(screen.queryByRole('searchbox')).not.toBeInTheDocument());
+    expect(screen.getByRole('heading', { name: 'Konten' })).toBeInTheDocument();
+  });
+
+  it('menyembunyikan konten akun segera saat sesi berakhir sebelum perpindahan rute', () => {
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><AppShell /></MemoryRouter></QueryClientProvider>);
+    expect(screen.getByRole('button', { name: 'Kepala SCM Kepala SPPG' })).toBeInTheDocument();
+    act(() => useSession.getState().clear());
+    expect(screen.queryByText('Kepala SCM')).not.toBeInTheDocument();
+    expect(screen.queryByRole('main')).not.toBeInTheDocument();
   });
 
   it('logout membersihkan sesi dan membuka halaman login', async () => {

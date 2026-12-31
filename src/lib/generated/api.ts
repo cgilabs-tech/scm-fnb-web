@@ -100,6 +100,22 @@ export interface paths {
         patch: operations["SettingController_createVersion"];
         trace?: never;
     };
+    "/api/v1/fondasi/setting/stok-minimum": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SettingController_listStockMinimums"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["SettingController_createStockMinimumVersion"];
+        trace?: never;
+    };
     "/api/v1/fondasi/audit": {
         parameters: {
             query?: never;
@@ -292,7 +308,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Ubah nama profil pengguna aktif */
+        patch: operations["AuthController_updateProfile"];
         trace?: never;
     };
     "/api/v1/auth/password": {
@@ -354,6 +371,23 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["AuthController_deactivateDevice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/akses/navigasi-saya": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lihat menu sidebar efektif pengguna aktif */
+        get: operations["NavigationController_navigationForMe"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -470,6 +504,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fondasi/navigasi/peran/{role}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["UserController_roleNavigation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["UserController_updateRoleNavigation"];
         trace?: never;
     };
     "/api/v1/master/het/sinkronkan": {
@@ -642,6 +692,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["MasterController_nonactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/bdd-operasional": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BddOperasionalController_list"];
+        put?: never;
+        post: operations["BddOperasionalController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/bdd-operasional/bahan/{id}/aktif": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BddOperasionalController_activeForIngredient"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/bdd-operasional/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BddOperasionalController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/bdd-operasional/{id}/versi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BddOperasionalController_version"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1046,6 +1160,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["PlanningController_updateMenu"];
+        trace?: never;
+    };
+    "/api/v1/perencanaan/menu/{id}/gizi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PlanningController_menuNutrition"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/perencanaan/menu/{id}/riwayat": {
@@ -4920,6 +5050,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/perencanaan/food-cost/periode/{jadwalMenuId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FoodCostProposalController_period"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/perencanaan/food-cost/periode/{jadwalMenuId}/ajukan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FoodCostProposalController_submitPeriod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/perencanaan/food-cost/{id}": {
         parameters: {
             query?: never;
@@ -4930,22 +5092,6 @@ export interface paths {
         get: operations["FoodCostProposalController_detail"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/perencanaan/food-cost/{id}/ajukan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["FoodCostProposalController_submit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5016,6 +5162,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/keuangan/review-food-cost-mingguan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FoodCostFinanceController_weekly"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/keuangan/review-food-cost/{id}": {
         parameters: {
             query?: never;
@@ -5026,6 +5188,22 @@ export interface paths {
         get: operations["FoodCostFinanceController_detail"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/review-food-cost/periode/{jadwalMenuId}/setujui": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FoodCostFinanceController_approvePeriod"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5090,38 +5268,6 @@ export interface paths {
         get: operations["FoodCostPublicationController_detail"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/keuangan/food-cost-publikasi/review/{id}/publikasikan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["FoodCostPublicationController_publish"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/keuangan/food-cost-publikasi/proposal/{id}/publikasikan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["FoodCostPublicationController_publishProposal"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5497,6 +5643,10 @@ export interface components {
         RefreshDto: {
             refreshToken?: string;
         };
+        UpdateProfileDto: {
+            /** @example Sri Wahyuni */
+            nama: string;
+        };
         ChangePasswordDto: {
             currentPassword: string;
             newPassword: string;
@@ -5523,6 +5673,8 @@ export interface components {
             employeeId?: string;
         };
         UpdateUserDto: {
+            /** @example pk.demo */
+            username?: string;
             nama?: string;
             /** @example KS */
             role?: string;
@@ -5554,6 +5706,16 @@ export interface components {
             changes: components["schemas"]["RoleAccessChangeDto"][];
             reason: string;
         };
+        UpdateRoleNavigationDto: {
+            /**
+             * @example [
+             *       "dashboard",
+             *       "planning.menu"
+             *     ]
+             */
+            navigationKeys: string[];
+            reason: string;
+        };
         SyncHetDto: Record<string, never>;
         CreateRecordDto: {
             /** @example 2026-07-14 */
@@ -5561,6 +5723,16 @@ export interface components {
             data: {
                 [key: string]: unknown;
             };
+        };
+        CreateBddOperasionalDto: {
+            /** Format: uuid */
+            bahanId: string;
+            /** @example 82.5 */
+            bddOperasionalPersen: string;
+            /** Format: date */
+            berlakuDari: string;
+            sumber: string;
+            alasan: string;
         };
         ReplaceProtectedIdentityDto: {
             /** @enum {string} */
@@ -5617,6 +5789,11 @@ export interface components {
         MenuCalculationPurchaseOptionDto: {
             /** Format: uuid */
             bahanId: string;
+            /**
+             * @description Kompatibilitas kalkulasi kebutuhan bahan non-menu.
+             * @example 10
+             */
+            grossNeed?: string;
             /** @example 2 */
             bufferPercent?: string;
             /** @description Keterangan opsional untuk override buffer bahan. */
@@ -5625,6 +5802,34 @@ export interface components {
             stock?: string;
             /** @example 1 */
             packageSize?: string;
+        };
+        MenuCalculationPreviewInputDto: {
+            /** Format: uuid */
+            jadwalMenuId?: string;
+            /**
+             * @description Tanggal kalkulasi kebutuhan non-menu.
+             * @example 2026-07-14
+             */
+            operationDate?: string;
+            /**
+             * @description Wajib untuk kalkulasi satu paket menu harian.
+             * @example 2026-07-14
+             */
+            tanggalLayanan?: string;
+            alokasiPorsi?: components["schemas"]["MenuCalculationAllocationDto"][];
+            /** @description Kompatibilitas histori saja. */
+            jumlahPorsiKecil?: number;
+            /** @description Kompatibilitas histori saja. */
+            jumlahPorsiBesar?: number;
+            items?: components["schemas"]["MenuCalculationPurchaseOptionDto"][];
+            /**
+             * @description Wajib jika tanggal layanan diisi; satu nilai untuk seluruh paket menu.
+             * @example 5
+             */
+            seasoningPercent?: string;
+        };
+        MenuCalculationPreviewRequestDto: {
+            data: components["schemas"]["MenuCalculationPreviewInputDto"];
         };
         MenuCalculationInputDto: {
             /** Format: uuid */
@@ -5637,6 +5842,11 @@ export interface components {
             /** @description Kompatibilitas histori saja. */
             jumlahPorsiBesar?: number;
             items?: components["schemas"]["MenuCalculationPurchaseOptionDto"][];
+            /**
+             * @description Persentase alokasi biaya bumbu untuk paket menu pada tanggal layanan.
+             * @example 5
+             */
+            seasoningPercent: string;
         };
         MenuCalculationRequestDto: {
             data: components["schemas"]["MenuCalculationInputDto"];
@@ -8044,6 +8254,9 @@ export interface components {
             /** @default 50 */
             limit: Record<string, never>;
         };
+        FoodCostPeriodVersionDto: {
+            jadwalMenuVersi: number;
+        };
         FoodCostProposalItemDto: {
             /** Format: uuid */
             bahanId: string;
@@ -8112,8 +8325,15 @@ export interface components {
             /** Format: date-time */
             dibuatPada?: string;
         };
+        OperationalIndicatorResponseDto: {
+            key: string;
+            label: string;
+            value: number;
+            route: string;
+        };
         DashboardBudgetDayResponseDto: {
-            /** Format: uuid
+            /**
+             * Format: uuid
              * @description ID snapshot RAB final yang mewakili anggaran hari tersebut.
              */
             id: string;
@@ -8125,12 +8345,6 @@ export interface components {
             realisasiRupiah: number;
             /** @enum {string} */
             status: "SESUAI" | "MELEBIHI_ANGGARAN";
-        };
-        OperationalIndicatorResponseDto: {
-            key: string;
-            label: string;
-            value: number;
-            route: string;
         };
         DashboardResponseDto: {
             /** @example 2026-10-26 */
@@ -8294,8 +8508,17 @@ export interface components {
             beratKg?: string;
         };
         DailyFinanceResponseDto: {
+            /** @description Jumlah mutasi buku besar pada tanggal transaksi */
             total?: number;
+            /** @description Belanja neto: pengeluaran tanpa pembalikan top-up, dikurangi pembalikan belanja */
             nilaiRupiah?: number;
+            penerimaanRupiah?: number;
+            tarikTunaiRupiah?: number;
+            pengeluaranRupiah?: number;
+            pembalikanMasukRupiah?: number;
+            pembalikanKeluarRupiah?: number;
+            perubahanSaldoRupiah?: number;
+            jumlahRiwayatLama?: number;
         };
         DailyReportResponseDto: {
             /** Format: date */
@@ -8314,12 +8537,21 @@ export interface components {
             jumlahPengiriman: number;
             jumlahPorsi: number;
         };
+        WeeklyCashResponseDto: components["schemas"]["DailyFinanceResponseDto"] & {
+            /** Format: date */
+            awalMinggu: string;
+        };
         WeeklyBudgetResponseDto: {
             /** Format: date */
             awalMinggu: string;
-            anggaranRupiah: number;
+            jumlahPublikasi: number;
+            jumlahRabFinal: number;
+            /** @enum {string} */
+            status: "BELUM_DIPUBLIKASIKAN" | "DIBLOKIR_PEMBULATAN" | "FINAL";
+            anggaranRupiah: number | null;
+            /** @description Belanja bahan baku neto pada rentang pilihan */
             realisasiRupiah: number;
-            sisaRupiah: number;
+            sisaRupiah: number | null;
         };
         WeeklyStockResponseDto: {
             terpakai?: string;
@@ -8337,6 +8569,8 @@ export interface components {
             sampai: string;
             harian: components["schemas"]["WeeklyDeliveryResponseDto"][];
             anggaran: components["schemas"]["WeeklyBudgetResponseDto"][];
+            keuangan?: components["schemas"]["WeeklyCashResponseDto"][];
+            aksesAnggaran: boolean;
             stok: components["schemas"]["WeeklyStockResponseDto"];
             klaim: components["schemas"]["WeeklyClaimResponseDto"];
         };
@@ -8494,6 +8728,54 @@ export interface operations {
         };
     };
     SettingController_createVersion: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRecordDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SettingController_listStockMinimums: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+                q?: string;
+                periode?: "AKTIF" | "AKAN_DATANG" | "RIWAYAT";
+                tanggal?: string;
+                sort?: "createdAt:desc" | "createdAt:asc" | "operationalDate:desc" | "operationalDate:asc" | "date:desc" | "date:asc" | "expiry_date:asc" | "occurred_at:desc" | "week_start:desc";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SettingController_createStockMinimumVersion: {
         parameters: {
             query?: never;
             header: {
@@ -8771,6 +9053,27 @@ export interface operations {
             };
         };
     };
+    AuthController_updateProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProfileDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AuthController_changePassword: {
         parameters: {
             query?: never;
@@ -8846,6 +9149,23 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NavigationController_navigationForMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9061,6 +9381,51 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UserController_roleNavigation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UserController_updateRoleNavigation: {
+        parameters: {
+            query?: never;
+            header: {
+                "if-match": string;
+                "If-Match": string;
+            };
+            path: {
+                role: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRoleNavigationDto"];
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9410,6 +9775,118 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BddOperasionalController_list: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+                q?: string;
+                periode?: "AKTIF" | "AKAN_DATANG" | "RIWAYAT";
+                tanggal?: string;
+                sort?: "createdAt:desc" | "createdAt:asc" | "operationalDate:desc" | "operationalDate:asc" | "date:desc" | "date:asc" | "expiry_date:asc" | "occurred_at:desc" | "week_start:desc";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BddOperasionalController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBddOperasionalDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BddOperasionalController_activeForIngredient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BddOperasionalController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BddOperasionalController_version: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBddOperasionalDto"];
             };
         };
         responses: {
@@ -10154,6 +10631,25 @@ export interface operations {
             };
         };
     };
+    PlanningController_menuNutrition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     PlanningController_menuHistory: {
         parameters: {
             query?: never;
@@ -10633,7 +11129,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateRecordDto"];
+                "application/json": components["schemas"]["MenuCalculationPreviewRequestDto"];
             };
         };
         responses: {
@@ -17597,13 +18093,13 @@ export interface operations {
             };
         };
     };
-    FoodCostProposalController_detail: {
+    FoodCostProposalController_period: {
         parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
+            query: {
+                jadwalMenuVersi: number;
             };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -17616,13 +18112,34 @@ export interface operations {
             };
         };
     };
-    FoodCostProposalController_submit: {
+    FoodCostProposalController_submitPeriod: {
         parameters: {
             query?: never;
             header: {
                 "idempotency-key": string;
                 "Idempotency-Key": string;
             };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FoodCostPeriodVersionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FoodCostProposalController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
             path: {
                 id: string;
             };
@@ -17630,7 +18147,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17753,6 +18270,30 @@ export interface operations {
             };
         };
     };
+    FoodCostFinanceController_weekly: {
+        parameters: {
+            query?: {
+                limit?: components["schemas"]["Object"];
+                offset?: components["schemas"]["Object"];
+                q?: string;
+                periode?: "AKTIF" | "AKAN_DATANG" | "RIWAYAT";
+                tanggal?: string;
+                sort?: "createdAt:desc" | "createdAt:asc" | "operationalDate:desc" | "operationalDate:asc" | "date:desc" | "date:asc" | "expiry_date:asc" | "occurred_at:desc" | "week_start:desc";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     FoodCostFinanceController_detail: {
         parameters: {
             query?: never;
@@ -17765,6 +18306,30 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FoodCostFinanceController_approvePeriod: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FoodCostPeriodVersionDto"];
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17856,50 +18421,6 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FoodCostPublicationController_publish: {
-        parameters: {
-            query?: never;
-            header: {
-                "idempotency-key": string;
-                "Idempotency-Key": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FoodCostPublicationController_publishProposal: {
-        parameters: {
-            query?: never;
-            header: {
-                "idempotency-key": string;
-                "Idempotency-Key": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
                 headers: {
                     [name: string]: unknown;
                 };

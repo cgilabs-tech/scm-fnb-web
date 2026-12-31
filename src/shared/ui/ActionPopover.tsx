@@ -1,11 +1,11 @@
 import { useRef, type ReactNode } from 'react';
+import { Button } from 'react-aria-components/Button';
 import {
   Menu,
   MenuItem,
   MenuTrigger,
   Popover,
 } from 'react-aria-components/Menu';
-import { Button } from 'react-aria-components/Button';
 
 export interface ActionPopoverItem {
   id: string;
@@ -40,7 +40,7 @@ export function ActionPopover({
     if (!open) queueMicrotask(() => trigger.current?.focus());
   };
   return <MenuTrigger isOpen={isOpen} onOpenChange={changeOpen}>
-    <Button ref={trigger} className="row-actions-trigger" aria-label={triggerLabel}>{triggerContent}</Button>
+    <Button ref={trigger} type="button" className="row-actions-trigger" aria-label={triggerLabel}>{triggerContent}</Button>
     <Popover placement="bottom end" className="row-actions-menu">
       <Menu aria-label={menuLabel} aria-labelledby="" items={items}>
         {(item) => <MenuItem

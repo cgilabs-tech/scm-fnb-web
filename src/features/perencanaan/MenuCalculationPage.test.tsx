@@ -48,7 +48,7 @@ const calculation: MenuCalculation = {
 };
 
 function response(body: unknown, status = 200) { return Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })); }
-function setup(permissions: RolePermissions, options: { saved?: MenuCalculation; approvedFoodCost?: boolean; scheduleDate?: string; schedules?: Array<typeof schedule>; scheduleError?: boolean; calculateStatus?: number; delayed?: boolean; noSchedules?: boolean; existingBdd?: boolean; bddSaveStatus?: number; recalculateBddPercent?: string; scheduleHistory?: Array<typeof schedule> } = {}) {
+function setup(permissions: RolePermissions, options: { saved?: MenuCalculation; approvedFoodCost?: boolean; foodCostStatus?: 'DRAFT_AG' | 'MENUNGGU_REVIEW' | 'PERLU_REVISI_AG'; scheduleDate?: string; schedules?: Array<typeof schedule>; scheduleError?: boolean; calculateStatus?: number; delayed?: boolean; noSchedules?: boolean; existingBdd?: boolean; bddSaveStatus?: number; recalculateBddPercent?: string; scheduleHistory?: Array<typeof schedule> } = {}) {
   const activeSchedule = { ...schedule, items: [{ tanggalLayanan: options.scheduleDate ?? '2099-08-03' }] };
   const schedules = options.schedules ?? [activeSchedule];
   const saved = options.saved ? { ...options.saved, tanggalLayanan: [options.scheduleDate ?? options.saved.tanggalLayanan[0]] } : undefined;
@@ -90,23 +90,63 @@ function setup(permissions: RolePermissions, options: { saved?: MenuCalculation;
     }
     if (url.includes('/pengadaan/kalkulasi-menu?')) return response({ items: saved ? [saved] : [], total: saved ? 1 : 0, limit: 50, offset: 0 });
     if (url.includes(`/pengadaan/kalkulasi-menu/${snapshotId}`)) return response(saved ?? calculation);
+    if (url.includes(`/perencanaan/food-cost/periode/`)) {
+      const date = options.scheduleDate ?? '2099-08-03';
+      const hasProposal = Boolean(options.approvedFoodCost || options.foodCostStatus);
+      const periodStatus = options.approvedFoodCost ? 'DISETUJUI_FINANCE' : options.foodCostStatus === 'DRAFT_AG' ? 'SIAP_DIAJUKAN' : options.foodCostStatus === 'PERLU_REVISI_AG' ? 'PERLU_REVISI' : options.foodCostStatus === 'MENUNGGU_REVIEW' ? 'DIAJUKAN_KE_FINANCE' : 'BELUM_LENGKAP';
+      return response({ id: `${scheduleId}:3`, jadwalMenuId: scheduleId, jadwalMenuVersi: 3, namaJadwal: 'Jadwal sintetis', tanggalMulai: date, tanggalSelesai: date,
+        jumlahHariLayanan: 1, statusKelengkapan: hasProposal ? 'LENGKAP' : 'BELUM_LENGKAP', statusPengajuan: periodStatus,
+        dapatDiajukan: options.foodCostStatus === 'DRAFT_AG', jumlahDraf: options.foodCostStatus === 'DRAFT_AG' ? 1 : 0,
+        jumlahDiajukan: hasProposal && options.foodCostStatus !== 'DRAFT_AG' ? 1 : 0, jumlahMenungguReview: options.foodCostStatus === 'MENUNGGU_REVIEW' ? 1 : 0,
+        jumlahPerluRevisi: options.foodCostStatus === 'PERLU_REVISI_AG' ? 1 : 0, jumlahDisetujui: options.approvedFoodCost ? 1 : 0,
+        kekurangan: options.foodCostStatus === 'PERLU_REVISI_AG' ? [{ tanggalLayanan: date, kode: 'REVISI_BELUM_DILENGKAPI', bahanId: calculation.items[0].bahanId, bahanNama: calculation.items[0].bahanNama, pesan: 'Periksa harga' }] : hasProposal ? [] : [{ tanggalLayanan: date, kode: 'USULAN_BELUM_DIBUAT', pesan: 'Draf usulan biaya belum dibuat.' }],
+        days: [{ tanggalLayanan: date, proposalId: hasProposal ? '50000000-0000-4000-8000-000000000001' : null, snapshotKalkulasiId: hasProposal ? snapshotId : null,
+          status: options.approvedFoodCost ? 'DISETUJUI' : options.foodCostStatus === 'DRAFT_AG' ? 'DRAFT_SIAP' : options.foodCostStatus === 'PERLU_REVISI_AG' ? 'PERLU_REVISI' : options.foodCostStatus === 'MENUNGGU_REVIEW' ? 'MENUNGGU_REVIEW' : 'BELUM_DIBUAT',
+          statusProposal: options.foodCostStatus === 'DRAFT_AG' ? 'DRAFT_AG' : hasProposal ? 'DIAJUKAN_KE_FINANCE' : 'BELUM_DIBUAT',
+          statusReview: options.approvedFoodCost ? 'DISETUJUI_FINANCE' : options.foodCostStatus ?? 'BELUM_DIAJUKAN', tindakanBerikutnya: 'Tindakan authoritative',
+          pemilikTahapBerikutnya: options.foodCostStatus === 'MENUNGGU_REVIEW' || options.approvedFoodCost ? 'PENGAWAS_KEUANGAN' : 'AHLI_GIZI' }] });
+    }
+    if (options.foodCostStatus === 'PERLU_REVISI_AG' && url.endsWith('/perencanaan/food-cost/50000000-0000-4000-8000-000000000001')) return response({
+      id: '50000000-0000-4000-8000-000000000001', snapshotKalkulasiId: snapshotId, statusProposal: 'DIAJUKAN_KE_FINANCE', statusReview: 'PERLU_REVISI_AG',
+      items: calculation.items.map((item) => ({ ...item, hargaUsulanRupiah: '1000', satuanHarga: 'kg', gramPerSatuan: '1000' })),
+      reviewTerbaru: { items: [{ bahanId: calculation.items[0].bahanId, bahanNama: calculation.items[0].bahanNama, keputusan: 'PERLU_KONVERSI', alasan: 'Periksa harga' }] },
+    });
     if (url.includes('/perencanaan/food-cost?')) return response({
-      items: options.approvedFoodCost ? [{
+      items: options.approvedFoodCost || options.foodCostStatus ? [{
         id: '50000000-0000-4000-8000-000000000001', snapshotKalkulasiId: snapshotId,
-        reviewTerbaru: { proyeksiFinal: {
+        statusProposal: options.foodCostStatus === 'DRAFT_AG' ? 'DRAFT_AG' : 'DIAJUKAN_KE_FINANCE',
+        statusReview: options.approvedFoodCost ? 'DISETUJUI_FINANCE' : options.foodCostStatus === 'DRAFT_AG' ? 'BELUM_DIAJUKAN' : options.foodCostStatus,
+        reviewTerbaru: options.approvedFoodCost ? { proyeksiFinal: {
           status: 'DISETUJUI_FINANCE', sumber: 'REVIEW_FOOD_COST_FINANCE', reviewId: '60000000-0000-4000-8000-000000000001', proposalId: '50000000-0000-4000-8000-000000000001',
           rabFinal: { status: 'LENGKAP', label: 'Food cost final—disetujui Finance', biayaDasarExactRupiah: '2950.000000', biayaBufferExactRupiah: '50.000000', biayaTotalExactRupiah: '3000.000000', biayaDibulatkanRupiah: null, selisihPembulatanRupiah: null, statusPembulatan: 'BELUM_DITETAPKAN' },
           perbandinganPaguFinal: { status: 'DALAM_PAGU', paguTotalRupiah: '45000', biayaFinalExactRupiah: '3000.000000', selisihExactRupiah: '42000.000000' },
-        } },
-      }] : [], total: options.approvedFoodCost ? 1 : 0, limit: 1, offset: 0,
+        } } : null,
+      }] : [], total: options.approvedFoodCost || options.foodCostStatus ? 1 : 0, limit: 1, offset: 0,
     });
     if (url.includes('/pengadaan/kebutuhan/hitung')) return options.calculateStatus
       ? response({ statusCode: options.calculateStatus, code: 'TIDAK_DIIZINKAN', message: 'Ditolak', details: [], traceId: 'trace-calculate' }, options.calculateStatus)
-      : response({ ...calculation, id: '', snapshotStatus: undefined, items: bddSaved && options.recalculateBddPercent ? calculation.items.map((item) => ({ ...item, bddEfektifPersen: options.recalculateBddPercent, bddSumber: 'BDD_OPERASIONAL', kebutuhanKotorGram: '133.333' })) : calculation.items });
+      : response({
+        ...calculation,
+        id: '',
+        snapshotStatus: undefined,
+        items: bddSaved && options.recalculateBddPercent
+          ? calculation.items.map((item) => ({ ...item, bddEfektifPersen: options.recalculateBddPercent, bddSumber: 'BDD_OPERASIONAL', kebutuhanKotorGram: '133.333' }))
+          : calculation.items,
+        rincianGiziBahan: bddSaved && options.recalculateBddPercent
+          ? calculation.rincianGiziBahan?.map((ingredient) => ingredient.bahanId === calculation.items[0].bahanId ? {
+            ...ingredient,
+            bddPersen: options.recalculateBddPercent,
+            porsi: ingredient.porsi.map((portion) => ({
+              ...portion,
+              gramKotor: portion.kode === 'KECIL' ? '55.556' : '97.222',
+            })),
+          } : ingredient)
+          : calculation.rincianGiziBahan,
+      });
     if (url.includes('/pengadaan/kalkulasi-menu/snapshot')) return response(calculation, 201);
     return response({ items: [], total: 0, limit: 50, offset: 0 });
   });
-  const view = render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><MenuCalculationPage /></QueryClientProvider>);
+  const view = render(<MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><MenuCalculationPage /></QueryClientProvider></MemoryRouter>);
   return view;
 }
 
@@ -213,11 +253,55 @@ describe('MenuCalculationPage', () => {
   it('memakai food cost final Finance untuk KPI snapshot yang telah disetujui', async () => {
     setup({ menu: ['V'], rab: ['V'], foodCost: ['V'] }, { saved: calculation, approvedFoodCost: true });
     expect(await screen.findByText('Tersimpan · Versi 2')).toBeVisible();
+    expect(await screen.findByText('Pemeriksaan biaya telah disetujui')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Lihat hasil review' })).toBeVisible();
     expect(await screen.findByText('Biaya menu final')).toBeVisible();
     expect(screen.getByText('Rp 3.000')).toBeVisible();
-    expect(screen.getByText('Disetujui Pengawas Keuangan')).toBeVisible();
+    expect(screen.getAllByText('Disetujui Pengawas Keuangan').length).toBeGreaterThan(0);
     expect(screen.queryByText('Rp 2.264,4')).not.toBeInTheDocument();
     await waitFor(() => expect(vi.mocked(globalThis.fetch).mock.calls.some(([url]) => String(url).includes(`snapshotKalkulasiId=${snapshotId}`))).toBe(true));
+  });
+
+  it('tidak meminta food cost ketika pengguna tidak memiliki izin lihat food cost', async () => {
+    setup({ menu: ['V'], rab: ['V'] }, { saved: calculation });
+    expect(await screen.findByText('Tersimpan · Versi 2')).toBeVisible();
+    await waitFor(() => expect(vi.mocked(globalThis.fetch).mock.calls.some(([url]) => String(url).includes('/perencanaan/food-cost'))).toBe(false));
+  });
+
+  it('mengarahkan Ahli Gizi untuk menunggu saat usulan sedang diperiksa', async () => {
+    setup({ menu: ['V'], rab: ['V'], foodCost: ['V', 'I'] }, { saved: calculation, foodCostStatus: 'MENUNGGU_REVIEW' });
+    expect(await screen.findByText('Usulan sedang menunggu Pengawas Keuangan')).toBeVisible();
+    expect(screen.getByText('Tidak ada tindakan Ahli Gizi saat ini. Isi usulan tetap tersimpan selama pemeriksaan berlangsung.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Lihat usulan terkirim' })).toBeVisible();
+    expect(screen.getByText('Menunggu pemeriksaan', { selector: '.calculation-workflow small' }).closest('.current')).toBeTruthy();
+  });
+
+  it('menjadikan revisi Finance sebagai tindakan berikutnya', async () => {
+    setup({ menu: ['V'], rab: ['V'], foodCost: ['V', 'I'] }, { saved: calculation, foodCostStatus: 'PERLU_REVISI_AG' });
+    expect(await screen.findByText('Usulan dikembalikan untuk direvisi')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Perbaiki usulan' })).toBeVisible();
+    expect(screen.getByText('Perlu versi revisi', { selector: '.calculation-workflow small' }).closest('.current')).toBeTruthy();
+    expect(screen.getByText('Dikembalikan untuk revisi', { selector: '.calculation-workflow small' }).closest('.upcoming')).toBeTruthy();
+  });
+
+  it('membuka tab biaya dan memindahkan fokus ke bahan yang diminta Keuangan', async () => {
+    setup({ menu: ['V'], rab: ['V'], foodCost: ['V', 'I'] }, { saved: calculation, foodCostStatus: 'PERLU_REVISI_AG' });
+    fireEvent.click(await screen.findByRole('button', { name: /Buka bahan/ }));
+    await waitFor(() => expect(document.activeElement).toHaveAttribute('data-cost-ingredient', calculation.items[0].bahanId));
+  });
+
+  it('mengajukan satu periode melalui satu endpoint authoritative', async () => {
+    setup({ menu: ['V'], rab: ['V'], foodCost: ['V', 'I'] }, { saved: calculation, foodCostStatus: 'DRAFT_AG' });
+    const submit = await screen.findByRole('button', { name: 'Ajukan 1 periode ke Keuangan' });
+    expect(screen.getByRole('heading', { name: 'Satu periode siap diajukan' })).toBeVisible();
+    fireEvent.click(submit);
+
+    expect(await screen.findByText(/Satu periode berhasil diajukan/)).toBeVisible();
+    const call = vi.mocked(globalThis.fetch).mock.calls.find(([url, init]) => String(url).endsWith(`/perencanaan/food-cost/periode/${scheduleId}/ajukan`) && init?.method === 'POST');
+    expect(call).toBeTruthy();
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ jadwalMenuVersi: 3 });
+    expect(new Headers(call?.[1]?.headers).get('idempotency-key')).toBeTruthy();
+    expect(vi.mocked(globalThis.fetch).mock.calls.some(([url]) => /\/perencanaan\/food-cost\/[^/]+\/ajukan$/.test(String(url)))).toBe(false);
   });
 
   it('menampilkan koreksi hanya untuk capability verifikasi RAB pada snapshot tersimpan', async () => {
@@ -317,6 +401,14 @@ describe('MenuCalculationPage', () => {
     expect(ingredientRow).toHaveTextContent('90%');
     expect(ingredientRow).toHaveTextContent('BDD operasional');
     expect(ingredientRow).toHaveTextContent('133.333 g');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Porsi' }));
+    const smallPortion = screen.getByRole('article', { name: 'Porsi kecil' });
+    const largePortion = screen.getByRole('article', { name: 'Porsi besar' });
+    expect(smallPortion).toHaveTextContent('90%');
+    expect(smallPortion).toHaveTextContent('55,556 g');
+    expect(largePortion).toHaveTextContent('90%');
+    expect(largePortion).toHaveTextContent('97,222 g');
   });
 
   it('memvalidasi persentase BDD dan mempertahankan idempotency key saat retry gagal', async () => {
@@ -529,14 +621,16 @@ describe('MenuCalculationPage', () => {
     setup({ menu: ['V'], rab: ['V'] });
     expect(await screen.findByText('Rp 2.264,4')).toBeVisible();
     fireEvent.click(screen.getByRole('tab', { name: 'Porsi' }));
-    const portionTable = screen.getByRole('table', { name: 'Kebutuhan bahan per profil porsi' });
-    expect(portionTable).toHaveTextContent('Kebutuhan bahan makanan untuk Porsi kecil');
-    expect(portionTable).toHaveTextContent('Kebutuhan bahan makanan untuk Porsi besar');
-    expect(portionTable).toHaveTextContent('Nasi putih');
-    expect(portionTable).toHaveTextContent('1/2 centong');
-    expect(portionTable).toHaveTextContent('62,5 g');
-    expect(portionTable).toHaveTextContent('109,375 g');
-    expect(portionTable).toHaveTextContent('80%');
+    const smallPortion = screen.getByRole('article', { name: 'Porsi kecil' });
+    const largePortion = screen.getByRole('article', { name: 'Porsi besar' });
+    expect(smallPortion).toHaveTextContent('2 porsi');
+    expect(smallPortion).toHaveTextContent('Nasi putih');
+    expect(smallPortion).toHaveTextContent('1/2 centong');
+    expect(smallPortion).toHaveTextContent('62,5 g');
+    expect(smallPortion).toHaveTextContent('80%');
+    expect(largePortion).toHaveTextContent('1 porsi');
+    expect(largePortion).toHaveTextContent('109,375 g');
+    expect(largePortion).toHaveTextContent('80%');
   });
 
   it('memuat rincian bahan untuk snapshot lama yang hanya memiliki perbandingan gizi', async () => {
@@ -569,3 +663,4 @@ describe('MenuCalculationPage', () => {
     expect(screen.getAllByText('Anda tidak memiliki izin untuk tindakan ini.')).toHaveLength(1);
   });
 });
+import { MemoryRouter } from 'react-router-dom';

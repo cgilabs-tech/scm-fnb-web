@@ -232,6 +232,7 @@ export interface EffectiveNavigation {
 }
 
 export interface ManagedNavigationItem extends NavigationItem {
+  active?: boolean;
   assigned?: boolean;
   eligible?: boolean;
   requiredResources?: RbacResource[];
@@ -241,6 +242,7 @@ export interface ManagedNavigationItem extends NavigationItem {
 export interface RoleNavigationConfiguration {
   role: Role;
   revision: number;
+  permissions: RolePermissions;
   items: ManagedNavigationItem[];
 }
 
@@ -454,7 +456,7 @@ export interface FoodCostReviewItem {
   selisihBiayaExactRupiah?: string; alasan?: string; mapping?: DomainRecord; het?: DomainRecord;
 }
 export interface FoodCostReview extends DomainRecord {
-  proposalId: string; status: 'DISETUJUI_FINANCE' | 'PERLU_REVISI_AG'; totalUsulanExactRupiah: string;
+  proposalId: string; status: 'SELESAI_DIPERIKSA' | 'DISETUJUI_FINANCE' | 'PERLU_REVISI_AG'; totalUsulanExactRupiah: string;
   jumlahPorsiTotal?: number | null; foodCostDisetujuiPerPorsiExactRupiah?: string | null;
   totalDisetujuiExactRupiah?: string; selisihTotalExactRupiah?: string; paguTotalRupiah?: string; statusPagu?: string;
   totalBahanUtamaDisetujuiExactRupiah?: string; biayaBumbuDisetujuiExactRupiah?: string;
@@ -478,20 +480,62 @@ export interface FoodCostProposal extends DomainRecord {
   riwayatProposal?: Array<Pick<FoodCostProposal, 'id' | 'version' | 'parentId' | 'aktif' | 'totalUsulanExactRupiah' | 'dibuatPada' | 'diajukanPada'> & { statusProposal: string }>;
 }
 export interface WeeklyFoodCostReviewDay {
+  jumlahBahan?: number; totalDisetujuiExactRupiah?: string | null;
+  perubahan?: Array<{ bahanId: string; bahanNama: string; hargaUsulanRupiah: string; satuanUsulan: string; gramPerSatuanUsulan: string; hargaDisetujuiRupiah: string; satuanDisetujui: string; gramPerSatuanDisetujui: string; selisihBiayaExactRupiah?: string; alasan?: string }>;
   tanggalLayanan: string; proposalId: string | null; statusProposal: string; statusReview: string;
   totalUsulanExactRupiah: string | null; paguTotalRupiah: string | null; selisihExactRupiah: string | null;
   statusPagu: string; dibuatOlehNama?: string;
 }
 export interface WeeklyFoodCostReview {
   id: string; jadwalMenuId: string; jadwalMenuVersi: number; namaJadwal: string; tanggalMulai: string; tanggalSelesai: string;
-  jumlahHariLayanan: number; jumlahUsulan: number; jumlahMenungguReview: number; jumlahPerluRevisi: number; jumlahDisetujui: number;
-  statusKelengkapan: 'LENGKAP' | 'BELUM_LENGKAP'; statusReview: string; totalRabUsulanExactRupiah: string;
+  jumlahHariLayanan: number; jumlahUsulan: number; jumlahMenungguReview: number; jumlahSelesaiDiperiksa: number; jumlahPerluRevisi: number; jumlahDisetujui: number;
+  statusKelengkapan: 'LENGKAP' | 'BELUM_LENGKAP'; statusReview: string; dapatDisetujui: boolean; totalRabUsulanExactRupiah: string;
   totalPaguRupiah: string | null; selisihPaguExactRupiah: string | null; statusPagu: string; days: WeeklyFoodCostReviewDay[];
+  persetujuan: { id: string; status: 'DISETUJUI_FINANCE'; disetujuiOleh: string; disetujuiPada: string } | null;
 }
+export interface FoodCostPeriodDay {
+  tanggalLayanan: string; proposalId: string | null; snapshotKalkulasiId: string | null;
+  status: 'BELUM_DIBUAT' | 'DRAFT_SIAP' | 'MENUNGGU_REVIEW' | 'PERLU_REVISI' | 'DISETUJUI';
+  statusProposal: string; statusReview: string; tindakanBerikutnya: string;
+  pemilikTahapBerikutnya: 'AHLI_GIZI' | 'PENGAWAS_KEUANGAN';
+}
+export interface FoodCostPeriodSummary {
+  id: string; jadwalMenuId: string; jadwalMenuVersi: number; namaJadwal: string;
+  tanggalMulai: string | null; tanggalSelesai: string | null; jumlahHariLayanan: number;
+  statusKelengkapan: 'LENGKAP' | 'BELUM_LENGKAP';
+  statusPengajuan: 'BELUM_LENGKAP' | 'SIAP_DIAJUKAN' | 'DIAJUKAN_KE_FINANCE' | 'PERLU_REVISI' | 'DISETUJUI_FINANCE';
+  dapatDiajukan: boolean; jumlahDraf: number; jumlahDiajukan: number; jumlahMenungguReview: number;
+  jumlahPerluRevisi: number; jumlahDisetujui: number;
+  kekurangan: Array<{ tanggalLayanan: string; kode: string; pesan: string; bahanId?: string; bahanNama?: string }>;
+  days: FoodCostPeriodDay[];
+}
+export interface RoundingRuleInput {
+  method: 'CEILING_AWAY_FROM_ZERO';
+  point: 'PER_TOTAL' | 'PER_COMPONENT';
+  reference: string;
+  effectiveFrom: string;
+  effectiveUntil?: string | null;
+}
+
+export interface RoundingRule extends RoundingRuleInput {
+  id: string;
+  version: string;
+  revision: number;
+  status: 'DRAFT' | 'DIAJUKAN' | 'AKTIF' | 'DITOLAK' | 'NONAKTIF';
+}
+
+export interface RoundingDecision {
+  id: string;
+  action: 'AJUKAN' | 'AKTIFKAN' | 'TOLAK' | 'DIGANTIKAN';
+  reason: string;
+  occurredAt: string;
+}
+
 export interface FoodCostPublication {
   id: string; reviewId: string; proposalId: string; tanggalLayanan: string; awalMinggu: string; sourceFingerprint: string;
   publishedBy: string; publishedAt: string; procurement: { status: 'DIPUBLIKASIKAN'; jumlahBahan: number };
   rabFinal: { id?: string; status: 'FINAL' | 'DIBLOKIR_PEMBULATAN'; exactTotalRupiah: string; realRupiah: string | null;
+    roundingPoint?: 'PER_TOTAL' | 'PER_COMPONENT';
     roundedRupiah: string | null; roundingDifferenceRupiah: string | null; roundingRuleId: string | null; roundingRuleVersion: string | null;
     fingerprint?: string; createdAt?: string };
 }
@@ -549,8 +593,11 @@ export interface StockControlResponse {
   batchFefo: Array<{ id: string; bahanId: string; bahanNama: string; kodeBatch: string; saldo: string; kedaluwarsa: string; lokasi?: string; urutanFefo: number; status: string }>;
   rekonsiliasi: Array<{ batchId: string; bahanId: string; bahanNama: string; kodeBatch: string; jumlahAwal: string; mutasiBersih: string; saldo: string; saldoHitung: string; status: string }>;
 }
-export interface DailyReportResponse { tanggal: string; kesiapan: OperationalReadiness; pengadaan: { total?: number; nilaiRupiah?: number }; penerimaan: { total?: number; jumlahItem?: number }; suhu: { total?: number; normal?: number }; distribusi: { total?: number; jumlahPorsi?: number }; sisaPangan: { total?: number; beratKg?: string }; keuangan: { total?: number; nilaiRupiah?: number }; }
-export interface WeeklyReportResponse { dari: string; sampai: string; harian: Array<{ tanggal: string; jumlahPengiriman: number; jumlahPorsi: number }>; anggaran: Array<{ awalMinggu: string; anggaranRupiah: number; realisasiRupiah: number; sisaRupiah: number }>; stok: { terpakai?: string; diterima?: string }; klaim: { total?: number; selesai?: number; lewatTenggat?: number }; }
+export interface DailyReportResponse { tanggal: string; kesiapan: OperationalReadiness; pengadaan: { total?: number; nilaiRupiah?: number }; penerimaan: { total?: number; jumlahItem?: number }; suhu: { total?: number; normal?: number }; distribusi: { total?: number; jumlahPorsi?: number }; sisaPangan: { total?: number; beratKg?: string }; keuangan: {
+  total?: number; nilaiRupiah?: number; penerimaanRupiah?: number; pengeluaranRupiah?: number; tarikTunaiRupiah?: number;
+  pembalikanMasukRupiah?: number; pembalikanKeluarRupiah?: number; perubahanSaldoRupiah?: number; jumlahRiwayatLama?: number;
+}; }
+export type WeeklyReportResponse = GeneratedComponents['schemas']['WeeklyReportResponseDto'];
 export interface SupplierScorecardResponse { dari: string; sampai: string; items: Array<{ pemasokId?: string; pemasokNama: string; jumlahPo: number; nilaiPoRupiah: number; jumlahKlaim: number; klaimSelesai: number; klaimLewatSla: number; nilaiKlaimRupiah: number; rataRataPenyelesaianHari: number | null }>; }
 export interface AuditVerification { status: 'VALID' | 'TIDAK_VALID'; checkedRows: number; firstInvalidId: string | null; checkedAt: string; lastHash?: string | null; }
 

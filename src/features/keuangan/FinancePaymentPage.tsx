@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router-dom';
+import { apiRequest } from '../../lib/api';
 import { SearchableSelect } from '../../shared/ui/SearchableSelect';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -16,7 +18,7 @@ import { Dialog as Modal } from '../../shared/ui/Dialog';
 type SourceKind = 'SUPPLIER_INVOICE' | 'DIRECT_PURCHASE';
 type RootAction = 'hitung-ulang' | 'ajukan' | 'verifikasi' | 'tolak' | 'batalkan';
 type ClassificationValue = { categoryVersionId: string; amountRupiah: string; description: string };
-type AllocationValue = { sourceKind: SourceKind; sourceId: string; amountRupiah: string; classifications: ClassificationValue[] };
+type AllocationValue = { spmId?:string; sourceKind: SourceKind; sourceId: string; amountRupiah: string; classifications: ClassificationValue[] };
 type FormValue = { paymentDate: string; cashSourceComponentId: string; paymentMethod: 'TRANSFER_BANK' | 'TUNAI'; bankReference: string; nominalRupiah: string; reason: string; backdateReason: string; allocations: AllocationValue[] };
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
@@ -25,7 +27,7 @@ const timestamp = (value?: string) => value ? formatTimestamp(value) : '—';
 const emptyClassification = (): ClassificationValue => ({ categoryVersionId: '', amountRupiah: '', description: '' });
 const emptyAllocation = (): AllocationValue => ({ sourceKind: 'SUPPLIER_INVOICE', sourceId: '', amountRupiah: '', classifications: [emptyClassification()] });
 const emptyValue = (): FormValue => ({ paymentDate: today(), cashSourceComponentId: '', paymentMethod: 'TRANSFER_BANK', bankReference: '', nominalRupiah: '', reason: '', backdateReason: '', allocations: [emptyAllocation()] });
-const fromRecord = (record: FinancePayment): FormValue => ({ paymentDate: record.paymentDate, cashSourceComponentId: record.cashSourceComponentId, paymentMethod: record.paymentMethod, bankReference: record.bankReference ?? '', nominalRupiah: String(record.nominalRupiah), reason: record.reason, backdateReason: record.backdateReason ?? '', allocations: record.allocations.map((allocation) => ({ sourceKind: allocation.sourceKind, sourceId: allocation.sourceId, amountRupiah: String(allocation.amountRupiah), classifications: allocation.classifications.map((line) => ({ categoryVersionId: line.categoryVersionId, amountRupiah: String(line.amountRupiah), description: line.description })) })) });
+const fromRecord = (record: FinancePayment): FormValue => ({ paymentDate: record.paymentDate, cashSourceComponentId: record.cashSourceComponentId, paymentMethod: record.paymentMethod, bankReference: record.bankReference ?? '', nominalRupiah: String(record.nominalRupiah), reason: record.reason, backdateReason: record.backdateReason ?? '', allocations: record.allocations.map((allocation) => ({ sourceKind: allocation.sourceKind, spmId: (allocation as {spmId?:string}).spmId, sourceId: allocation.sourceId, amountRupiah: String(allocation.amountRupiah), classifications: allocation.classifications.map((line) => ({ categoryVersionId: line.categoryVersionId, amountRupiah: String(line.amountRupiah), description: line.description })) })) });
 
 function Feedback({ error, onConflict }: { error: unknown; onConflict?: () => void }) {
   if (!error) return null;
@@ -33,8 +35,14 @@ function Feedback({ error, onConflict }: { error: unknown; onConflict?: () => vo
   return <div className="inline-alert" role="alert"><strong>{conflict ? 'Konflik perubahan' : 'Belum dapat diproses'}</strong><span>{error instanceof ApiError ? errorMessage(error) : error instanceof Error ? error.message : errorMessage(error)}</span>{error instanceof ApiError && error.traceId && <small>Referensi dukungan: {error.traceId}</small>}{conflict && onConflict && <button type="button" className="button compact" onClick={onConflict}>Muat data terbaru</button>}</div>;
 }
 
-function PaymentForm({ record, onClose }: { record?: FinancePayment; onClose: () => void }) {
-  const [value, setValue] = useState<FormValue>(() => record ? fromRecord(record) : emptyValue());
+type SpmPayment = {id:string; number:string; ready:boolean; snapshot:{pairId:string;lines:{invoiceId:string;description:string}[]}; balances:{invoiceId:string;remaining:number}[]};
+function PaymentForm({ record, onClose, spm }: { record?: FinancePayment; onClose: () => void; spm?:SpmPayment }) {
+  const [value, setValue] = useState<FormValue>(() => {
+    if (record) return fromRecord(record);
+    if (!spm) return emptyValue();
+    const allocations=spm.balances.filter(b=>b.remaining>0).map(b=>({ ...emptyAllocation(),spmId:spm.id,sourceId:b.invoiceId,amountRupiah:String(b.remaining),classifications:[{...emptyClassification(),amountRupiah:String(b.remaining),description:spm.snapshot.lines.find(l=>l.invoiceId===b.invoiceId)?.description??''}]}));
+    return {...emptyValue(),cashSourceComponentId:spm.snapshot.pairId,reason:`Pembayaran ${spm.number}`,nominalRupiah:String(spm.balances.reduce((sum,b)=>sum+b.remaining,0)),allocations};
+  });
   const [idempotencyKey] = useState(makeIdempotencyKey);
   const sources = useQuery({ queryKey: queryKeys.financeCashSources('AKTIF'), queryFn: ({ signal }) => financeCashSourceApi.list('AKTIF', signal) });
   const pairs = useQuery({ queryKey: queryKeys.financeCashSourceComponents('AKTIF'), queryFn: ({ signal }) => financeCashSourceApi.listPairs('AKTIF', signal) });
@@ -53,6 +61,7 @@ function PaymentForm({ record, onClose }: { record?: FinancePayment; onClose: ()
     queryFn: async ({ signal }) => Promise.all(value.allocations.filter((item) => item.sourceId).map((item) => financePaymentApi.obligation(item.sourceKind, item.sourceId, signal))),
     enabled: value.allocations.some((item) => Boolean(item.sourceId)),
   });
+  const payable = useQuery({queryKey:['spm','payable',value.allocations.map(a=>a.sourceId)],queryFn:({signal})=>Promise.all(value.allocations.map(a=>a.sourceKind==='SUPPLIER_INVOICE' && a.sourceId ? apiRequest<{id:string;number:string;remaining:number;pairId:string;masked:string}[]>(`/keuangan/spm/siap-bayar/${a.sourceId}`,{signal}):[])),enabled:value.allocations.some(a=>a.sourceKind==='SUPPLIER_INVOICE' && a.sourceId!=='' )});
   const obligationBySource = new Map((obligations.data ?? []).map((item) => [`${item.sourceKind}:${item.sourceId}`, item]));
   const invoicesList = invoices.data?.items ?? []; const directList = directs.data?.items ?? [];
   const referenceError = sources.error ?? pairs.error ?? components.error ?? invoices.error ?? directs.error ?? categories.error;
@@ -61,9 +70,10 @@ function PaymentForm({ record, onClose }: { record?: FinancePayment; onClose: ()
   const updateClassification = (allocationIndex: number, lineIndex: number, change: Partial<ClassificationValue>) => setValue((current) => ({ ...current, allocations: current.allocations.map((allocation, position) => position !== allocationIndex ? allocation : { ...allocation, classifications: allocation.classifications.map((line, currentLine) => currentLine === lineIndex ? { ...line, ...change } : line) }) }));
   const mutation = useMutation({
     mutationFn: () => {
+      if (value.allocations.some(a=>a.sourceKind==='SUPPLIER_INVOICE' && !a.spmId)) throw new Error('Pilih SPM terbit dengan tanda tangan lengkap.');
       if (referenceError) throw new Error('Data acuan pembayaran gagal dimuat. Muat ulang sebelum menyimpan draf.');
       if (obligations.isFetching || obligations.isError || obligations.data?.length !== value.allocations.length) throw new Error('Nilai kewajiban untuk seluruh alokasi harus berhasil dimuat dari sistem sebelum menyimpan.');
-      const body: CreateFinancePaymentInput = { paymentDate: value.paymentDate, cashSourceComponentId: value.cashSourceComponentId, paymentMethod: value.paymentMethod, ...(value.paymentMethod === 'TRANSFER_BANK' ? { bankReference: value.bankReference } : {}), nominalRupiah: Number(value.nominalRupiah), reason: value.reason, ...(value.backdateReason ? { backdateReason: value.backdateReason } : {}), allocations: value.allocations.map((allocation) => ({ sourceKind: allocation.sourceKind, sourceId: allocation.sourceId, amountRupiah: Number(allocation.amountRupiah), classifications: allocation.classifications.map((line) => ({ categoryVersionId: line.categoryVersionId, amountRupiah: Number(line.amountRupiah), description: line.description })) })) };
+      const body: CreateFinancePaymentInput = { paymentDate: value.paymentDate, cashSourceComponentId: value.cashSourceComponentId, paymentMethod: value.paymentMethod, ...(value.paymentMethod === 'TRANSFER_BANK' ? { bankReference: value.bankReference } : {}), nominalRupiah: Number(value.nominalRupiah), reason: value.reason, ...(value.backdateReason ? { backdateReason: value.backdateReason } : {}), allocations: value.allocations.map((allocation) => ({ sourceKind: allocation.sourceKind, spmId: (allocation as {spmId?:string}).spmId, sourceId: allocation.sourceId, amountRupiah: Number(allocation.amountRupiah), classifications: allocation.classifications.map((line) => ({ categoryVersionId: line.categoryVersionId, amountRupiah: Number(line.amountRupiah), description: line.description })) })) };
       return record ? financePaymentApi.update(record, body) : financePaymentApi.create(body, idempotencyKey);
     },
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['keuangan', 'payment'] }); onClose(); },
@@ -82,8 +92,13 @@ function PaymentForm({ record, onClose }: { record?: FinancePayment; onClose: ()
       {value.paymentDate < today() && <label className="field full"><span>Alasan memakai tanggal lampau *</span><textarea required maxLength={500} value={value.backdateReason} onChange={(event) => setValue({ ...value, backdateReason: event.target.value })} /></label>}
       <fieldset className="repeater"><legend>Alokasi kewajiban dan klasifikasi</legend><div className="repeater-list">{value.allocations.map((allocation, index) => {
         const obligation = obligationBySource.get(`${allocation.sourceKind}:${allocation.sourceId}`); return <div className="repeater-row payment-allocation" key={`${index}-${allocation.sourceKind}`}><div className="repeater-heading"><strong>Alokasi {index + 1}</strong>{value.allocations.length > 1 && <button type="button" className="text-button danger-text" onClick={() => setValue({ ...value, allocations: value.allocations.filter((_, position) => position !== index) })}>Hapus alokasi</button>}</div>
-          <label className="field"><span>Jenis kewajiban *</span><SearchableSelect value={allocation.sourceKind} onChange={(event) => updateAllocation(index, { sourceKind: event.target.value as SourceKind, sourceId: '' })}><option value="SUPPLIER_INVOICE">Tagihan pemasok</option><option value="DIRECT_PURCHASE">Pengadaan langsung</option></SearchableSelect></label>
-          <label className="field"><span>Tagihan yang dibayar *</span><SearchableSelect required value={allocation.sourceId} onChange={(event) => updateAllocation(index, { sourceId: event.target.value })}><option value="">Pilih tagihan...</option>{sourceOptions(allocation.sourceKind).filter((item) => item.eligible || item.id === allocation.sourceId).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</SearchableSelect></label>
+          <label className="field"><span>Jenis kewajiban *</span><SearchableSelect value={allocation.sourceKind} onChange={(event) => updateAllocation(index, { sourceKind: event.target.value as SourceKind, sourceId: '',spmId:undefined })}><option value="SUPPLIER_INVOICE">Tagihan pemasok</option><option value="DIRECT_PURCHASE">Pengadaan langsung</option></SearchableSelect></label>
+          <label className="field"><span>Tagihan yang dibayar *</span><SearchableSelect required value={allocation.sourceId} onChange={(event) => updateAllocation(index, { sourceId: event.target.value,spmId:undefined })}><option value="">Pilih tagihan...</option>{sourceOptions(allocation.sourceKind).filter((item) => item.eligible || item.id === allocation.sourceId).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</SearchableSelect></label>
+          {allocation.sourceKind==='SUPPLIER_INVOICE' && allocation.sourceId && <label className="field"><span>SPM terbit dan bertanda tangan *</span>
+            <SearchableSelect required value={allocation.spmId??''} onChange={e=>{const row=payable.data?.[index]?.find(r=>r.id===e.target.value);updateAllocation(index,{spmId:row?.id});if(row)setValue(v=>({...v,cashSourceComponentId:row.pairId,paymentMethod:'TRANSFER_BANK'}));}}>
+              <option value="">Pilih SPM</option>{payable.data?.[index]?.map(row=><option key={row.id} value={row.id}>{row.number} ? {row.masked} ? Sisa {rupiah(row.remaining)}</option>)}
+              {allocation.spmId && !payable.data?.[index]?.some(r=>r.id===allocation.spmId) && <option value={allocation.spmId}>{spm?.number??'SPM terhubung'}</option>}
+            </SearchableSelect>{payable.isError?<small role="alert">{errorMessage(payable.error)}</small>:!payable.isFetching && !payable.data?.[index]?.length && !allocation.spmId && <small>Belum ada SPM siap bayar. Terbitkan dan lengkapi tanda tangan terlebih dahulu.</small>}</label>}
           <label className="field"><span>Nominal alokasi (Rp) *</span><input type="number" min="1" step="1" required value={allocation.amountRupiah} onChange={(event) => updateAllocation(index, { amountRupiah: event.target.value })} /></label>
           <aside className="obligation-card">{!allocation.sourceId ? <span>Pilih tagihan untuk melihat kewajiban.</span> : obligations.isFetching ? <span>Memuat nilai kewajiban...</span> : obligation ? <><strong>Maksimum yang dapat dibayar {rupiah(obligation.availableCapacityRupiah)}</strong><span>Nilai kotor {rupiah(obligation.grossObligationRupiah)} · kredit disetujui {rupiah(obligation.approvedCreditRupiah)} · pembayaran yang sedang diproses {rupiah(obligation.paymentReservationRupiah)}</span><small>{obligation.legacyPaidRupiah > 0 ? `Pembayaran terdahulu tercatat ${rupiah(obligation.legacyPaidRupiah)}.` : 'Belum ada pembayaran terdahulu.'}</small></> : <span className="danger-text">Nilai kewajiban gagal dimuat; draf belum dapat disimpan.</span>}</aside>
           <div className="classification-list">{allocation.classifications.map((line, lineIndex) => <fieldset key={lineIndex}><legend>Klasifikasi {lineIndex + 1}</legend><label className="field"><span>Kategori aktif *</span><SearchableSelect required value={line.categoryVersionId} onChange={(event) => updateClassification(index, lineIndex, { categoryVersionId: event.target.value })}><option value="">Pilih kategori kompatibel...</option>{eligibleCategories.map((item) => <option key={item.id} value={item.id}>{item.code} — {item.name}</option>)}</SearchableSelect></label><label className="field"><span>Nominal klasifikasi (Rp) *</span><input type="number" min="1" step="1" required value={line.amountRupiah} onChange={(event) => updateClassification(index, lineIndex, { amountRupiah: event.target.value })} /></label><label className="field full"><span>Deskripsi *</span><textarea required maxLength={500} value={line.description} onChange={(event) => updateClassification(index, lineIndex, { description: event.target.value })} /></label>{allocation.classifications.length > 1 && <button type="button" className="text-button danger-text" onClick={() => updateAllocation(index, { classifications: allocation.classifications.filter((_, position) => position !== lineIndex) })}>Hapus klasifikasi</button>}</fieldset>)}</div>
@@ -93,7 +108,7 @@ function PaymentForm({ record, onClose }: { record?: FinancePayment; onClose: ()
     <aside className="context-note"><strong>Nilai diperiksa oleh sistem</strong><span>Total, alokasi, klasifikasi, penerima, periode, pembayaran yang sedang diproses, dan aturan akan diperiksa saat draf disimpan. Kategori Pajak/BPJS dan periode layanan hanya dapat digunakan setelah aturannya disahkan.</span></aside>
     {selectedSource && <p className="form-help">Sumber terpilih: {selectedSource.code} — {selectedSource.displayName} ({selectedSource.type}).</p>}
     <Feedback error={mutation.error} onConflict={() => { void queryClient.invalidateQueries({ queryKey: ['keuangan', 'payment'] }); onClose(); }} />
-    <div className="dialog-actions"><button type="button" className="button" onClick={onClose}>Batal</button><button className="button primary" disabled={mutation.isPending || obligations.isFetching || referencesLoading || Boolean(referenceError)}>{mutation.isPending ? 'Menyimpan...' : 'Simpan draf'}</button></div>
+    <div className="dialog-actions"><button type="button" className="button" onClick={onClose}>Batal</button><button className="button primary" disabled={mutation.isPending || value.allocations.some(a=>a.sourceKind==='SUPPLIER_INVOICE' && !a.spmId) || obligations.isFetching || referencesLoading || Boolean(referenceError)}>{mutation.isPending ? 'Menyimpan...' : 'Simpan draf'}</button></div>
   </form></Modal>;
 }
 
@@ -136,6 +151,8 @@ function Timeline({ items }: { items: Array<{ id: string; sequence: number; acti
 
 export function FinancePaymentPage() {
   const user = useSession((state) => state.user); const permissions = user?.permissions;
+  const [spmParams,setParams]=useSearchParams();const spmId=spmParams.get('spm');
+  const spm=useQuery({queryKey:['spm','payment',spmId],queryFn:({signal})=>apiRequest<SpmPayment>(`/keuangan/spm/${spmId}`,{signal}),enabled:!!spmId && can('financePayment','input',permissions)});
   const [status, setStatus] = useState('SEMUA'); const [periodId, setPeriodId] = useState(''); const [limit, setLimit] = useState(10); const [offset, setOffset] = useState(0);
   const [form, setForm] = useState<FinancePayment | 'new'>(); const [detail, setDetail] = useState<FinancePayment>(); const [action, setAction] = useState<{ record: FinancePayment; action: RootAction }>(); const [reversal, setReversal] = useState<FinancePayment>(); const [reversalDecision, setReversalDecision] = useState<{ reversal: FinancePaymentReversal; action: 'verifikasi' | 'tolak' }>(); const [evidence, setEvidence] = useState<{ kind: 'FINANCE_PAYMENT' | 'FINANCE_PAYMENT_REVERSAL'; id: string; label: string }>();
   const params = new URLSearchParams({ limit: String(limit), offset: String(offset), status, ...(periodId ? { periodId } : {}) });
@@ -156,6 +173,9 @@ export function FinancePaymentPage() {
       })}</tbody></table></div>}
       {payments.data && <Pagination total={payments.data.total} limit={limit} offset={offset} onChange={setOffset} onLimit={(next) => { setLimit(next); setOffset(0); }} />}
     </section>
-    {form && <PaymentForm record={form === 'new' ? undefined : form} onClose={() => setForm(undefined)} />}{action && <ActionDialog {...action} onClose={() => setAction(undefined)} />}{reversal && <ReversalDialog record={reversal} candidates={items} onClose={() => setReversal(undefined)} />}{reversalDecision && <ReversalDecisionDialog {...reversalDecision} onClose={() => setReversalDecision(undefined)} />}{evidence && <FinanceEvidenceDialog parentKind={evidence.kind} parentId={evidence.id} parentLabel={evidence.label} onClose={() => setEvidence(undefined)} />}{detail && <PaymentDetail item={detail} sources={sources.data?.items ?? []} pairs={pairs.data?.items ?? []} components={components.data?.items ?? []} categories={categories.data?.items ?? []} onClose={() => setDetail(undefined)} />}
+    {spmId && spm.error && <p role="alert">{errorMessage(spm.error)}</p>}
+    {spmId && spm.data && (!spm.data.ready || !spm.data.balances.some(b=>b.remaining>0)) && <p role="alert">SPM tidak siap bayar atau alokasi sudah habis.</p>}
+    {spmId && spm.data?.ready && spm.data.balances.some(b=>b.remaining>0) && canCreate && <PaymentForm spm={spm.data} onClose={()=>setParams({})}/>}
+    {form && !spmId && <PaymentForm record={form === 'new' ? undefined : form} onClose={() => setForm(undefined)} />}{action && <ActionDialog {...action} onClose={() => setAction(undefined)} />}{reversal && <ReversalDialog record={reversal} candidates={items} onClose={() => setReversal(undefined)} />}{reversalDecision && <ReversalDecisionDialog {...reversalDecision} onClose={() => setReversalDecision(undefined)} />}{evidence && <FinanceEvidenceDialog parentKind={evidence.kind} parentId={evidence.id} parentLabel={evidence.label} onClose={() => setEvidence(undefined)} />}{detail && <PaymentDetail item={detail} sources={sources.data?.items ?? []} pairs={pairs.data?.items ?? []} components={components.data?.items ?? []} categories={categories.data?.items ?? []} onClose={() => setDetail(undefined)} />}
   </div>;
 }

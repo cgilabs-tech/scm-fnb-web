@@ -56,13 +56,13 @@ describe('FinanceTopUpPage', () => {
     expect(JSON.parse(String(request?.body))).toEqual(expect.objectContaining({ destinationCashSourceId: sourceId, nominalRupiah: 2500, allocations: [{ cashSourceComponentId: pairId, amountRupiah: 2500 }] }));
   });
 
-  it('tidak menawarkan verifikasi kepada maker meski capability K ikut dimiliki', async () => {
-    useSession.getState().setSession('token', { id: 'pk-maker', name: 'Maker', username: 'maker', role: 'PK', permissions: permissions({ topUpFinance: ['V', 'I', 'K', 'U'], sumberKasFinance: ['V'], komponenDanaFinance: ['V'] }) });
+  it.each([true, false])('mengatur verifikasi dan penolakan pengajuan sendiri berdasarkan izin K: %s', async (canVerify) => {
+    useSession.getState().setSession('token', { id: 'pk-maker', name: 'Maker', username: 'maker', role: 'PK', permissions: permissions({ topUpFinance: canVerify ? ['V', 'I', 'K', 'U'] : ['V', 'I', 'U'], sumberKasFinance: ['V'], komponenDanaFinance: ['V'] }) });
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => Promise.resolve(new Response(JSON.stringify(references(String(url))), { status: 200 })));
     render(<QueryClientProvider client={client()}><FinanceTopUpPage /></QueryClientProvider>);
     expect(await screen.findByText('TOPUP-SYN-001')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Verifikasi' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Tolak' })).not.toBeInTheDocument();
+    expect(Boolean(screen.queryByRole('button', { name: 'Verifikasi' }))).toBe(canVerify);
+    expect(Boolean(screen.queryByRole('button', { name: 'Tolak' }))).toBe(canVerify);
   });
 
   it('mengirim If-Match dan idempotency key saat checker berbeda memverifikasi', async () => {

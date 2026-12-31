@@ -61,7 +61,7 @@ test('KS memverifikasi absensi diajukan tanpa affordance maker', async ({ page }
   const dialog = page.getByRole('dialog', { name: 'Verifikasi absensi' });
   await dialog.getByLabel('Alasan tindakan *').fill('Data browser telah diperiksa');
   await dialog.getByRole('button', { name: 'Verifikasi absensi' }).click();
-  await expect(page.getByText('Diverifikasi', { exact: true })).toBeVisible();
+  await expect(page.getByRole('row').getByText('Diverifikasi', { exact: true })).toBeVisible();
   const dimensions = await page.locator('.workspace').evaluate((element) => ({ document: element.scrollWidth, visible: element.clientWidth }));
   expect(dimensions.document).toBeLessThanOrEqual(dimensions.visible + 1);
 });

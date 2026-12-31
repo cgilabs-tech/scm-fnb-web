@@ -1,3 +1,5 @@
+import { additionalNutrients } from '../../shared/nutritionComponents';
+import { useSearchParams } from 'react-router-dom';
 import { SearchableSelect } from '../../shared/ui/SearchableSelect';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type KeyboardEvent } from 'react';
@@ -9,6 +11,7 @@ import { useSession } from '../../lib/session';
 import { EmptyState, ErrorState, LoadingState } from '../../shared/AsyncState';
 import { StatusChip, type StatusTone } from '../../shared/StatusChip';
 import { FoodCostProposalPanel } from './FoodCostProposalPanel';
+import { FoodCostPeriodPanel } from './FoodCostPeriodPanel';
 import { enumLabel, formatDate } from '../../shared/format';
 import { decimalValue, MenuNutritionSheet } from '../../shared/MenuNutritionSheet';
 import { Dialog } from '../../shared/ui/Dialog';
@@ -30,13 +33,6 @@ function nextTab(current: Tab, key: string): Tab | null {
   if (key === 'ArrowLeft') return tabs[(index - 1 + tabs.length) % tabs.length].key;
   return null;
 }
-const additionalNutrients = [
-  ['airG', 'Air'], ['abuG', 'Abu'], ['kalsiumMg', 'Kalsium'], ['fosforMg', 'Fosfor'], ['besiMg', 'Besi'],
-  ['natriumMg', 'Natrium'], ['kaliumMg', 'Kalium'], ['tembagaMg', 'Tembaga'], ['sengMg', 'Seng'], ['retinolMcg', 'Retinol'],
-  ['betaKarotenMcg', 'Beta karoten'], ['karotenTotalMcg', 'Karoten total'], ['thiaminMg', 'Tiamin'], ['riboflavinMg', 'Riboflavin'],
-  ['niasinMg', 'Niasin'], ['vitaminCMg', 'Vitamin C'],
-] as const;
-
 function records(value: unknown): DomainRecord[] { return Array.isArray(value) ? value.filter((item): item is DomainRecord => Boolean(item) && typeof item === 'object' && 'id' in item) : []; }
 function objects(value: unknown): Array<Record<string, unknown>> { return Array.isArray(value) ? value.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object' && !Array.isArray(item)) : []; }
 function formatExactMoney(value: string | null | undefined): string {
@@ -54,15 +50,17 @@ function Status({ value }: { value?: string }) { const status = value ?? 'BELUM_
 
 export function MenuCalculationPage() {
   const permissions = useSession((state) => state.user?.permissions);
-  const [scheduleId, setScheduleId] = useState('');
-  const [serviceDate, setServiceDate] = useState('');
-  const [tab, setTab] = useState<Tab>('ringkasan');
+  const [params, setParams] = useSearchParams();
+  const [scheduleId, setScheduleId] = useState(params.get('jadwal') ?? '');
+  const [serviceDate, setServiceDate] = useState(params.get('tanggal') ?? '');
+  const [tab, setTab] = useState<Tab>(tabs.find((item) => item.key === params.get('tab'))?.key ?? 'ringkasan');
   const [result, setResult] = useState<MenuCalculation | null>(null);
   const [feedback, setFeedback] = useState('');
   const [bufferOptions, setBufferOptions] = useState<Record<string, BufferOption>>({});
   const [bufferIngredient, setBufferIngredient] = useState<MenuCalculationItem | null>(null);
   const [seasoningPercent, setSeasoningPercent] = useState(DEFAULT_SEASONING_PERCENT);
   const [selectedSnapshotId, setSelectedSnapshotId] = useState('');
+  const [focusIngredient, setFocusIngredient] = useState<{ id: string; snapshotId: string; proposalId?: string }>();
   const [calculateLive, setCalculateLive] = useState(false);
   const [bufferUpdatePending, setBufferUpdatePending] = useState(false);
   const [bufferUpdateStarted, setBufferUpdateStarted] = useState(false);
@@ -81,6 +79,12 @@ export function MenuCalculationPage() {
     enabled: Boolean(serviceDate),
   });
   const selectedSchedule = scheduleQuery.data?.items.find((item) => item.id === scheduleId);
+  useEffect(() => {
+    if (!selectedSchedule || !serviceDate) return;
+    const next = new URLSearchParams(params);
+    next.set('jadwal', scheduleId); next.set('tanggal', serviceDate); next.set('tab', tab);
+    if (params.toString() !== next.toString()) setParams(next, { replace: true });
+  }, [selectedSchedule, scheduleId, serviceDate, tab, params, setParams]);
   const scheduleHistoryQuery = useQuery({
     queryKey: ['menu-calculation', 'schedule-history', scheduleId],
     queryFn: ({ signal }) => resourceApi.history('/perencanaan/jadwal-menu', scheduleId, signal),
@@ -94,6 +98,7 @@ export function MenuCalculationPage() {
   const currentDate = jakartaDate();
   const historical = Boolean(serviceDate && serviceDate < currentDate);
   const canInputMenu = can('menu', 'input', permissions);
+  const canViewFoodCost = can('foodCost', 'view', permissions);
   const canSave = canInputMenu && !historical && !selectedSnapshotId;
   const canEditBuffer = canInputMenu && !historical && !selectedSnapshotId;
   const canCorrect = can('rab', 'verify', permissions);
@@ -106,7 +111,10 @@ export function MenuCalculationPage() {
   useEffect(() => {
     if (!scheduleId && scheduleQuery.data?.items.length) setScheduleId(scheduleQuery.data.items.find((item) => String(item.recordStatus ?? item.status) === 'DISETUJUI')?.id ?? scheduleQuery.data.items[0].id);
   }, [scheduleId, scheduleQuery.data]);
-  useEffect(() => { if (scheduleId && !scheduleDates.includes(serviceDate)) setServiceDate(scheduleDates[0] ?? ''); }, [scheduleId, scheduleDates.join('|'), serviceDate]);
+  useEffect(() => {
+    if (scheduleId && scheduleQuery.data && !selectedSchedule) { setScheduleId(''); setServiceDate(''); return; }
+    if (selectedSchedule && !scheduleDates.includes(serviceDate)) setServiceDate(scheduleDates[0] ?? '');
+  }, [scheduleId, scheduleQuery.data, selectedSchedule, scheduleDates.join('|'), serviceDate]);
   useEffect(() => {
     if (!scheduleId || !serviceDate || calculateLive || selectedSnapshotId) return;
     setSelectedSnapshotId(latestSnapshot?.id ?? '');
@@ -166,6 +174,7 @@ export function MenuCalculationPage() {
   }
 
   function clearCalculationSelection() {
+    setFocusIngredient(undefined);
     setCalculateLive(false); setSelectedSnapshotId(''); setResult(null); setBufferOptions({}); setBufferIngredient(null); setNutritionDrafts({}); setNutritionReason(''); setSeasoningPercent(DEFAULT_SEASONING_PERCENT); setBufferUpdatePending(false); setBufferUpdateStarted(false); setFeedback('');
   }
 
@@ -217,19 +226,24 @@ export function MenuCalculationPage() {
   const foodCostQuery = useQuery({
     queryKey: ['food-cost', 'snapshot', shownSnapshotId],
     queryFn: ({ signal }) => foodCostApi.bySnapshot(shownSnapshotId, signal),
-    enabled: Boolean(shownSnapshotId),
+    enabled: canViewFoodCost && Boolean(shownSnapshotId),
   });
-  const approvedFoodCost = foodCostQuery.data?.items[0]?.reviewTerbaru?.proyeksiFinal;
+  const activeFoodCostProposal = foodCostQuery.data?.items[0];
+  const approvedFoodCost = activeFoodCostProposal?.reviewTerbaru?.proyeksiFinal;
   const shownRab = approvedFoodCost?.status === 'DISETUJUI_FINANCE' ? approvedFoodCost.rabFinal : shown?.rabAwal;
   const shownPagu = approvedFoodCost?.status === 'DISETUJUI_FINANCE' ? approvedFoodCost.perbandinganPaguFinal : shown?.perbandinganPagu;
   const displayedFeedback = feedback;
   const previewUnsaved = Boolean(shown && !selectedSnapshotId);
+  const proposalNeedsRevision = activeFoodCostProposal?.statusReview === 'PERLU_REVISI_AG';
+  const proposalWaitingReview = activeFoodCostProposal?.statusReview === 'MENUNGGU_REVIEW';
+  const proposalApproved = activeFoodCostProposal?.statusReview === 'DISETUJUI_FINANCE';
+  const proposalDraft = activeFoodCostProposal?.statusProposal === 'DRAFT_AG';
   const workflowSteps = [
     { label: 'Resep & menu', detail: 'Sumber jadwal tersedia', state: scheduleId ? 'done' : 'current' },
     { label: 'Jadwal layanan', detail: serviceDate ? formatDate(serviceDate) : 'Pilih tanggal', state: serviceDate ? 'done' : scheduleId ? 'current' : 'upcoming' },
     { label: 'Kalkulasi', detail: shown ? (selectedSnapshotId ? 'Versi tersimpan' : 'Pratinjau siap') : 'Belum dihitung', state: shown ? 'done' : serviceDate ? 'current' : 'upcoming' },
-    { label: 'Usulan biaya', detail: selectedSnapshotId ? 'Lanjutkan di Biaya menu' : 'Simpan kalkulasi dahulu', state: selectedSnapshotId ? 'current' : 'upcoming' },
-    { label: 'Review Keuangan', detail: approvedFoodCost?.status === 'DISETUJUI_FINANCE' ? 'Disetujui' : 'Menunggu usulan', state: approvedFoodCost?.status === 'DISETUJUI_FINANCE' ? 'done' : 'upcoming' },
+    { label: 'Usulan biaya', detail: foodCostQuery.isError ? 'Status belum tersedia' : proposalNeedsRevision ? 'Perlu versi revisi' : proposalDraft ? 'Draf belum diajukan' : activeFoodCostProposal ? 'Sudah diajukan' : selectedSnapshotId ? 'Belum dibuat' : 'Simpan kalkulasi dahulu', state: activeFoodCostProposal && !proposalDraft && !proposalNeedsRevision ? 'done' : selectedSnapshotId ? 'current' : 'upcoming' },
+    { label: 'Review Keuangan', detail: proposalApproved ? 'Disetujui' : proposalNeedsRevision ? 'Dikembalikan untuk revisi' : proposalWaitingReview ? 'Menunggu pemeriksaan' : 'Menunggu usulan', state: proposalApproved ? 'done' : proposalWaitingReview ? 'current' : 'upcoming' },
   ] as const;
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     const target = nextTab(tab, event.key);
@@ -243,9 +257,14 @@ export function MenuCalculationPage() {
     <div className="page-heading"><div><span className="eyebrow">Perencanaan / Ahli Gizi</span><h1>Kalkulasi Menu</h1><p>Hitung porsi, gizi, perkiraan biaya HET, {UI_TERMS.budgetLimit.toLowerCase()}, kebutuhan bahan, dan rencana belanja untuk satu tanggal layanan.</p></div><div className="heading-actions">{shown?.snapshotStatus && <Status value={shown.snapshotStatus} />}{shown && <button className="button" disabled={!canSave || !validSeasoningPercent || save.isPending} onClick={() => save.mutate()}>{save.isPending ? 'Menyimpan...' : 'Simpan hasil kalkulasi'}</button>}<button className="button primary" disabled={!scheduleId || !serviceDate || !validSeasoningPercent || calculationQuery.isFetching} onClick={() => void recalculate()}>{calculationQuery.isFetching ? 'Menghitung...' : 'Hitung ulang'}</button></div></div>
     <nav className="calculation-workflow" aria-label="Tahapan perencanaan menu">{workflowSteps.map((step, index) => <div className={step.state} key={step.label} aria-current={step.state === 'current' ? 'step' : undefined}><span>{step.state === 'done' ? '✓' : index + 1}</span><div><strong>{step.label}</strong><small>{step.detail}</small></div></div>)}</nav>
     <section className="panel calculation-controls"><div className="calculation-control-grid"><label className="field"><span>Jadwal Menu <b className="required-marker">*</b></span><SearchableSelect aria-label="Jadwal Menu" value={scheduleId} onChange={(event) => { setScheduleId(event.target.value); setServiceDate(''); clearCalculationSelection(); }}><option value="">Pilih jadwal</option>{scheduleQuery.data?.items.map((schedule) => <option key={schedule.id} value={schedule.id}>{String(schedule.nama ?? 'Nama jadwal belum tersedia')} · v{String(schedule.version ?? 1)} · {enumLabel(schedule.recordStatus ?? schedule.status ?? '')}</option>)}</SearchableSelect></label><label className="field"><span>Tanggal layanan <b className="required-marker">*</b></span><SearchableSelect aria-label="Tanggal layanan" value={serviceDate} onChange={(event) => { setServiceDate(event.target.value); clearCalculationSelection(); }} disabled={!scheduleId}><option value="">Pilih tanggal</option>{scheduleDates.map((date) => <option key={date} value={date}>{formatDate(date)}</option>)}</SearchableSelect></label><div className="calculation-source"><span>Hasil kalkulasi</span><strong>{selectedSnapshotId ? `Tersimpan · Versi ${shown?.version ?? shown?.snapshotVersion ?? latestSnapshot?.version ?? 1}` : 'Pratinjau belum disimpan'}</strong><small>{selectedSnapshotId ? 'Versi sebelumnya tersedia di tab Riwayat versi.' : 'Simpan hasil untuk melanjutkan ke usulan biaya menu.'}</small></div><div className="calculation-source"><span>Sumber porsi</span><strong>Data penerima yang berlaku</strong><small>Jumlah dihitung otomatis sesuai profil porsi pada tanggal layanan.</small></div></div><p className="required-fields-note">- Kolom bertanda <b className="required-marker">*</b> wajib diisi. Persentase bumbu diatur pada tab Biaya menu.</p>{historical && <div className="inline-alert">Periode lampau hanya dapat dilihat. Anda tetap dapat membuka versi lama, tetapi tidak dapat menyimpan kalkulasi baru.</div>}</section>
+    {selectedSchedule && canViewFoodCost && <FoodCostPeriodPanel jadwalMenuId={scheduleId} jadwalMenuVersi={Number(selectedSchedule.version ?? 1)} selectedDate={serviceDate} onSelectDate={(date, bahanId, snapshotId, proposalId) => {
+      setServiceDate(date); clearCalculationSelection();
+      if (bahanId && snapshotId) { setSelectedSnapshotId(snapshotId); setTab('biaya'); setFocusIngredient({ id: bahanId, snapshotId, proposalId }); }
+    }} />}
     {displayedFeedback && <div className={`inline-alert ${calculationQuery.error instanceof ApiError || save.error instanceof ApiError || correction.error || nutritionVersion.error ? '' : 'success'}`} role="status">{displayedFeedback}</div>}
     {previewUnsaved && <aside className="calculation-next-step"><div><strong>Pratinjau siap, tetapi belum tersimpan</strong><span>Simpan hasil kalkulasi agar usulan harga dapat dibuat dan diteruskan ke Pengawas Keuangan.</span></div><button type="button" className="button primary" disabled={!canSave || save.isPending} onClick={() => save.mutate()}>{save.isPending ? 'Menyimpan...' : 'Simpan & lanjut ke biaya'}</button></aside>}
-    {selectedSnapshotId && shown && tab !== 'biaya' && <aside className="calculation-next-step ready"><div><strong>Kalkulasi sudah tersimpan</strong><span>Langkah berikutnya: lengkapi usulan harga setiap bahan pada tab Biaya menu.</span></div><button type="button" className="button primary" onClick={() => setTab('biaya')}>Lanjut ke Biaya menu</button></aside>}
+    {selectedSnapshotId && shown && tab !== 'biaya' && foodCostQuery.isError && <aside className="calculation-next-step"><div><strong>Status usulan belum dapat dimuat</strong><span>Halaman tidak menyimpulkan status proses sampai data dari backend tersedia. Coba muat ulang status usulan.</span></div><button type="button" className="button primary" onClick={() => void foodCostQuery.refetch()}>Coba lagi</button></aside>}
+    {selectedSnapshotId && shown && tab !== 'biaya' && !foodCostQuery.isLoading && !foodCostQuery.isError && <aside className={`calculation-next-step ${proposalNeedsRevision ? 'revision' : 'ready'}`}><div><strong>{proposalApproved ? 'Pemeriksaan biaya telah disetujui' : proposalWaitingReview ? 'Usulan sedang menunggu Pengawas Keuangan' : proposalNeedsRevision ? 'Usulan dikembalikan untuk direvisi' : proposalDraft ? 'Draf usulan belum diajukan' : 'Kalkulasi sudah tersimpan'}</strong><span>{proposalApproved ? 'Tidak ada revisi yang diminta. Hasil dan nilai final dapat dilihat pada tab Biaya menu.' : proposalWaitingReview ? 'Tidak ada tindakan Ahli Gizi saat ini. Isi usulan tetap tersimpan selama pemeriksaan berlangsung.' : proposalNeedsRevision ? 'Buka alasan per bahan, perbaiki data yang diminta, lalu simpan dan ajukan versi baru.' : proposalDraft ? 'Periksa kembali draf, lalu ajukan kepada Pengawas Keuangan.' : 'Langkah berikutnya: lengkapi usulan harga setiap bahan pada tab Biaya menu.'}</span></div><button type="button" className="button primary" onClick={() => setTab('biaya')}>{proposalApproved ? 'Lihat hasil review' : proposalWaitingReview ? 'Lihat usulan terkirim' : proposalNeedsRevision ? 'Perbaiki usulan' : proposalDraft ? 'Lanjutkan draf' : 'Buat usulan biaya'}</button></aside>}
     {(scheduleQuery.isLoading || snapshotQuery.isLoading || scheduleHistoryQuery.isLoading) ? <section className="panel"><LoadingState label="Memuat kalkulasi menu" /></section> : (scheduleQuery.error || snapshotQuery.error || scheduleHistoryQuery.error) ? <section className="panel"><ErrorState error={scheduleQuery.error ?? snapshotQuery.error ?? scheduleHistoryQuery.error} onRetry={() => { void scheduleQuery.refetch(); void snapshotQuery.refetch(); void scheduleHistoryQuery.refetch(); }} /></section> : <>
       <section className="calculation-kpis">
         <article><span>Total porsi</span><strong>{shown?.jumlahPorsiTotal ?? '—'}</strong><small>{shown?.alokasiPorsi?.length ?? 0} profil porsi</small></article>
@@ -254,7 +273,7 @@ export function MenuCalculationPage() {
         <article><span>Pembulatan RAB</span><strong>{shownRab?.biayaDibulatkanRupiah == null ? 'Belum ditetapkan' : formatExactMoney(String(shownRab.biayaDibulatkanRupiah))}</strong><Status value={shownRab?.statusPembulatan} /></article>
       </section>
       <section className="panel calculation-workspace"><div className="calculation-tabs" role="tablist" aria-label="Rincian kalkulasi menu">{tabs.map((item) => <button type="button" id={`menu-calculation-tab-${item.key}`} role="tab" aria-controls="menu-calculation-tabpanel" aria-selected={tab === item.key} tabIndex={tab === item.key ? 0 : -1} className={tab === item.key ? 'active' : ''} key={item.key} onKeyDown={handleTabKeyDown} onClick={() => setTab(item.key)}>{item.label}</button>)}</div>
-        <div id="menu-calculation-tabpanel" role="tabpanel" aria-labelledby={`menu-calculation-tab-${tab}`} className={tab === 'biaya' ? 'calculation-tab-content food-cost-stack' : 'calculation-tab-content'}>{tab === 'biaya' ? <><SeasoningCostSetting value={seasoningPercent} readOnly={historical || Boolean(selectedSnapshotId)} onChange={updateSeasoningPercent} />{!shown && calculationQuery.isFetching && scheduleId && serviceDate && validSeasoningPercent ? <LoadingState label="Menghitung biaya menu" /> : !shown && calculationQuery.error ? <ErrorState error={calculationQuery.error} onRetry={() => void calculationQuery.refetch()} /> : !shown ? <EmptyState title="Lengkapi alokasi biaya bumbu" detail="Isi satu persentase bumbu untuk paket menu ini agar backend dapat menghitung total biaya menu." /> : <><FoodCostProposalPanel calculation={shown} /><details className="legacy-cost-estimate"><summary>Perkiraan HET sebelumnya dan koreksi total</summary><Cost calculation={shown} corrections={correctionQuery.data?.items ?? []} canCorrect={canCorrect && Boolean(selectedSnapshotId)} onCorrect={() => { setCorrectionAmount(shown.rabAwal?.biayaTotalExactRupiah ?? ''); setShowCorrection(true); }} /></details></>}</> : !shown && calculationQuery.isFetching && scheduleId && serviceDate && validSeasoningPercent ? <LoadingState label="Menghitung menu" /> : !shown && calculationQuery.error ? <ErrorState error={calculationQuery.error} onRetry={() => void calculationQuery.refetch()} /> : !shown ? <EmptyState title="Pilih jadwal dan tanggal layanan" detail="Pilih jadwal dan tanggal layanan, lalu isi persentase bumbu pada tab Biaya menu. Kalkulasi memakai referensi yang efektif pada tanggal layanan." /> : <>
+        <div id="menu-calculation-tabpanel" role="tabpanel" aria-labelledby={`menu-calculation-tab-${tab}`} className={tab === 'biaya' ? 'calculation-tab-content food-cost-stack' : 'calculation-tab-content'}>{tab === 'biaya' ? <><SeasoningCostSetting value={seasoningPercent} readOnly={historical || Boolean(selectedSnapshotId)} onChange={updateSeasoningPercent} />{!shown && calculationQuery.isFetching && scheduleId && serviceDate && validSeasoningPercent ? <LoadingState label="Menghitung biaya menu" /> : !shown && calculationQuery.error ? <ErrorState error={calculationQuery.error} onRetry={() => void calculationQuery.refetch()} /> : !shown ? <EmptyState title="Lengkapi alokasi biaya bumbu" detail="Isi satu persentase bumbu untuk paket menu ini agar backend dapat menghitung total biaya menu." /> : <><FoodCostProposalPanel calculation={shown} focusIngredient={focusIngredient?.snapshotId === shown.id ? focusIngredient : undefined} /><details className="legacy-cost-estimate"><summary>Perkiraan HET sebelumnya dan koreksi total</summary><Cost calculation={shown} corrections={correctionQuery.data?.items ?? []} canCorrect={canCorrect && Boolean(selectedSnapshotId)} onCorrect={() => { setCorrectionAmount(shown.rabAwal?.biayaTotalExactRupiah ?? ''); setShowCorrection(true); }} /></details></>}</> : !shown && calculationQuery.isFetching && scheduleId && serviceDate && validSeasoningPercent ? <LoadingState label="Menghitung menu" /> : !shown && calculationQuery.error ? <ErrorState error={calculationQuery.error} onRetry={() => void calculationQuery.refetch()} /> : !shown ? <EmptyState title="Pilih jadwal dan tanggal layanan" detail="Pilih jadwal dan tanggal layanan, lalu isi persentase bumbu pada tab Biaya menu. Kalkulasi memakai referensi yang efektif pada tanggal layanan." /> : <>
           {tab === 'ringkasan' && <Summary calculation={shown} />}
           {tab === 'porsi' && <PortionSheet calculation={shown} />}
           {tab === 'resep' && <RecipeSnapshot calculation={shown} editable={canEditBuffer} canManageBdd={canManageBdd} bddReadOnlyLabel={historical ? 'Periode lampau' : 'Hanya dapat dilihat'} applying={bufferUpdatePending} onManageBuffer={setBufferIngredient} onManageBdd={setBddIngredient} />}
@@ -282,15 +301,25 @@ function PortionSheet({ calculation }: { calculation: MenuCalculation }) {
     .sort((left, right) => (left.kode === 'KECIL' ? 0 : left.kode === 'BESAR' ? 1 : 2) - (right.kode === 'KECIL' ? 0 : right.kode === 'BESAR' ? 1 : 2));
   const ingredients = calculation.rincianGiziBahan ?? [];
   if (!profiles.length || !ingredients.length) return <EmptyState title="Rincian porsi belum tersedia" detail="Hitung ulang agar backend menyediakan URT, berat bersih, BDD, dan berat kotor per profil porsi." />;
-  return <div><div className="section-heading"><div><h2>Kebutuhan bahan makanan per porsi</h2><p>Susunan mengikuti sheet Porsi Excel. Berat kotor dan seluruh hasil bisnis berasal dari backend.</p></div></div>
-    <div className="portion-sheet-wrap matrix-table-wrap" role="region" aria-label="Tabel kebutuhan bahan per profil porsi" tabIndex={0}><table aria-label="Kebutuhan bahan per profil porsi" className="data-table portion-sheet matrix-table"><thead><tr>{profiles.map((profile) => <th colSpan={7} key={profile.kode}>Kebutuhan bahan makanan untuk {profile.nama}</th>)}</tr><tr>{profiles.flatMap((profile) => ['Kelompok pangan', 'Menu', 'Bahan makanan', 'URT', 'Berat bersih', 'BDD', 'Berat kotor'].map((label) => <th key={`${profile.kode}-${label}`}>{label}</th>))}</tr></thead>
-      <tbody>{ingredients.map((ingredient) => <tr key={`${ingredient.urutan}-${ingredient.bahanId}`}>{profiles.flatMap((profile) => { const portion = ingredient.porsi.find((item) => item.kode === profile.kode); return [
-        <td key={`${profile.kode}-group`}>{enumLabel(ingredient.kelompokPangan)}</td>, <td key={`${profile.kode}-menu`}>{ingredient.menuNama ?? '-'}</td>,
-        <td key={`${profile.kode}-ingredient`}>{ingredient.bahanNama}</td>, <td key={`${profile.kode}-urt`}>{portion?.satuanPenukar ?? '-'}</td>,
-        <td key={`${profile.kode}-clean`}>{portion?.gramBersih != null ? `${decimalValue(portion.gramBersih)} g` : '-'}</td>,
-        <td key={`${profile.kode}-bdd`}>{ingredient.bddPersen != null ? `${decimalValue(ingredient.bddPersen)}%` : '-'}</td>,
-        <td key={`${profile.kode}-gross`}>{portion?.gramKotor != null ? `${decimalValue(portion.gramKotor)} g` : '-'}</td>,
-      ]; })}</tr>)}</tbody></table></div><p className="menu-nutrition-note">Tanda “-” berarti data belum tersedia. Browser tidak menghitung berat kotor dari BDD.</p></div>;
+  return <div><div className="section-heading"><div><h2>Kebutuhan bahan makanan per porsi</h2><p>Setiap profil porsi dipisahkan agar URT, berat bersih, BDD, dan berat kotor lebih mudah diperiksa. Seluruh hasil bisnis berasal dari backend.</p></div></div>
+    <div className="portion-profile-grid">{profiles.map((profile, profileIndex) => {
+      const titleId = `portion-profile-${profileIndex}`;
+      return <article className="portion-profile-card" aria-labelledby={titleId} key={profile.profilPorsiId ?? profile.kode}>
+        <header className="portion-profile-header"><div><span>Profil porsi</span><h3 id={titleId}>{profile.nama}</h3><small>{profile.kode}</small></div><strong>{profile.jumlahPorsi} porsi</strong></header>
+        <ul className="portion-ingredient-list">{ingredients.map((ingredient) => {
+          const portion = ingredient.porsi.find((item) => item.kode === profile.kode);
+          return <li className="portion-ingredient-row" key={`${profile.kode}-${ingredient.urutan}-${ingredient.bahanId}`}>
+            <div className="portion-ingredient-identity"><strong>{ingredient.bahanNama}</strong><span>{ingredient.menuNama ?? '-'}</span><small>{enumLabel(ingredient.kelompokPangan)}</small></div>
+            <dl className="portion-measurements">
+              <div><dt>URT</dt><dd>{portion?.satuanPenukar ?? '-'}</dd></div>
+              <div><dt>Berat bersih</dt><dd>{portion?.gramBersih != null ? `${decimalValue(portion.gramBersih)} g` : '-'}</dd></div>
+              <div><dt>BDD</dt><dd>{ingredient.bddPersen != null ? `${decimalValue(ingredient.bddPersen)}%` : '-'}</dd></div>
+              <div><dt>Berat kotor</dt><dd>{portion?.gramKotor != null ? `${decimalValue(portion.gramKotor)} g` : '-'}</dd></div>
+            </dl>
+          </li>;
+        })}</ul>
+      </article>;
+    })}</div><p className="menu-nutrition-note">Tanda “-” berarti data belum tersedia. Browser tidak menghitung berat kotor dari BDD.</p></div>;
 }
 function RecipeSnapshot({ calculation, editable, canManageBdd, bddReadOnlyLabel, applying, onManageBuffer, onManageBdd }: { calculation: MenuCalculation; editable: boolean; canManageBdd: boolean; bddReadOnlyLabel: string; applying: boolean; onManageBuffer: (item: MenuCalculationItem) => void; onManageBdd: (item: MenuCalculationItem) => void }) {
   const recipes = calculation.snapshotReferensi?.resep ?? [];

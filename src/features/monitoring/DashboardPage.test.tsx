@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import type { DashboardResponse } from '../../lib/contract';
+import { useSession } from '../../lib/session';
 import { DashboardPage } from './DashboardPage';
 
 const dashboard: DashboardResponse = {
@@ -39,7 +40,7 @@ function renderPage() {
 }
 
 describe('DashboardPage', () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => { vi.restoreAllMocks(); useSession.getState().clear(); });
 
   it('menampilkan KPI, antrean, anggaran, dan risiko dari server', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(dashboard), { status: 200 }));
@@ -52,7 +53,9 @@ describe('DashboardPage', () => {
     expect(screen.getByRole('navigation', { name: 'Bagian dashboard' })).toBeVisible();
     expect(screen.getByText('Tanggal operasional')).toBeVisible();
     expect(screen.getByText('Ketepatan suhu')).toBeVisible();
-    const queue = screen.getByRole('region', { name: 'Antrean tindakan' });
+    const queue = screen.getByRole('region', { name: 'Yang perlu ditangani' });
+    expect(within(queue).getByText('Mulai dari sini')).toBeVisible();
+    expect(within(queue).getByText('Berikutnya')).toBeVisible();
     expect(within(queue).getAllByText('Menunggu persetujuan')).toHaveLength(4);
     expect(within(queue).getByText('Dampak stok')).toBeVisible();
     expect(within(queue).getByRole('link', { name: 'Buka PO: PO-001' })).toHaveAttribute('href', '/pengadaan/po?detail=po-1');
@@ -74,7 +77,7 @@ describe('DashboardPage', () => {
   it('memfilter antrean tanpa membuat route atau data baru', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(dashboard), { status: 200 }));
     renderPage();
-    const queue = await screen.findByRole('region', { name: 'Antrean tindakan' });
+    const queue = await screen.findByRole('region', { name: 'Yang perlu ditangani' });
 
     expect(within(queue).getByText('PO-001')).toBeVisible();
     expect(within(queue).getByText('Menu Senin')).toBeVisible();
@@ -97,7 +100,7 @@ describe('DashboardPage', () => {
       ],
     }), { status: 200 }));
     renderPage();
-    const queue = await screen.findByRole('region', { name: 'Antrean tindakan' });
+    const queue = await screen.findByRole('region', { name: 'Yang perlu ditangani' });
 
     expect(within(queue).getByText('6 item')).toBeVisible();
     expect(within(queue).queryByText('RAB Minggu 48')).not.toBeInTheDocument();
@@ -132,7 +135,17 @@ describe('DashboardPage', () => {
 
     expect(await screen.findByText('Anggaran mingguan belum tersedia.')).toBeVisible();
     expect(screen.getByText('1.241 / 1.250')).toBeVisible();
-    expect(screen.getByRole('region', { name: 'Antrean tindakan' })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Yang perlu ditangani' })).toBeVisible();
+  });
+
+  it('mempersonalisasi pembuka tanpa menyimpulkan kewenangan dari label peran', async () => {
+    useSession.getState().setSession('token', { id: 'pk-1', username: 'pk.demo', name: 'Rizky Pratama', role: 'PK' });
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(dashboard), { status: 200 }));
+    renderPage();
+
+    expect(await screen.findByRole('heading', { name: 'Selamat datang, Rizky' })).toBeVisible();
+    expect(screen.getByText('Ruang kerja Pengawas Keuangan')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Mulai pekerjaan' })).toHaveAttribute('href', '#dashboard-actions-title');
   });
 
   it('menampilkan kondisi terkendali saat seluruh exception bernilai nol', async () => {

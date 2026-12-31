@@ -12,6 +12,20 @@ function mockEmptyMenuNutrition() {
   vi.spyOn(resourceApi, 'menuNutrition').mockResolvedValue({ menuId: 'menu-empty', menuVersi: 1, profilPorsi: [] });
 }
 
+it('menampilkan profil porsi tanpa nama internal kebutuhan gizi di judul dan ringkasan', async () => {
+  const config = screens.find((item) => item.key === 'target-gizi')!;
+  const record = { id: 'target-1', nama: 'Nama internal lama', profilPorsiNama: 'Porsi kecil', berlakuDari: '2026-07-01', sumber: 'Pedoman uji', target: { natriumMg: { max: '0', unit: 'MG' } } };
+  vi.spyOn(resourceApi, 'detail').mockResolvedValue(record);
+  vi.spyOn(resourceApi, 'history').mockResolvedValue([]);
+  render(<QueryClientProvider client={new QueryClient()}><RecordDetail screen={config} record={record} onClose={() => undefined} /></QueryClientProvider>);
+  expect(await screen.findByRole('heading', { name: 'Porsi kecil' })).toBeVisible();
+  expect(screen.getByText('Pedoman uji')).toBeVisible();
+  expect(screen.getAllByText('Porsi kecil')).toHaveLength(1);
+  expect(screen.getByText(/1 Juli 2026/)).toBeVisible();
+  expect(screen.getByRole('row', { name: /Natrium.*0.*mg/ })).toBeVisible();
+  expect(screen.queryByText('Nama internal lama')).not.toBeInTheDocument();
+});
+
 it('renders normalized invoice detail tabs in stable order with server totals', async () => {
   const invoice = {
     id: '00000000-0000-4000-8000-000000000001', nomor: 'INV-001', status: 'TERCATAT', tanggal: '2026-07-22',

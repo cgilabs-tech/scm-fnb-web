@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { WeeklyFoodCostReview } from '../src/lib/contract';
 
 const proposalId = '20000000-0000-4000-8000-000000000001';
 const reviewId = '10000000-0000-4000-8000-000000000001';
@@ -22,7 +23,7 @@ async function installSyntheticApi(page: Page) {
       biayaUsulanExactRupiah: '1000.000000',
     }],
     reviewTerbaru: {
-      id: reviewId, version: 1, status: 'DISETUJUI_FINANCE', proposalId, totalUsulanExactRupiah: '1000.000000',
+      id: reviewId, version: 1, status: 'SELESAI_DIPERIKSA', proposalId, totalUsulanExactRupiah: '1000.000000',
       totalDisetujuiExactRupiah: '1000.000000', selisihTotalExactRupiah: '0.000000', direviewOleh: 'pk-browser',
       direviewOlehNama: 'Finance Sintetis', direviewPada: '2099-08-02T00:00:00Z', items: [],
     },
@@ -43,6 +44,22 @@ async function installSyntheticApi(page: Page) {
       await route.fulfill({ json: auth });
       return;
     }
+    if (url.pathname.endsWith('/keuangan/review-food-cost-mingguan')) {
+      const week: WeeklyFoodCostReview = {
+        id: `${proposal.jadwalMenuId}:1`, jadwalMenuId: proposal.jadwalMenuId, jadwalMenuVersi: 1,
+        namaJadwal: 'Jadwal sintetis', tanggalMulai: proposal.tanggalLayanan, tanggalSelesai: proposal.tanggalLayanan,
+        jumlahHariLayanan: 1, jumlahUsulan: 1, jumlahMenungguReview: 0, jumlahSelesaiDiperiksa: 1,
+        jumlahPerluRevisi: 0, jumlahDisetujui: 1, statusKelengkapan: 'LENGKAP', statusReview: 'DISETUJUI_FINANCE',
+        dapatDisetujui: false, totalRabUsulanExactRupiah: proposal.totalUsulanExactRupiah,
+        totalPaguRupiah: null, selisihPaguExactRupiah: null, statusPagu: 'BELUM_LENGKAP',
+        persetujuan: { id: '70000000-0000-4000-8000-000000000001', status: 'DISETUJUI_FINANCE',
+          disetujuiOleh: 'pk-browser', disetujuiPada: publication.publishedAt },
+        days: [{ tanggalLayanan: proposal.tanggalLayanan, proposalId, statusProposal: proposal.statusProposal,
+          statusReview: 'SELESAI_DIPERIKSA', totalUsulanExactRupiah: proposal.totalUsulanExactRupiah,
+          paguTotalRupiah: null, selisihExactRupiah: null, statusPagu: 'BELUM_LENGKAP' }],
+      };
+      await route.fulfill({ json: { items: [week], total: 1, limit: 50, offset: 0 } }); return;
+    }
     if (url.pathname.endsWith('/keuangan/review-food-cost')) { await route.fulfill({ json: { items: [proposal], total: 1, limit: 50, offset: 0 } }); return; }
     if (url.pathname.endsWith(`/keuangan/review-food-cost/${proposalId}`)) { await route.fulfill({ json: proposal }); return; }
     if (url.pathname.endsWith('/keuangan/mapping-het')) { await route.fulfill({ json: { items: [], total: 0, limit: 50, offset: 0 } }); return; }
@@ -57,9 +74,9 @@ test('status publikasi dan RAB fail-closed responsif tanpa overflow', async ({ p
   await installSyntheticApi(page);
   await page.goto('/keuangan/review-food-cost');
 
-  await expect(page.getByRole('heading', { name: 'Review Food Cost' })).toBeVisible();
-  await expect(page.getByText(/Kebutuhan Procurement: DIPUBLIKASIKAN \(1 bahan\)/)).toBeVisible();
-  await expect(page.getByText(/RAB: DIBLOKIR PEMBULATAN/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pemeriksaan RAB mingguan' })).toBeVisible();
+  await expect(page.getByText(/Kebutuhan pengadaan: Diterbitkan \(1 bahan\)/)).toBeVisible();
+  await expect(page.getByText(/RAB: Terblokir karena aturan pembulatan/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Bangun RAB final' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Unduh PDF' })).toHaveCount(0);
 

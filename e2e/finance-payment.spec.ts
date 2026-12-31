@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
+import { chooseOption } from './choose-option';
 
 const paymentId = '10000000-0000-4000-8000-000000000001';
 const pairId = '20000000-0000-4000-8000-000000000001';
 const cashSourceId = '30000000-0000-4000-8000-000000000001';
 const componentId = '40000000-0000-4000-8000-000000000001';
 const invoiceId = '50000000-0000-4000-8000-000000000001';
+const spmId = '70000000-0000-4000-8000-000000000002';
 const categoryId = '60000000-0000-4000-8000-000000000001';
 const today = '2026-10-31';
 
@@ -36,6 +38,9 @@ async function installSyntheticApi(page: Page) {
     if (url.pathname.endsWith('/keuangan/kategori-pengeluaran')) { await route.fulfill({ json: { items: [category], total: 1, limit: 50, offset: 0 } }); return; }
     if (url.pathname.endsWith('/keuangan/invoice')) { await route.fulfill({ json: { items: [invoice], total: 1, limit: 50, offset: 0 } }); return; }
     if (url.pathname.endsWith('/pengadaan/langsung')) { await route.fulfill({ json: { items: [], total: 0, limit: 50, offset: 0 } }); return; }
+    if (url.pathname.endsWith(`/keuangan/spm/siap-bayar/${invoiceId}`)) {
+      await route.fulfill({ json: [{ id: spmId, number: 'SPM-UJI', remaining: 125000, pairId, masked: '****1234' }] }); return;
+    }
     if (url.pathname.includes('/keuangan/payment/kewajiban/')) {
       await route.fulfill({ json: { sourceKind: 'SUPPLIER_INVOICE', sourceId: invoiceId, grossObligationRupiah: 125000, approvedCreditRupiah: 0, pendingCreditReservationRupiah: 0, netObligationRupiah: 125000, legacyPaidRupiah: 0, normalizedPaidRupiah: 0, totalPaidRupiah: 0, outstandingRupiah: 125000, paymentReservationRupiah: 0, availableCapacityRupiah: 125000, legacyPaymentClassification: 'LEGACY_NON_LEDGER' } }); return;
     }
@@ -56,20 +61,24 @@ async function installSyntheticApi(page: Page) {
 }
 
 test('maker membuat dan mengajukan payment tanpa overflow desktop/tablet', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(`${today}T12:00:00Z`));
   const requests = await installSyntheticApi(page);
   await page.goto('/login');
   await page.getByLabel('Nama pengguna').fill('pk.browser'); await page.getByRole('textbox', { name: 'Kata sandi', exact: true }).fill('Demo-Scm-2026!'); await page.getByRole('button', { name: 'Masuk dengan akun' }).click();
   await page.evaluate(() => { window.history.pushState({}, '', '/keuangan/payment'); window.dispatchEvent(new PopStateEvent('popstate')); });
-  await expect(page.getByRole('heading', { name: 'Payment kewajiban' })).toBeVisible(); await expect(page.getByText('Belum ada payment')).toBeVisible();
-  await page.getByRole('button', { name: 'Buat draft payment' }).click(); const form = page.getByRole('dialog', { name: 'Draft payment baru' });
-  await expect(form.getByText('Memuat referensi authoritative payment')).toBeHidden();
-  await form.getByLabel('Tanggal payment *').fill(today); await form.getByLabel('Pasangan sumber kas–komponen *').selectOption(pairId); await form.getByLabel('Referensi bank *').fill('BANK-BROWSER-001');
-  await form.getByLabel('Nominal root (Rp) *').fill('125000'); await form.getByLabel('Alasan *').fill('Payment sintetis browser'); await form.getByLabel('Sumber authoritative *').selectOption(invoiceId);
-  await expect(form.getByText(/Kapasitas tersedia/)).toBeVisible(); await form.getByLabel('Nominal alokasi (Rp) *').fill('125000'); await form.getByLabel('Kategori aktif *').selectOption(categoryId); await form.getByLabel('Nominal klasifikasi (Rp) *').fill('125000'); await form.getByLabel('Deskripsi *').fill('Realisasi invoice browser');
+  await expect(page.getByRole('heading', { name: 'Pembayaran kewajiban' })).toBeVisible(); await expect(page.getByText('Belum ada pembayaran')).toBeVisible();
+  await page.getByRole('button', { name: 'Buat draf pembayaran' }).click(); const form = page.getByRole('dialog', { name: 'Draf pembayaran baru' });
+  await expect(form.getByText('Memuat data acuan pembayaran')).toBeHidden();
+  await form.getByLabel('Tanggal pembayaran *').fill(today); await chooseOption(form, 'Peruntukan per tempat dana *', /Dana Operasional/); await form.getByLabel('Referensi bank *').fill('BANK-BROWSER-001');
+  await form.getByLabel('Total pembayaran (Rp) *').fill('125000'); await form.getByLabel('Alasan *').fill('Payment sintetis browser'); await chooseOption(form, 'Tagihan yang dibayar *', /INV-BROWSER-001/);
+  await expect(form.getByRole('button', { name: 'Simpan draf' })).toBeDisabled();
+  await chooseOption(form, 'SPM terbit dan bertanda tangan *', /SPM-UJI/);
+  await expect(form.getByText(/Maksimum yang dapat dibayar/)).toBeVisible(); await form.getByLabel('Nominal alokasi (Rp) *').fill('125000'); await chooseOption(form, 'Kategori aktif *', /BAHAN/); await form.getByLabel('Nominal klasifikasi (Rp) *').fill('125000'); await form.getByLabel('Deskripsi *').fill('Realisasi invoice browser');
   const modalDimensions = await form.evaluate((element) => ({ document: element.scrollWidth, visible: element.clientWidth })); expect(modalDimensions.document).toBeLessThanOrEqual(modalDimensions.visible + 1);
-  await form.getByRole('button', { name: 'Simpan draft' }).click(); await expect(page.getByText('Pemasok Browser Sintetis')).toBeVisible();
-  await page.getByRole('button', { name: 'Ajukan', exact: true }).click(); const action = page.getByRole('dialog', { name: 'Ajukan payment' }); await action.getByLabel('Alasan tindakan *').fill('Bukti telah lengkap'); await action.getByRole('button', { name: 'Ajukan payment' }).click();
+  await form.getByRole('button', { name: 'Simpan draf' }).click(); await expect(page.getByText('Pemasok Browser Sintetis')).toBeVisible();
+  await page.getByRole('button', { name: 'Ajukan', exact: true }).click(); const action = page.getByRole('dialog', { name: 'Ajukan pembayaran' }); await action.getByLabel('Alasan tindakan *').fill('Bukti telah lengkap'); await action.getByRole('button', { name: 'Ajukan pembayaran' }).click();
   await expect(page.locator('.chip').getByText('Diajukan', { exact: true })).toBeVisible();
+  expect(requests[0].body).toMatchObject({ allocations: [{ sourceId: invoiceId, spmId }] });
   expect(requests).toHaveLength(2); expect(requests[0].headers['idempotency-key']).toBeTruthy(); expect(requests[1].headers['if-match']).toBe('1'); expect(requests[1].headers['idempotency-key']).toBeTruthy();
   const dimensions = await page.locator('.workspace').evaluate((element) => ({ document: element.scrollWidth, visible: element.clientWidth })); expect(dimensions.document).toBeLessThanOrEqual(dimensions.visible + 1);
 });

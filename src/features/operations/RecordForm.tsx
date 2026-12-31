@@ -1,3 +1,7 @@
+import { NutritionTargetEditor, targetPayload, targetRows } from './NutritionTargetEditor';
+import { InvoiceItems } from '../keuangan/InvoiceItems';
+import { RecipientPicker } from './RecipientPicker';
+import { PoNeedPicker } from './PoNeedPicker';
 import { SearchableSelect } from '../../shared/ui/SearchableSelect';
 import { useQuery } from '@tanstack/react-query';
 import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
@@ -6,7 +10,7 @@ import type { DomainRecord } from '../../lib/contract';
 import { canEditSalary } from '../../lib/permissions';
 import { useSession } from '../../lib/session';
 import { isPositiveDecimal } from '../../shared/decimal';
-import { enumLabel, humanize } from '../../shared/format';
+import { enumLabel, formatDate, humanize } from '../../shared/format';
 import type { FieldSpec, LookupSpec, RepeaterSpec, ScreenConfig } from './registry';
 import { SettingForm } from '../fondasi/SettingForm';
 import { ComboBox } from '../../shared/ui/ComboBox';
@@ -22,17 +26,8 @@ function initialValues(fields: FieldSpec[]) {
 
 function recordValues(fields: FieldSpec[], record?: DomainRecord) {
   if (!record) return initialValues(fields);
-  const target = record.target && typeof record.target === 'object' && !Array.isArray(record.target) ? record.target as Record<string, unknown> : {};
-  const targetField = (key: string): unknown => {
-    const match = /^(energi|protein|lemak|karbohidrat|serat)(Min|Max)$/.exec(key);
-    if (!match) return undefined;
-    const nutrientKey = `${match[1]}${match[1] === 'energi' ? 'Kkal' : 'G'}`;
-    const range = target[nutrientKey];
-    if (!range || typeof range !== 'object' || Array.isArray(range)) return undefined;
-    return (range as Record<string, unknown>)[match[2].toLowerCase()];
-  };
   return Object.fromEntries(fields.filter((field) => field.type !== 'file').map((field) => {
-    const value = record[field.key] ?? targetField(field.key);
+    const value = record[field.key];
     if (field.type === 'checkbox') return [field.key, Boolean(value)];
     if (field.type === 'multi-lookup') return [field.key, Array.isArray(value) ? value.map(String) : []];
     return [field.key, value == null ? field.defaultValue ?? '' : String(value)];
@@ -54,6 +49,9 @@ function recordRows(repeaters: RepeaterSpec[], record?: DomainRecord) {
     })) : available;
     const rows = normalized.map((item) => Object.fromEntries(repeater.fields.map((field) => [field.key,
       field.type === 'checkbox' ? Boolean(item[field.key]) : String(item[field.key] ?? '')])) as RowValue);
+    if (repeater.fields.some((field) => field.key === 'kebutuhanId')) rows.forEach((row, index) => {
+      for (const key of ['kebutuhanPublikasiId', 'satuan', 'bahanNama']) row[key] = String(normalized[index][key] ?? '');
+    });
     return [repeater.key, rows.length ? rows : repeater.optional ? [] : [emptyRow(repeater)]];
   }));
 }
@@ -68,13 +66,17 @@ function LookupField({ field, value, onChange, onRecord, multiple = false, contr
   const [open, setOpen] = useState(false);
   const [knownLabels, setKnownLabels] = useState<Record<string, string>>({});
   const params = new URLSearchParams({ limit: '50', offset: '0' });
+  if (lookup.endpoint === '/gudang/batch') params.set('sort', 'expiry_date:asc');
+  if (lookup.endpoint === '/pengadaan/kebutuhan') params.set('sort', 'operationalDate:desc');
   if (lookup.searchable && search.trim()) params.set('q', search.trim());
   const query = useQuery({
     queryKey: ['lookup', lookup.endpoint, lookup.status, lookup.searchable ? search.trim() : ''],
     queryFn: ({ signal }) => resourceApi.list(lookup.endpoint, params, signal),
     staleTime: 60_000,
   });
-  const records = (query.data?.items ?? []).filter((record) => !lookup.status || record.status === lookup.status || record.recordStatus === lookup.status);
+  const records = (query.data?.items ?? []).filter((record) =>
+    (lookup.endpoint !== '/gudang/batch' || record.status !== 'MENUNGGU_QC') &&
+    (!lookup.status || record.status === lookup.status || record.recordStatus === lookup.status));
   useEffect(() => {
     const loaded = query.data?.items ?? [];
     if (!loaded.length) return;
@@ -154,6 +156,11 @@ function LookupField({ field, value, onChange, onRecord, multiple = false, contr
 }
 
 function lookupLabel(record: DomainRecord, lookup: LookupSpec): string {
+  if (lookup.endpoint === '/gudang/batch') {
+    const balance = record.saldo == null ? 'Belum tersedia' : `${record.saldo} ${record.satuan ?? ''}`.trim();
+    return `${record.kodeBatch} · ${record.bahanNama} · Saldo ${balance} · Kedaluwarsa ${formatDate(record.kedaluwarsa)}`;
+  }
+  if (lookup.endpoint === '/pengadaan/kebutuhan') return `${record.bahanNama} · ${formatDate(record.tanggal ?? record.operationalDate)} · ${record.kebutuhanPo ?? 'Belum tersedia'} ${record.satuan ?? ''}`;
   return `${String(record[lookup.labelKey] ?? 'Nama belum tersedia')}${lookup.secondaryKey && record[lookup.secondaryKey] != null ? ` - ${String(record[lookup.secondaryKey])}` : ''}`;
 }
 
@@ -162,7 +169,7 @@ function FieldControl({ field, value, onChange, onRecord, files, setFiles, contr
   if (field.type === 'lookup' || field.type === 'multi-lookup') return <LookupField field={field} value={value as string | string[]} onChange={onChange} onRecord={onRecord} multiple={field.type === 'multi-lookup'} controlId={controlId} errorId={errorId} invalid={invalid} />;
   if (field.readOnly) return <input {...accessibility} readOnly aria-readonly="true" required={field.required} value={field.optionLabels?.[String(value)] ?? String(value)} placeholder="Mengikuti kelompok bahan yang dipilih" />;
   if (field.type === 'textarea') return <textarea {...accessibility} required={field.required} placeholder={field.placeholder} value={String(value)} onChange={(event) => onChange(event.target.value)} />;
-  if (field.type === 'file') return <input {...accessibility} type="file" required={field.required} accept="image/*,.pdf" onChange={(event) => setFiles?.({ ...(files ?? {}), [field.key]: event.target.files?.[0] })} />;
+  if (field.type === 'file') return <input {...accessibility} type="file" required={field.required} accept={field.key === 'nota' ? 'image/png,image/jpeg,image/webp' : 'image/*,.pdf'} onChange={(event) => setFiles?.({ ...(files ?? {}), [field.key]: event.target.files?.[0] })} />;
   if (field.type === 'checkbox') return <span className="check-field"><input {...accessibility} type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} /><span>Ya</span></span>;
   if (field.options) return <SearchableSelect {...accessibility} required={field.required} value={String(value)} onChange={(event) => onChange(event.target.value)}><option value="">Pilih...</option>{field.options.map((option) => <option key={option} value={option}>{field.optionLabels?.[option] ?? enumLabel(option)}</option>)}</SearchableSelect>;
   const numeric=['number','integer','money','decimal'].includes(field.type??'');
@@ -173,7 +180,7 @@ function FieldLabel({ field }: { field: FieldSpec }) {
   return <span>{field.label}{field.required && <> <span className="required-marker" title="Wajib diisi">*</span></>}</span>;
 }
 
-function RepeaterEditor({ repeater, rows, onChange }: { repeater: RepeaterSpec; rows: RowValue[]; onChange: (rows: RowValue[]) => void }) {
+function RepeaterEditor({ repeater, rows, onChange, needs }: { repeater: RepeaterSpec; rows: RowValue[]; onChange: (rows: RowValue[]) => void; needs?: DomainRecord[] }) {
   function applyLookup(index: number, field: FieldSpec, record: DomainRecord) {
     const mapped = field.lookup?.mapFields;
     if (!mapped) return;
@@ -199,6 +206,10 @@ function RepeaterEditor({ repeater, rows, onChange }: { repeater: RepeaterSpec; 
         <div className="repeater-heading"><strong>{repeater.fixedOptions ? `Porsi ${humanize(row[repeater.fixedOptions.field])}` : `Item ${index + 1}`}</strong>{!repeater.fixedOptions && rows.length > 1 && <button type="button" className="text-button danger" onClick={() => onChange(rows.filter((_, rowIndex) => rowIndex !== index))}>Hapus</button>}</div>
         <div className="form-grid">
           {repeater.fields.filter((field) => field.key !== repeater.fixedOptions?.field).map((field) => {
+            if (field.key === 'kebutuhanId' && !field.lookup) return <PoNeedPicker key={field.key} row={row} index={index} initial={needs?.find((item) => item.id === (row.kebutuhanPublikasiId || row.kebutuhanId))} change={(next) => onChange(rows.map((item, i) => i === index ? next : item))} />;
+            if (field.key === 'bahanId' && repeater.fields.some((candidate) => candidate.key === 'kebutuhanId')) return null;
+            if (field.key === 'quantity' && (row.satuan || row.unit)) field = { ...field, label: `Jumlah (${row.satuan || row.unit})` };
+            if (field.key === 'unitPriceRupiah' && row.satuan && repeater.fields.some((item) => item.key === 'satuan')) field = { ...field, label: `Harga per ${row.satuan} (Rp)` };
             const content = <>{!(field.type === 'lookup' && field.lookup?.inlineSearch) && <FieldLabel field={field} />}<FieldControl field={field} controlId={`${repeater.key}-${index}-${field.key}`} value={row[field.key] ?? ''} onChange={(value) => updateField(index, field, value)} onRecord={(record) => applyLookup(index, field, record)} /></>;
             return field.type === 'lookup' || field.type === 'multi-lookup'
               ? <div className="field" key={field.key}>{content}</div>
@@ -223,24 +234,12 @@ function serializeRow(repeater: RepeaterSpec, row: RowValue): Record<string, unk
   return Object.fromEntries(repeater.fields.map((field) => [field.key, serializeField(field, row[field.key] ?? '')]).filter(([, value]) => value !== undefined));
 }
 
-function nutritionTarget(values: Record<string, FieldValue>): Record<string, unknown> {
-  const entries = [
-    ['energiKkal', 'energi', 'KKAL'], ['proteinG', 'protein', 'G'], ['lemakG', 'lemak', 'G'],
-    ['karbohidratG', 'karbohidrat', 'G'], ['seratG', 'serat', 'G'],
-  ] as const;
-  return Object.fromEntries(entries.flatMap(([key, prefix, unit]) => {
-    const min = values[`${prefix}Min`];
-    const max = values[`${prefix}Max`];
-    return min || max ? [[key, { ...(min ? { min: String(min) } : {}), ...(max ? { max: String(max) } : {}), unit }]] : [];
-  }));
-}
-
-export function RecordForm(props: { screen: ScreenConfig; record?: DomainRecord; onSaved: () => void; onCancel: () => void }) {
+export function RecordForm(props: { screen: ScreenConfig; record?: DomainRecord; copySource?: DomainRecord; onSaved: () => void; onCancel: () => void }) {
   if (props.screen.key === 'setting' || props.screen.key === 'stock-minimum') return <SettingForm {...props} />;
   return <GenericRecordForm {...props} />;
 }
 
-function GenericRecordForm({ screen, record, onSaved, onCancel }: { screen: ScreenConfig; record?: DomainRecord; onSaved: () => void; onCancel: () => void }) {
+function GenericRecordForm({ screen, record, copySource, onSaved, onCancel }: { screen: ScreenConfig; record?: DomainRecord; copySource?: DomainRecord; onSaved: () => void; onCancel: () => void }) {
   const role = useSession((state) => state.user?.role);
   const fields = (screen.fields ?? []).filter((field) => field.sensitive !== 'salary' || canEditSalary(role));
   const visibleFields = fields.filter((field) => !(record && field.key === screen.versionSourceField));
@@ -248,17 +247,34 @@ function GenericRecordForm({ screen, record, onSaved, onCancel }: { screen: Scre
   const [versionSourceMode, setVersionSourceMode] = useState<'EXISTING' | 'NEW'>('EXISTING');
   const [values, setValues] = useState<Record<string, FieldValue>>(() => {
     const initial = recordValues(fields, record);
+    if (screen.key === 'penerimaan' && copySource) Object.assign(initial, { sumberId: copySource.id, poVersion: String(copySource.version), supplierName: copySource.pemasokNama ?? '', sumber: copySource.nomor ?? '' });
     if (record && screen.versionSourceField) initial[screen.versionSourceField] = record.id;
     return initial;
   });
-  const [repeaters, setRepeaters] = useState<Record<string, RowValue[]>>(recordRows(screen.repeaters??[],record));
+  const [targets, setTargets] = useState(() => screen.key === 'target-gizi' ? targetRows((record ?? copySource)?.target) : []);
+  const usesRecipient = screen.key === 'pengiriman' || screen.key === 'sisa-pangan';
+  const [recipient, setRecipient] = useState<DomainRecord>();
+  const [invoiceItems,setInvoiceItems]=useState<Record<string,string>>({});
+  const [recipientChanged, setRecipientChanged] = useState(false);
+  const [repeaters, setRepeaters] = useState<Record<string, RowValue[]>>(() => {
+    const source = copySource && screen.key === 'penerimaan' ? { ...copySource, items: (Array.isArray(copySource.receiptProgress) ? copySource.receiptProgress : []).filter((item) => isPositiveDecimal(item.receivableQuantity)).map((item) => ({ bahanId: item.bahanId, quantity: item.receivableQuantity })) } : copySource;
+    const initial = recordRows(screen.repeaters ?? [], record ?? source);
+    if (copySource && screen.key === 'penerimaan' && Array.isArray(copySource.receiptProgress)) {
+      const progress = copySource.receiptProgress.filter((item) => isPositiveDecimal(item.receivableQuantity));
+      initial.items.forEach((row, index) => { row.unit = String(progress[index]?.satuan ?? ''); });
+    }
+    if (copySource && screen.key === 'jadwal-menu') initial.items = initial.items.map((row) => ({ ...row, tanggalLayanan: '' }));
+    return initial;
+  });
   const [files, setFiles] = useState<Record<string, File | undefined>>({});
+  const uploadedFiles = useRef(new Map<File, string>());
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirty] = useState(Boolean(copySource));
   const [confirmCancel, setConfirmCancel] = useState(false);
   const errorSummaryRef = useRef<HTMLDivElement>(null);
+  const focusErrors = useRef(false);
 
   function requestClose() {
     if (pending) return;
@@ -271,8 +287,27 @@ function GenericRecordForm({ screen, record, onSaved, onCancel }: { screen: Scre
     setValues(update);
   }
 
+  function changeField(key: string, value: FieldValue) {
+    if (screen.key==='invoice' && key==='poId' && value!==values.poId) setInvoiceItems({});
+    setFieldErrors((current) => {
+      const next = { ...current };
+      delete next[key];
+      if (key === 'jumlahDialihkan' && Number(value) <= 0) delete next.alasanPengalihan;
+      return next;
+    });
+    if (usesRecipient && key === 'tanggal' && value !== values.tanggal) {
+      setRecipientChanged(Boolean(recipient));
+      setRecipient(undefined);
+      setFieldErrors(({ kelompok: _, ...rest }) => rest);
+    }
+    updateValues((current) => ({ ...current, [key]: value,
+      ...(key === 'jumlahDialihkan' && Number(value) <= 0 && { alasanPengalihan: '' }),
+    }));
+  }
+
   useEffect(() => {
-    if (!error && Object.keys(fieldErrors).length === 0) return;
+    if (!focusErrors.current || (!error && Object.keys(fieldErrors).length === 0)) return;
+    focusErrors.current = false;
     errorSummaryRef.current?.focus();
   }, [error, fieldErrors]);
 
@@ -303,19 +338,44 @@ function GenericRecordForm({ screen, record, onSaved, onCancel }: { screen: Scre
     try {
       const fieldByKey = new Map(fields.map((field) => [field.key, field]));
       const body = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, fieldByKey.has(key) ? serializeField(fieldByKey.get(key)!, value) : value]).filter(([, value]) => value !== undefined && value !== '')) as Record<string, unknown>;
+      if (usesRecipient) {
+        if (!recipient) throw new ApiError({ statusCode: 422, code: 'VALIDASI', message: 'Pilih kelompok penerima yang berlaku.', details: [{ field: 'kelompok', message: 'Pilih kelompok penerima.' }] });
+        body.kelompok = recipient.kelompok;
+        body.penerimaId = recipient.id;
+        if (Number(values.jumlahDialihkan) <= 0) delete body.alasanPengalihan;
+      }
       if (screen.key === 'target-gizi') {
-        body.target = nutritionTarget(values);
-        for (const key of Object.keys(body)) if (/^(energi|protein|lemak|karbohidrat|serat)(Min|Max)$/.test(key)) delete body[key];
+        body.target = targetPayload(targets);
+        if (!targets.some((row) => row.mode)) {
+          throw new ApiError({ statusCode: 422, code: 'VALIDASI', message: 'Atur batas untuk minimal satu komponen gizi.', details: [{ field: 'target', message: 'Pilih komponen dan batas kebutuhan gizi.' }] });
+        }
         if (typeof body.berlakuDari === 'string' && body.berlakuDari < jakartaDate() && typeof body.alasanBackdate !== 'string') {
           throw new ApiError({ statusCode: 422, code: 'VALIDASI', message: 'Alasan berlaku surut wajib diisi untuk tanggal lampau.', details: [{ field: 'alasanBackdate', message: 'Alasan berlaku surut wajib diisi.' }] });
         }
       }
       for (const repeater of screen.repeaters ?? []) body[repeater.key] = repeaters[repeater.key].map((row) => serializeRow(repeater, row));
+      if (screen.key === 'po') {
+        body.items = repeaters.items.map((row, index) => {
+          if (!row.kebutuhanId && !row.kebutuhanPublikasiId) throw new ApiError({ statusCode: 422, code: 'VALIDASI', message: 'Pilih kebutuhan setiap baris PO.', details: [{ field: `items-${index}-kebutuhanId`, message: `Item ${index + 1}: pilih kebutuhan bahan.` }] });
+          return { ...serializeRow(screen.repeaters![0], row), satuan: row.satuan, ...(row.kebutuhanPublikasiId && { kebutuhanPublikasiId: row.kebutuhanPublikasiId }) };
+        });
+      }
       for (const [key, file] of Object.entries(files)) {
         if (!file) continue;
-        const form = new FormData(); form.append('file', file);
-        const uploaded = await apiRequest<{ id: string }>('/lampiran', { method: 'POST', body: form, idempotencyKey: makeIdempotencyKey() });
-        body[`${key}LampiranId`] = uploaded.id;
+        let id = uploadedFiles.current.get(file);
+        if (!id) {
+          const form = new FormData(); form.append('file', file);
+          const uploaded = await apiRequest<{ id: string }>('/lampiran', { method: 'POST', body: form, idempotencyKey: makeIdempotencyKey() });
+          id = uploaded.id;
+          uploadedFiles.current.set(file, id);
+        }
+        body[`${key}LampiranId`] = id;
+      }
+      if (screen.key === 'penerimaan' && values.poVersion) body.poVersion = Number(values.poVersion);
+      if (screen.key==='invoice') {
+        const items=Object.entries(invoiceItems).filter(([,jumlah])=>jumlah!=='').map(([poItemId,jumlah])=>({poItemId,jumlah}));
+        if (!items.length) throw new Error('Isi jumlah barang yang ditagih atau pilih Ambil semua sisa PO.');
+        body.items=items;
       }
       const directContract = ['/pengadaan/po', '/gudang/penerimaan', '/keuangan/invoice', '/keuangan/nota-kredit', '/fondasi/pengguna', '/master/bdd-operasional'].includes(screen.endpoint);
        const versionSourceId = screen.versionSourceField ? String(body[screen.versionSourceField] ?? '') : '';
@@ -327,16 +387,34 @@ function GenericRecordForm({ screen, record, onSaved, onCancel }: { screen: Scre
       else await resourceApi.create(screen.endpoint, body, undefined, directContract);
       onSaved();
     } catch (cause) {
+      focusErrors.current = true;
       setError(errorMessage(cause));
       if (cause instanceof ApiError) setFieldErrors(Object.fromEntries((cause.body.details ?? []).filter((detail) => detail.field).map((detail) => [detail.field!, detail.message ?? cause.message])));
     } finally { setPending(false); }
   }
 
   return <Dialog title={record ? screen.title : screen.createLabel ?? screen.title} eyebrow={record ? (screen.updateLabel ?? (screen.recordMutation === 'VERSION' ? 'Versi baru' : 'Perbarui data')) : 'Entri baru'} onClose={requestClose} closeLabel="Tutup formulir" wide isDismissDisabled={pending}>
-      <form onSubmit={submit}>
+      <form onSubmit={submit} onInvalidCapture={(event) => {
+        const input = event.target;
+        if (!(input instanceof HTMLInputElement || input instanceof HTMLSelectElement || input instanceof HTMLTextAreaElement) || !input.id) return;
+        event.preventDefault();
+        focusErrors.current = true;
+        const key = input.id.replace(/^field-/, '');
+        const label = fields.find((field) => field.key === key)?.label ?? input.getAttribute('aria-label') ?? input.closest('label')?.querySelector('span')?.textContent ?? 'Kolom ini';
+        const message = input.validity.valueMissing ? 'wajib diisi' : input.validity.stepMismatch ? 'harus berupa bilangan bulat' : 'nilainya tidak valid';
+        setError('');
+        setFieldErrors((current) => ({ ...current, [key]: `${label.replace(/\s*\*$/, '')}: ${message}.` }));
+      }} onChangeCapture={(event) => {
+        const key = (event.target as HTMLElement).id?.replace(/^field-/, '');
+        if (key && fieldErrors[key]) setFieldErrors(({ [key]: _, ...rest }) => rest);
+      }}>
         <div className={`form-save-state ${dirty ? 'dirty' : ''}`} role="status"><span aria-hidden="true" />{dirty ? 'Perubahan belum disimpan' : 'Belum ada perubahan'}</div>
         <p className="required-fields-note">- Inputan bertanda <span className="required-marker" aria-hidden="true">*</span> wajib diisi.</p>
-        {(error || Object.keys(fieldErrors).length > 0) && <div ref={errorSummaryRef} className="form-error-summary" role="alert" tabIndex={-1}><strong>Periksa kembali formulir</strong>{error && <p>{error}</p>}{Object.entries(fieldErrors).map(([key, message]) => <button type="button" key={key} onClick={() => document.getElementById(`field-${key}`)?.focus()}>{message}</button>)}</div>}
+        {(error || Object.keys(fieldErrors).length > 0) && <div ref={errorSummaryRef} className="form-error-summary" role="alert" tabIndex={-1}><strong>Periksa kembali formulir</strong>{error && <p>{error}</p>}{Object.entries(fieldErrors).map(([key, message]) => <button type="button" key={key} onClick={() => (document.getElementById(`field-${key}`) ?? document.getElementById(key))?.focus()}>{message}</button>)}</div>}
+        {screen.key === 'langsung' && <aside className="context-note"><strong>Catat setiap bahan sesuai nota</strong><span>Pilih satuan beli dan isi harga per satuan. Gunakan kode batch berbeda untuk setiap bahan. Total dihitung saat draf disimpan.</span></aside>}
+        {copySource && screen.key === 'po' && <aside className="context-note"><strong>PO dari kebutuhan terpilih</strong><span>Draf lain belum mengurangi sisa. Periksa jumlah dan isi harga satuan sebelum menyimpan.</span></aside>}
+        {copySource && screen.key === 'penerimaan' && <aside className="context-note"><strong>PO {String(copySource.nomor)}</strong><span>Periksa jumlah yang benar-benar diterima, lalu lengkapi batch dan bukti penerimaan.</span></aside>}
+        {copySource && ['jadwal-menu','target-gizi'].includes(screen.key) && <aside className="context-note"><strong>Salinan dari {String(copySource.profilPorsiNama ?? copySource.nama)}</strong><span>{screen.key === 'jadwal-menu' ? 'Isi nama, periode, dan tanggal layanan baru. Periksa kembali menu sebelum menyimpan draf.' : 'Pilih profil porsi dan isi tanggal berlaku serta sumber baru. Periksa kembali batas gizi sebelum menyimpan.'}</span></aside>}
         {screen.key === 'jadwal-menu' && <aside className="context-note"><strong>Mengikuti Hari layanan</strong><span>Setiap tanggal akan diperiksa terhadap versi pengaturan Hari layanan yang berlaku pada tanggal tersebut. Tanggal di luar hari aktif atau tanpa pengaturan efektif akan ditolak.</span></aside>}
         {screen.key === 'target-gizi' && <aside className="context-note"><strong>Tanggal berlaku dan dampak historis</strong><span>Jika versi baru berlaku surut, alasan wajib diisi. Backend menandai draf terdampak untuk dihitung ulang dan membuat restatement append-only untuk hasil final tanpa mengubah snapshot atau transaksi lama.</span></aside>}
         {record && screen.recordMutation === 'VERSION' && <aside className="context-note"><strong>Riwayat tetap tersimpan</strong><span>Perubahan ini disimpan sebagai versi baru dan tidak menimpa data sebelumnya.</span></aside>}
@@ -350,7 +428,19 @@ function GenericRecordForm({ screen, record, onSaved, onCancel }: { screen: Scre
         </>}
         <div className="form-grid">
           {visibleFields.filter((field) => versionSourceMode !== 'NEW' || field.key !== screen.versionSourceField).map((field) => {
-            const className = field.type === 'textarea' || field.type === 'file' || field.type === 'multi-lookup' ? 'field full' : 'field';
+            if (screen.key==='invoice' && field.key==='nominalRupiah') return <Fragment key={field.key}>
+              <InvoiceItems poId={String(values.poId??'')} values={invoiceItems} onChange={rows=>{setDirty(true);setInvoiceItems(rows);}}/>
+              <label className="field full"><span>Nominal pada dokumen pemasok (Rp) *</span><input type="number" required min="1" step="1" value={String(values.nominalRupiah??'')} onChange={e=>changeField(field.key,e.target.value)}/></label>
+            </Fragment>;
+            if (field.key === 'alasanPengalihan' && Number(values.jumlahDialihkan) <= 0) return null;
+            if (usesRecipient && field.key === 'kelompok') return <Fragment key={field.key}>
+              <RecipientPicker key={String(values.tanggal)} date={String(values.tanggal)} endpoint={screen.endpoint} selected={recipient} error={fieldErrors.kelompok} onSelect={(item) => {
+                setRecipient(item); setRecipientChanged(false); setDirty(true);
+                setFieldErrors(({ kelompok: _, ...rest }) => rest);
+              }} />
+              {recipientChanged && <p className="field-help full" role="status">Tanggal berubah. Pilih ulang kelompok penerima untuk tanggal ini.</p>}
+            </Fragment>;
+            const className = (usesRecipient && field.key === 'tanggal') || field.type === 'textarea' || field.type === 'file' || field.type === 'multi-lookup' ? 'field full' : 'field';
             const controlId = `field-${field.key}`;
             const errorId = `${controlId}-error`;
             const lockedDisplay = record && field.lockOnEdit
@@ -358,13 +448,14 @@ function GenericRecordForm({ screen, record, onSaved, onCancel }: { screen: Scre
               : '';
             const content = <>{!(field.type === 'lookup' && field.lookup?.inlineSearch) && <FieldLabel field={field} />}{record && field.lockOnEdit
               ? <input id={controlId} aria-label={`${field.label}${field.required ? ' *' : ''}`} value={lockedDisplay} readOnly aria-readonly="true" />
-              : <FieldControl field={field} controlId={controlId} errorId={errorId} invalid={Boolean(fieldErrors[field.key])} value={values[field.key]} onChange={(value) => updateValues((current) => ({ ...current, [field.key]: value }))} onRecord={(record) => applyLookup(field, record)} files={files} setFiles={(next) => { setDirty(true); setFiles(next); }} />}{fieldErrors[field.key] && <small id={errorId} className="field-error" role="alert">{fieldErrors[field.key]}</small>}</>;
+              : <FieldControl field={field} controlId={controlId} errorId={errorId} invalid={Boolean(fieldErrors[field.key])} value={values[field.key]} onChange={(value) => changeField(field.key, value)} onRecord={(record) => applyLookup(field, record)} files={files} setFiles={(next) => { setDirty(true); setFiles(next); }} />}{fieldErrors[field.key] && <small id={errorId} className="field-error" role="alert">{fieldErrors[field.key]}</small>}</>;
             const fieldElement = field.type === 'lookup' || field.type === 'multi-lookup'
               ? <div className={className} key={field.key}>{content}</div>
               : <label className={className} key={field.key}>{content}</label>;
-            return <Fragment key={field.key}>{field.sectionTitle && <div className="form-section-heading full"><strong>{field.sectionTitle}</strong>{field.sectionDescription && <span>{field.sectionDescription}</span>}</div>}{fieldElement}</Fragment>;
+            return <Fragment key={field.key}>{screen.key === 'target-gizi' && field.key === 'sumber' && <NutritionTargetEditor rows={targets} onChange={(rows) => { setDirty(true); setTargets(rows); }} />}{field.sectionTitle && <div className="form-section-heading full"><strong>{field.sectionTitle}</strong>{field.sectionDescription && <span>{field.sectionDescription}</span>}</div>}{fieldElement}
+            </Fragment>;
           })}
-          {(screen.repeaters ?? []).map((repeater) => <RepeaterEditor key={repeater.key} repeater={repeater} rows={repeaters[repeater.key]} onChange={(rows) => { setDirty(true); setRepeaters({ ...repeaters, [repeater.key]: rows }); }} />)}
+          {(screen.repeaters ?? []).map((repeater) => <RepeaterEditor key={repeater.key} repeater={repeater} needs={Array.isArray(copySource?.needs) ? copySource.needs : undefined} rows={repeaters[repeater.key]} onChange={(rows) => { setDirty(true); setRepeaters({ ...repeaters, [repeater.key]: rows }); }} />)}
         </div>
         <div className="dialog-actions sticky-form-actions"><span>{dirty ? 'Ada perubahan yang belum disimpan.' : record ? 'Simpan untuk membuat catatan sesuai data yang ditampilkan.' : 'Lengkapi formulir sebelum menyimpan.'}</span><button type="button" className="button" disabled={pending} onClick={requestClose}>Batal</button><button className="button primary" disabled={pending}>{pending ? 'Menyimpan...' : versionSourceMode === 'NEW' ? 'Simpan bahan dan gizi' : 'Simpan'}</button></div>
       </form>

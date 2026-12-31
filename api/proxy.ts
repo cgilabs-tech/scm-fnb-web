@@ -34,6 +34,7 @@ export default {
       });
 
       const requestHeaders = new Headers(request.headers);
+      requestHeaders.delete('x-scm-upload-ticket');
       for (const header of HOP_BY_HOP_HEADERS) requestHeaders.delete(header);
       // zrok free-tier serves an HTML warning to browser User-Agents. This
       // server-to-server request is trusted and must receive the API response.

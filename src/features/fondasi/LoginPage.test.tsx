@@ -17,6 +17,10 @@ describe('LoginPage', () => {
     expect(screen.getByRole('heading', { name: 'Operasi dimulai dari catatan yang tepat.' })).toBeVisible();
     expect(screen.getByText('Satu dapur, satu alur data')).toBeVisible();
     expect(screen.getByText('Hubungi administrator sistem jika mengalami kendala akses.')).toBeVisible();
+    expect(screen.queryByLabelText('Ringkasan sistem')).not.toBeInTheDocument();
+    expect(screen.queryByText('peran tetap', { exact: false })).not.toBeInTheDocument();
+    expect(screen.queryByText('indikator harian', { exact: false })).not.toBeInTheDocument();
+    expect(screen.queryByText('dapur pilot', { exact: false })).not.toBeInTheDocument();
     expect(screen.queryByText(/bergizi/i)).not.toBeInTheDocument();
     expect(screen.queryByText('PIN perangkat')).not.toBeInTheDocument();
     expect(screen.queryByText('Pilih pengguna shift')).not.toBeInTheDocument();

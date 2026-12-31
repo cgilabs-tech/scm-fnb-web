@@ -59,6 +59,8 @@ describe('permissions', () => {
     expect(canViewSalary('PY')).toBe(true);
     expect(canViewSalary('GD')).toBe(false);
     expect(canEditSalary('PK')).toBe(true);
+    expect(canViewSalary('DEMO')).toBe(true);
+    expect(canEditSalary('DEMO')).toBe(true);
     expect(canEditSalary('KS')).toBe(false);
   });
 });

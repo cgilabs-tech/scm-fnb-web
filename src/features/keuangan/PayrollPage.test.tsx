@@ -131,18 +131,20 @@ describe('PayrollPage', () => {
 
   it('membuat versi pengaturan payroll effective-dated dengan capability U', async () => {
     useSession.getState().setSession('token', { id: 'maker', name: 'Maker', username: 'maker', role: 'PK', permissions: permissions({ payroll: ['V', 'I', 'U'] }) });
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => String(url).includes('/setting/versi') && init?.method === 'POST' ? Promise.resolve(new Response(JSON.stringify({ id: '50000000-0000-4000-8000-000000000002', version: 2, frequency: 'BULANAN', slipTrigger: 'SETELAH_PAYMENT_FINAL', effectiveFrom: '2026-11-01', reason: 'Versi sintetis', createdAt: '2026-10-31T00:00:00Z' }), { status: 201 })) : Promise.resolve(new Response(JSON.stringify(response(String(url), [])), { status: 200 })));
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => String(url).includes('/setting/versi') && init?.method === 'POST' ? Promise.resolve(new Response(JSON.stringify({ id: '50000000-0000-4000-8000-000000000002', version: 2, frequency: 'BULANAN', slipTrigger: 'SETELAH_VERIFIKASI', effectiveFrom: '2026-11-01', reason: 'Versi sintetis', createdAt: '2026-10-31T00:00:00Z' }), { status: 201 })) : Promise.resolve(new Response(JSON.stringify(response(String(url), [])), { status: 200 })));
     render(<QueryClientProvider client={client()}><PayrollPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Pengaturan penggajian' }));
     const dialog = screen.getByRole('dialog', { name: 'Versi pengaturan penggajian' });
     fireEvent.change(within(dialog).getByLabelText('Frekuensi periode *'), { target: { value: 'BULANAN' } });
-    fireEvent.change(within(dialog).getByLabelText('Waktu penerbitan slip *'), { target: { value: 'SETELAH_PAYMENT_FINAL' } });
+    expect(within(dialog).getByLabelText('Waktu penerbitan slip')).toHaveValue('Setelah verifikasi');
+    expect(within(dialog).queryByText('Setelah pembayaran selesai')).not.toBeInTheDocument();
+    expect(within(dialog).getByText(/Slip diperlukan sebelum penyerahan uang/)).toBeVisible();
     fireEvent.change(within(dialog).getByLabelText('Berlaku mulai *'), { target: { value: '2026-11-01' } });
     fireEvent.change(within(dialog).getByLabelText('Alasan versi *'), { target: { value: 'Versi sintetis' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan versi' }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/setting/versi'))).toBe(true));
     const request = fetchMock.mock.calls.find(([url]) => String(url).includes('/setting/versi'))?.[1];
-    expect(JSON.parse(String(request?.body))).toEqual({ frequency: 'BULANAN', slipTrigger: 'SETELAH_PAYMENT_FINAL', effectiveFrom: '2026-11-01', reason: 'Versi sintetis' });
+    expect(JSON.parse(String(request?.body))).toEqual({ frequency: 'BULANAN', slipTrigger: 'SETELAH_VERIFIKASI', effectiveFrom: '2026-11-01', reason: 'Versi sintetis' });
     expect(new Headers(request?.headers).get('Idempotency-Key')).toBeTruthy();
   });
 
