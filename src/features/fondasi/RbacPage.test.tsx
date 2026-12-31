@@ -20,8 +20,8 @@ const config = {
     ] },
   ],
 };
-function setup(canEdit = true) {
-  useSession.getState().setSession('token', { id: 'owner', name: 'Pemilik', username: 'pemilik.py', role: 'PY', permissions: { pengguna: canEdit ? ['V', 'U'] : ['V'] } as RolePermissions });
+function setup(canEdit = true, role = 'PY') {
+  useSession.getState().setSession('token', { id: 'owner', name: 'Pemilik', username: 'pemilik.py', role, permissions: { pengguna: canEdit ? ['V', 'U'] : ['V'] } as RolePermissions });
   const fetchMock = vi.spyOn(globalThis, 'fetch')
     .mockResolvedValueOnce(new Response(JSON.stringify(roles)))
     .mockResolvedValueOnce(new Response(JSON.stringify(config)));
@@ -37,6 +37,20 @@ async function finance() {
 
 describe('RbacPage', () => {
   afterEach(() => { cleanup(); vi.restoreAllMocks(); useSession.getState().clear(); });
+
+  it('memisahkan akses pribadi dari daftar role dan mempertahankan pengelolaan akses', async () => {
+    const fetchMock = setup(true, 'SUPERADM');
+    const personal = { ...config, role: 'SUPERADM', permissions: { pengguna: ['V', 'U'] }, items: [menu('Akses', 'access.matrix', ['pengguna'], true)] };
+    fetchMock.mockResolvedValueOnce(Response.json(personal));
+    await screen.findByRole('checkbox', { name: 'Dashboard' });
+    expect(screen.queryByRole('option', { name: 'SUPERADM' })).not.toBeInTheDocument();
+    fireEvent.click(button('Akses saya'));
+    expect(await screen.findByRole('checkbox', { name: 'Akses' })).toBeDisabled();
+    expect(checkbox(/^Ubah Pengguna/)).toBeDisabled();
+    expect(checkbox(/^Setujui Pengguna/)).toBeDisabled();
+    expect(checkbox(/^Input Pengguna/)).toBeEnabled();
+    expect(screen.queryByLabelText('Role yang diatur')).not.toBeInTheDocument();
+  });
 
   it('menyatukan menu dan izin AL dalam satu permintaan dengan revisi dan alasan', async () => {
     const fetchMock = setup();
