@@ -148,7 +148,7 @@ describe('DashboardPage', () => {
     expect(screen.getByRole('link', { name: 'Mulai pekerjaan' })).toHaveAttribute('href', '#dashboard-actions-title');
   });
 
-  it('menampilkan kondisi terkendali saat seluruh exception bernilai nol', async () => {
+  it('menampilkan kondisi terkendali saat tidak ada masalah yang perlu ditangani', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
       ...dashboard,
       operationalIndicators: dashboard.operationalIndicators.map((item) => ({ ...item, value: 0 })),
@@ -156,7 +156,7 @@ describe('DashboardPage', () => {
     renderPage();
 
     const operations = await screen.findByRole('region', { name: 'Posisi operasional aktif' });
-    expect(within(operations).getByText('Tidak ada exception aktif')).toBeVisible();
+    expect(within(operations).getByText('Tidak ada masalah yang perlu ditangani')).toBeVisible();
     expect(within(operations).getByText('Terkendali')).toBeVisible();
     expect(within(operations).getByRole('link', { name: '0 PO belum diterima, buka daftar terfilter' })).toBeVisible();
     expect(within(operations).getByRole('link', { name: '0 Klaim lewat tenggat, buka daftar terfilter' })).toBeVisible();

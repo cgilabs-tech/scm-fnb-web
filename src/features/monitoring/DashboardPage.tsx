@@ -122,7 +122,7 @@ function DashboardHeader({ date, data, refreshing }: { date: string; data?: Dash
       </div>
       <dl className="dashboard-hero-metrics">
         <div><dt>Perlu keputusan</dt><dd>{summary.actions}</dd></div>
-        <div><dt>Exception aktif</dt><dd>{summary.exceptions}</dd></div>
+        <div><dt>Masalah yang perlu ditangani</dt><dd>{summary.exceptions}</dd></div>
         <div><dt>Notifikasi</dt><dd>{summary.notifications}</dd></div>
       </dl>
     </div>
@@ -175,7 +175,7 @@ function RiskGrid({ indicators }: { indicators: DashboardResponse['operationalIn
     <div className="panel-title dashboard-panel-title dashboard-operations-title"><div><span className="eyebrow">Pengadaan & gudang</span><h2 id="dashboard-risk-title">Posisi operasional aktif</h2><p>Backlog lintas tanggal. Pilih item untuk membuka daftar terfilter.</p></div><StatusChip value={panelStatus.value} tone={panelStatus.tone} /></div>
     <div className={`dashboard-operations-layout${flow.length === 0 || issues.length === 0 ? ' single' : ''}`}>
       {flow.length > 0 && <section className="dashboard-flow-section" aria-labelledby="dashboard-flow-title"><header><span className="dashboard-section-icon" aria-hidden="true"><FlowIcon /></span><div><h3 id="dashboard-flow-title">Alur penerimaan</h3><p>Posisi pekerjaan dari PO sampai keputusan QC.</p></div></header><div className="dashboard-flow-list">{flow.map((item, index) => <OperationalFlowItem item={item} index={index} key={item.key} />)}</div></section>}
-      {issues.length > 0 && <section className="dashboard-attention-section" aria-labelledby="dashboard-attention-title"><header><span className="dashboard-section-icon attention" aria-hidden="true"><AttentionIcon /></span><div><h3 id="dashboard-attention-title">Perlu perhatian</h3><p>Exception aktif diurutkan berdasarkan urgensi.</p></div></header>{activeIssues.length > 0 ? <div className="dashboard-issue-list">{activeIssues.map((item) => <OperationalIssueItem item={item} indicators={indicators} key={item.key} />)}</div> : <div className="dashboard-operations-ok" role="status"><span aria-hidden="true">✓</span><div><strong>Tidak ada exception aktif</strong><small>Seluruh kondisi yang dapat Anda lihat sedang terkendali.</small></div></div>}{controlledIssues.length > 0 && <div className="dashboard-controlled"><strong>Kondisi terkendali</strong><div>{controlledIssues.map((item) => <Link key={item.key} to={item.route} aria-label={`${item.value} ${item.label}, buka daftar terfilter`}><span aria-hidden="true">✓</span>{item.label}<b>{item.value}</b></Link>)}</div></div>}</section>}
+      {issues.length > 0 && <section className="dashboard-attention-section" aria-labelledby="dashboard-attention-title"><header><span className="dashboard-section-icon attention" aria-hidden="true"><AttentionIcon /></span><div><h3 id="dashboard-attention-title">Perlu perhatian</h3><p>Masalah yang paling mendesak ditampilkan lebih dulu.</p></div></header>{activeIssues.length > 0 ? <div className="dashboard-issue-list">{activeIssues.map((item) => <OperationalIssueItem item={item} indicators={indicators} key={item.key} />)}</div> : <div className="dashboard-operations-ok" role="status"><span aria-hidden="true">✓</span><div><strong>Tidak ada masalah yang perlu ditangani</strong><small>Berdasarkan data yang dapat Anda lihat.</small></div></div>}{controlledIssues.length > 0 && <div className="dashboard-controlled"><strong>Kondisi terkendali</strong><div>{controlledIssues.map((item) => <Link key={item.key} to={item.route} aria-label={`${item.value} ${item.label}, buka daftar terfilter`}><span aria-hidden="true">✓</span>{item.label}<b>{item.value}</b></Link>)}</div></div>}</section>}
     </div>
   </section>;
 }
@@ -239,9 +239,9 @@ function dashboardSummary(data?: DashboardResponse) {
   const activeIssues = data.operationalIndicators.filter((item) => !operationalFlowMetadata[item.key] && item.value > 0);
   const exceptions = activeIssues.length;
   const blocking = activeIssues.some((item) => issueMetadata(item).severity === 'blocking');
-  if (blocking) return { label: 'Ada yang lewat tenggat', detail: 'Prioritaskan exception yang menghambat operasi', tone: 'bad' as const, actions, exceptions, notifications: data.notificationCount };
+  if (blocking) return { label: 'Ada yang lewat tenggat', detail: 'Tangani dulu masalah yang menghambat pekerjaan', tone: 'bad' as const, actions, exceptions, notifications: data.notificationCount };
   if (actions || exceptions) return { label: 'Perlu perhatian', detail: 'Tindakan prioritas siap untuk ditinjau', tone: 'warn' as const, actions, exceptions, notifications: data.notificationCount };
-  return { label: 'Operasi terkendali', detail: 'Tidak ada exception atau keputusan tertunda', tone: 'ok' as const, actions, exceptions, notifications: data.notificationCount };
+  return { label: 'Operasi terkendali', detail: 'Tidak ada masalah atau keputusan yang tertunda', tone: 'ok' as const, actions, exceptions, notifications: data.notificationCount };
 }
 
 function normalizeAction(item: DashboardAction): DashboardActionDisplay | null {
