@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiBlobRequest, apiRequest, errorMessage, financeEvidenceApi, hetApi, parseApiError, protectedIdentityApi, resourceApi, restoreSession } from './api';
+import { ApiError, apiBlobRequest, apiRequest, errorMessage, financeEvidenceApi, hetApi, parseApiError, protectedIdentityApi, resourceApi, restoreSession, roundingRuleApi } from './api';
 import { useSession } from './session';
 
 describe('API errors', () => {
@@ -26,6 +26,15 @@ describe('API errors', () => {
     expect(headers.get('Authorization')).toBe('Bearer access-1');
     expect(headers.get('Idempotency-Key')).toBe('idem-1');
     expect(headers.get('If-Match')).toBe('4');
+  });
+
+  it.each(['ajukan', 'aktifkan', 'tolak'] as const)('mengirim alasan sesuai kontrak keputusan pembulatan: %s', async (action) => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ id: '1' }, { status: 201 }));
+    const key = '00000000-0000-4000-8000-000000000001';
+    const alasan = 'Pembulatan total akhir ke atas';
+    await roundingRuleApi.action('1', action, alasan, key);
+    expect(fetchMock).toHaveBeenCalledWith(`/api/v1/keuangan/aturan-pembulatan/1/${action}`, expect.objectContaining({ method: 'POST', body: JSON.stringify({ alasan }) }));
+    expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get('Idempotency-Key')).toBe(key);
   });
 
   it('memulihkan sesi setelah refresh halaman melalui cookie HttpOnly', async () => {

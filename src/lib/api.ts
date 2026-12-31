@@ -293,7 +293,7 @@ export const roundingRuleApi = {
   decisions: (id: string, signal: AbortSignal) => apiRequest<RoundingDecision[]>(`${roundingPath}/${id}/keputusan`, { signal }),
   create: (body: RoundingRuleInput & { version: string }, idempotencyKey: string) => apiRequest<RoundingRule>(roundingPath, { method: 'POST', body, idempotencyKey }),
   update: (rule: RoundingRule, body: RoundingRuleInput) => apiRequest<RoundingRule>(`${roundingPath}/${rule.id}`, { method: 'PATCH', version: rule.revision, body }),
-  action: (id: string, action: 'ajukan' | 'aktifkan' | 'tolak', reason: string, idempotencyKey: string) => apiRequest<RoundingRule>(`${roundingPath}/${id}/${action}`, { method: 'POST', body: { reason }, idempotencyKey }),
+  action: (id: string, action: 'ajukan' | 'aktifkan' | 'tolak', alasan: string, idempotencyKey: string) => apiRequest<RoundingRule>(`${roundingPath}/${id}/${action}`, { method: 'POST', body: { alasan }, idempotencyKey }),
 };
 
 export const financeFundComponentApi = {
