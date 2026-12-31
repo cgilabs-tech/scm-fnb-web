@@ -71,8 +71,9 @@ function sameKeys(left: string[], right: string[]): boolean {
 
 type AccessDraft = { keys: string[]; permissions: RolePermissions };
 
-function NavigationGroups({ items, draft, setDraft, editable, personal }: {
+function NavigationGroups({ items, draft, setDraft, editable, personal, originalPermissions }: {
   personal: boolean;
+  originalPermissions: RolePermissions;
   items: ManagedNavigationItem[];
   draft: AccessDraft;
   setDraft: (draft: AccessDraft) => void;
@@ -158,7 +159,7 @@ function NavigationGroups({ items, draft, setDraft, editable, personal }: {
       </div>
       <div className="permission-checks">{permissionCodes.map((code) => <label key={code} title={permissionLabels[code]}>
         <input type="checkbox" aria-label={`${permissionLabels[code]} ${resourceLabels[resource]}${menu ? ` untuk ${menu.label}` : ''}`}
-          checked={actions.includes(code)} disabled={!editable || (personal && (code === 'A' || (resource === 'pengguna' && code === 'U'))) || (code === 'V' && (needsView || (areaToggle && areaEnabled)))} onChange={(event) => {
+          checked={actions.includes(code)} disabled={!editable || (personal && ((code === 'A' && !originalPermissions[resource]?.includes('A')) || (resource === 'pengguna' && (code === 'V' || code === 'U')))) || (code === 'V' && (needsView || (areaToggle && areaEnabled)))} onChange={(event) => {
             const checked = event.target.checked;
             const permissions = permissionCodes.filter((action) => action === code ? checked : actions.includes(action));
             setDraft({ ...draft, permissions: { ...draft.permissions, [resource]: permissions } });
@@ -210,6 +211,7 @@ function NavigationGroups({ items, draft, setDraft, editable, personal }: {
         const open = group.key === active;
         const eligible = group.leaves.filter((item) => item.active !== false && ((item.requiredResources?.length ?? 0) <= 1 || item.requiredResources?.some((area) => draft.permissions[area]?.includes('V'))));
         const selectedCount = count(group.leaves);
+        const removable = group.leaves.filter((item) => !personal || item.key !== 'access.matrix');
         const complete = count(eligible) === eligible.length;
         return <div key={group.key} className="navigation-group">
           <button type="button" className="navigation-group-button" aria-expanded={open} aria-controls={`menus-${group.key}`}
@@ -218,8 +220,8 @@ function NavigationGroups({ items, draft, setDraft, editable, personal }: {
           </button>
           <section className="navigation-detail" id={`menus-${group.key}`} hidden={!open} aria-label={group.label}>
             <div className="navigation-detail-heading"><h3>{group.label}</h3>
-              {editable && group.leaves.length > 0 && <button type="button" className="text-button" disabled={!eligible.length && !selectedCount} onClick={() => {
-                const groupKeys = new Set(group.leaves.map((item) => item.key));
+              {editable && removable.length > 0 && <button type="button" className="text-button" disabled={!eligible.length && !selectedCount} onClick={() => {
+                const groupKeys = new Set(removable.map((item) => item.key));
                 if (complete) setDraft({ ...draft, keys: draft.keys.filter((key) => !groupKeys.has(key)) });
                 else enable(eligible);
               }}>{complete || !eligible.length ? 'Kosongkan pilihan' : 'Pilih semua menu yang tersedia'}</button>}
@@ -238,7 +240,7 @@ function NavigationRoleEditor({ roles, roleNames, ownRole, canManage, onFeedback
 }) {
   const client = useQueryClient();
   const assignableRoles = roles.filter((role) => role !== ownRole && role !== superadmin);
-  const [selectedRole, setSelectedRole] = useState<Role>(assignableRoles[0] ?? '');
+  const [selectedRole, setSelectedRole] = useState<Role>(assignableRoles[0] ?? (canManage ? ownRole : ''));
   const [pendingRole, setPendingRole] = useState<Role | null>(null);
   const [edit, setEdit] = useState<{ base: RoleNavigationConfiguration; draft: AccessDraft } | null>(null);
   const [reason, setReason] = useState('');
@@ -280,11 +282,11 @@ function NavigationRoleEditor({ roles, roleNames, ownRole, canManage, onFeedback
 
   return <section className="panel navigation-role-card">
     <div className="panel-title"><div><span className="eyebrow">Konfigurasi per role</span><h2>Menu dan izin</h2><p>Centang menu untuk memberikan izin Lihat. Menonaktifkan menu hanya menyembunyikannya dari sidebar. Untuk mencabut izin, hapus centang pada aksi terkait.</p></div></div>
-    {ownRole === superadmin && <button type="button" className="button" disabled={mutation.isPending} onClick={() => {
+    {canManage && assignableRoles.length > 0 && <button type="button" className="button" disabled={mutation.isPending} onClick={() => {
       const next = selectedRole === ownRole ? assignableRoles[0] : ownRole;
       if (changed) setPendingRole(next); else switchRole(next);
     }}>{selectedRole === ownRole ? 'Kembali ke role lain' : 'Akses saya'}</button>}
-    {selectedRole === ownRole ? <p>Pengaturan pribadi dicatat di audit. Pertahankan menu Akses dan izin Lihat serta Ubah pada Pengguna &amp; akses. Izin Setujui tidak tersedia.</p> : <div className="navigation-role-toolbar"><label className="field"><span>Role yang diatur</span><SearchableSelect aria-label="Role yang diatur" value={selectedRole} disabled={mutation.isPending} onChange={(event) => {
+    {selectedRole === ownRole ? <p>{ownRole === superadmin ? 'Pengaturan pribadi' : `Perubahan berlaku untuk semua pengguna dengan peran ${roleNames.get(ownRole) ?? ownRole}`} dan dicatat di audit. Menu Akses serta izin Lihat dan Ubah pada Pengguna &amp; akses tetap aktif. Anda tidak dapat menambahkan izin Setujui untuk diri sendiri.</p> : <div className="navigation-role-toolbar"><label className="field"><span>Role yang diatur</span><SearchableSelect aria-label="Role yang diatur" value={selectedRole} disabled={mutation.isPending} onChange={(event) => {
       const next = event.target.value;
       if (next === selectedRole) return;
       if (changed) setPendingRole(next); else switchRole(next);
@@ -297,7 +299,7 @@ function NavigationRoleEditor({ roles, roleNames, ownRole, canManage, onFeedback
     {query.isLoading && <LoadingState label="Memuat konfigurasi menu" />}
     {base && <>
       <NavigationGroups key={selectedRole} items={base.items} draft={draft} setDraft={(next) => setEdit({ base, draft: next })}
-        personal={selectedRole === ownRole} editable={canManage && !mutation.isPending && !query.isFetching} />
+        personal={selectedRole === ownRole} originalPermissions={base.permissions} editable={canManage && !mutation.isPending && !query.isFetching} />
       {canManage && <form className="rbac-save" onSubmit={(event) => {
         event.preventDefault();
         if (changed && reason.trim() && !missing && !conflict && !mutation.isPending) mutation.mutate();
@@ -319,7 +321,7 @@ export function RbacPage() {
   const [roleCode, setRoleCode] = useState('');
   const [roleName, setRoleName] = useState('');
   const rolesQuery = useQuery({ queryKey: ['fondasi', 'peran'], queryFn: ({ signal }) => rbacApi.roles(signal) });
-  const canManage = can('users', 'configure', user.permissions);
+  const canManage = can('users', 'view', user.permissions) && can('users', 'configure', user.permissions);
   const canCreateRole = (user.role === 'PY' || user.role === 'DEMO') && canManage;
   const roles = (rolesQuery.data ?? []).filter((role) => role.aktif && role.code !== 'DEMO' && role.code !== superadmin);
   const roleNames = new Map(roles.map((role) => [role.code, builtInRoles.includes(role.code) ? roleLabel(role.code) : role.nama]));
@@ -336,8 +338,8 @@ export function RbacPage() {
   if (rolesQuery.error) return <section className="panel"><ErrorState error={rolesQuery.error} onRetry={() => void rolesQuery.refetch()} /></section>;
   if (rolesQuery.isLoading) return <section className="panel"><LoadingState label="Memuat peran" /></section>;
   return <div className="page-stack">
-    <div className="page-heading"><div><span className="eyebrow">Pengaturan akses</span><h1>Hak akses per role</h1><p>{user.role === superadmin ? 'Gunakan Akses saya untuk mengatur izin pribadi.' : 'Pengelola dapat mengatur peran lain, tetapi tidak dapat mengubah perannya sendiri.'}</p></div><StatusChip value={canManage ? 'Dapat dikelola' : 'Hanya lihat'} tone={canManage ? 'ok' : 'info'} /></div>
-    {roles.some((role) => role.code !== user.role) ? <NavigationRoleEditor roles={roles.map((role) => role.code)} roleNames={roleNames} ownRole={user.role} canManage={canManage} onFeedback={setFeedback} /> : <p>Belum ada peran lain untuk diatur.</p>}
+    <div className="page-heading"><div><span className="eyebrow">Pengaturan akses</span><h1>Hak akses per role</h1><p>{canManage ? 'Gunakan Akses saya untuk mengatur menu dan izin peran Anda.' : 'Anda dapat melihat konfigurasi peran lain.'}</p></div><StatusChip value={canManage ? 'Dapat dikelola' : 'Hanya lihat'} tone={canManage ? 'ok' : 'info'} /></div>
+    {canManage || roles.some((role) => role.code !== user.role) ? <NavigationRoleEditor roles={roles.map((role) => role.code)} roleNames={roleNames} ownRole={user.role} canManage={canManage} onFeedback={setFeedback} /> : <p>Belum ada peran lain untuk diatur.</p>}
     {canCreateRole && <section className="panel role-create-card"><div className="panel-title"><div><span className="eyebrow">Administrasi akses</span><h2>Buat peran baru</h2></div></div><form className="role-create-form" onSubmit={(event) => { event.preventDefault(); roleMutation.mutate(); }}><label className="field"><span>Kode peran</span><input aria-label="Kode peran" required minLength={2} maxLength={8} pattern="[A-Za-z0-9]{2,8}" value={roleCode} onChange={(event) => setRoleCode(event.target.value.toUpperCase())} placeholder="Contoh: OP" /><small className="field-help">2–8 karakter huruf atau angka.</small></label><label className="field"><span>Nama peran</span><input aria-label="Nama peran" required maxLength={120} value={roleName} onChange={(event) => setRoleName(event.target.value)} placeholder="Contoh: Operator Dapur" /></label><div className="role-create-actions"><button className="button primary" disabled={roleMutation.isPending}>{roleMutation.isPending ? 'Membuat...' : 'Buat peran'}</button></div></form></section>}
     {feedback && <div className="toast" role="status"><span>{feedback}</span><button aria-label="Tutup pesan" onClick={() => setFeedback('')}>?</button></div>}
   </div>;

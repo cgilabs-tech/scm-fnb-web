@@ -52,6 +52,30 @@ describe('RbacPage', () => {
     expect(screen.queryByLabelText('Role yang diatur')).not.toBeInTheDocument();
   });
 
+  it('mengatur peran sendiri dengan alasan dan memperbarui sesi setelah berhasil', async () => {
+    const fetchMock = setup();
+    const own = { ...config, role: 'PY', permissions: { pengguna: ['V', 'U'], dashboard: ['V', 'A'] }, items: [menu('Akses', 'access.matrix', ['pengguna'], true), ...config.items] };
+    fetchMock.mockResolvedValueOnce(Response.json(own));
+    await screen.findByRole('checkbox', { name: 'Dashboard' });
+    fireEvent.click(button('Akses saya'));
+    expect(await screen.findByRole('checkbox', { name: 'Akses' })).toBeDisabled();
+    expect(screen.getByText(/semua pengguna dengan peran/)).toBeVisible();
+    expect(checkbox(/^Lihat Pengguna/)).toBeDisabled();
+    expect(checkbox(/^Ubah Pengguna/)).toBeDisabled();
+    expect(checkbox(/^Setujui Pengguna/)).toBeDisabled();
+    fireEvent.click(checkbox(/^Input Pengguna/));
+    fireEvent.click(button(/^Dashboard/));
+    expect(checkbox(/^Setujui .*untuk Dashboard/)).toBeChecked();
+    const permissions = { ...own.permissions, pengguna: ['V', 'I', 'U'] };
+    fetchMock.mockResolvedValueOnce(Response.json({ ...own, revision: 4, permissions }));
+    fireEvent.change(screen.getByLabelText('Alasan perubahan'), { target: { value: 'Tugas pengelolaan' } });
+    fireEvent.click(button('Simpan menu dan izin'));
+    await waitFor(() => expect(useSession.getState().user?.permissions).toEqual(permissions));
+    expect(String(fetchMock.mock.calls[3][0])).toContain('/navigasi/peran/PY');
+    expect(new Headers(fetchMock.mock.calls[3][1]?.headers).get('If-Match')).toBe('3');
+    expect(await screen.findByText('Akses saya berhasil diperbarui.')).toBeVisible();
+  });
+
   it('menyatukan menu dan izin AL dalam satu permintaan dengan revisi dan alasan', async () => {
     const fetchMock = setup();
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ ...config, revision: 4, permissions: { ...config.permissions, rab: ['V', 'I', 'K'] } })));
@@ -145,6 +169,7 @@ describe('RbacPage', () => {
 
   it('menampilkan izin tambahan dan menonaktifkan perubahan untuk pembaca', async () => {
     setup(false); await finance();
+    expect(screen.queryByRole('button', { name: 'Akses saya' })).not.toBeInTheDocument();
     expect(checkbox(/^Aktifkan area Sumber kas/)).toBeDisabled();
     expect(checkbox('RAB & realisasi')).toBeDisabled();
     expect(checkbox(/^Input RAB/)).toBeDisabled();
