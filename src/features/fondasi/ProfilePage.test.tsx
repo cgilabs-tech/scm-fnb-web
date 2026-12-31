@@ -17,7 +17,7 @@ function renderPage() {
 }
 
 describe('ProfilePage', () => {
-  afterEach(() => { vi.restoreAllMocks(); useSession.getState().clear(); });
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); useSession.getState().clear(); });
 
   it.each([false, true])('membuka tanda tangan dari SPM dan kembali ke surat yang sama (tersimpan: %s)', async (saved) => {
     const id = '00000000-0000-4000-8000-000000000001';
@@ -31,12 +31,52 @@ describe('ProfilePage', () => {
     </MemoryRouter></QueryClientProvider>);
     expect(await screen.findByText(saved ? /Ingin mengubah/ : /Belum punya/)).toBeVisible();
     fireEvent.click(screen.getByRole('link', { name: /Profil saya → Tanda tangan saya/ }));
-    expect(await screen.findByRole('button', { name: 'Simpan tanda tangan' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: saved?'Ganti tanda tangan':'Simpan tanda tangan' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Tanda tangan saya' })).toHaveFocus();
     const back = screen.getByRole('link', { name: 'Kembali ke SPM' });
     expect(back).toHaveAttribute('href', `/keuangan/spm?id=${id}`);
     fireEvent.click(back);
     expect(await screen.findByRole('link', { name: /Profil saya → Tanda tangan saya/ })).toBeVisible();
+  });
+
+  it('menampilkan pratinjau dan waktu WIB, membuka editor hanya saat diminta, lalu melepas gambar', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue(null);
+    useSession.getState().setSession('token', profile);
+    const release=vi.fn();
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, {createObjectURL:()=> 'blob:preview',revokeObjectURL:release}));
+    const fetchMock=vi.spyOn(globalThis,'fetch').mockImplementation(async url=>{
+      if (String(url).endsWith('/pratinjau')) return new Response('mock',{headers:{'Content-Type':'image/png'}});
+      return new Response(JSON.stringify(String(url).endsWith('/tanda-tangan-saya')?{keyReady:true,signature:{id:'sig-1',created_at:profile.dibuatPada}}:profile));
+    });
+    renderPage();
+    const toggle=await screen.findByRole('button',{name:'Tanda tangan saya'});
+    expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining('pratinjau'),expect.anything());
+    fireEvent.click(toggle);
+    expect(await screen.findByRole('img',{name:/Pratinjau tanda tangan/})).toHaveAttribute('src','blob:preview');
+    expect(screen.getByText('Aktif sejak').parentElement).toHaveClass('success');
+    expect(screen.getByText(/07\.00 WIB/)).toBeVisible();
+    expect(screen.queryByText('Simpan tanda tangan')).toBeNull();
+    fireEvent.click(screen.getByText('Ganti tanda tangan'));
+    expect(release).toHaveBeenCalledWith('blob:preview');
+    expect(screen.getByText('Simpan tanda tangan')).toBeVisible();
+    fireEvent.click(screen.getByText('Batal'));
+    expect(screen.getByText('Ganti tanda tangan')).toHaveFocus();
+    await screen.findByRole('img',{name:/Pratinjau tanda tangan/});
+    fireEvent.blur(window);
+    expect(screen.queryByRole('img',{name:/Pratinjau tanda tangan/})).toBeNull();
+    expect(release).toHaveBeenCalledTimes(2);
+  });
+
+  it('menawarkan pemuatan ulang saat pratinjau gagal tanpa membuka editor', async () => {
+    useSession.getState().setSession('token', profile);
+    vi.spyOn(globalThis,'fetch').mockImplementation(async url=>{
+      if (String(url).endsWith('/pratinjau')) return new Response(null,{status:404});
+      return new Response(JSON.stringify(String(url).endsWith('/tanda-tangan-saya')?{keyReady:true,signature:{id:'sig-1',created_at:profile.dibuatPada}}:profile));
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button',{name:'Tanda tangan saya'}));
+    expect(await screen.findByText('Muat ulang')).toBeVisible();
+    expect(screen.queryByText('Simpan tanda tangan')).toBeNull();
   });
 
   it('menampilkan profil pengguna aktif', async () => {

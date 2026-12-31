@@ -155,17 +155,17 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   return response.json() as Promise<T>;
 }
 
-export async function apiBlobRequest(path: string, retried = false, payload?: Record<string, unknown>): Promise<Blob> {
+export async function apiBlobRequest(path: string, retried = false, payload?: Record<string, unknown>, signal?: AbortSignal): Promise<Blob> {
   const token = useSession.getState().accessToken;
   let response: Response;
   try {
-    response = await fetch(`${API_BASE}${path}`, { credentials: 'include', cache: 'no-store',
+    response = await fetch(`${API_BASE}${path}`, { credentials: 'include', cache: 'no-store', signal,
       ...(payload ? { method: 'POST', body: JSON.stringify(payload) } : {}),
       headers: { ...(payload ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
   } catch { throw parseApiError(null, 0); }
   if (response.status === 401 && !retried) {
     const refreshed = await refreshAccessToken();
-    if (refreshed) return apiBlobRequest(path, true, payload);
+    if (refreshed) return apiBlobRequest(path, true, payload, signal);
     useSession.getState().clear(); queryClient.clear();
   }
   if (!response.ok) throw parseApiError(await response.json().catch(() => null), response.status);
